@@ -1,7 +1,7 @@
 # Mac OS X on PowerPC: tests in QEMU
 
 `tests/run-macosx-tests.sh` builds tests with clang for
-`powerpc-apple-macosx10.4`, links them with Apple's ld64 against the 10.4
+`powerpc-apple-macosx10.4`, links them with Apple's ld64 against a 10.4
 SDK, and runs them on Mac OS X 10.4 (Tiger) in QEMU. With
 `OSX_VERSION=10.0` it does the same for Mac OS X 10.0, and with
 `OSX_VERSION=10.5` it runs the 10.4 builds on Mac OS X 10.5 (see the end
@@ -11,11 +11,14 @@ of this file).
 
 - clang from clang-dos/llvm with PowerPC Darwin support.
 - Apple's assembler and linker for PowerPC: `scripts/build-cctools-ppc.sh`.
-- The Mac OS X 10.4 SDK: `MacOSX10.4.0.sdk` (Xcode 2.0) or
-  `MacOSX10.4u.sdk` (Xcode 2.5 or 3.1). Apple's license does not allow us
-  to ship it. Xcode's `MacOSX10.4SDK.pax.gz` unpacks with
-  `gzip -dc MacOSX10.4SDK.pax.gz | cpio -idm --no-absolute-filenames`
-  into `Developer/SDKs/MacOSX10.4.0.sdk`.
+- A Mac OS X SDK. Use the sysroots of
+  [clang-retro/macosx-sdk](https://github.com/clang-retro/macosx-sdk)
+  (`./build-sysroot.sh` there makes `sysroots/macosx10.0` to
+  `sysroots/macosx10.5`). Every file in them can be passed on. The
+  `macosx10.4` sysroot of the toolchain packages has the 10.4 one as
+  `MacOSX10.4.sdk`. Apple's `MacOSX10.4.0.sdk` (Xcode 2.0) and
+  `MacOSX10.4u.sdk` (Xcode 2.5 or 3.1) also work, but Apple's license
+  does not allow us to ship them.
 - `qemu-system-ppc`, `dosfstools` and `mtools`
   (`apt install qemu-system-ppc dosfstools mtools`).
 - A disk image with Mac OS X 10.4 for PowerPC installed and the test
@@ -74,7 +77,7 @@ such disk it does nothing.
 ## Running the tests
 
     PATH=/path/to/cctools-ppc/bin:$PATH \
-    BIN=/path/to/llvm/build/bin SDK=/path/to/MacOSX10.4u.sdk \
+    BIN=/path/to/llvm/build/bin SDK=/path/to/macosx-sdk/sysroots/macosx10.4 \
     OSX_IMAGE=tiger.qcow2 tests/run-macosx-tests.sh
 
 QEMU runs the image with `snapshot=on`, so the image is not changed. Each
@@ -152,7 +155,7 @@ have none of these parts. For 10.4 and 10.5:
 
     PATH=/path/to/cctools-ppc/bin:$PATH \
     LLVM_SRC=/path/to/llvm BIN=/path/to/llvm/build/bin \
-    SDK=/path/to/MacOSX10.4u.sdk PREFIX=$PWD/libcxx-macosx \
+    SDK=/path/to/macosx-sdk/sysroots/macosx10.4 PREFIX=$PWD/libcxx-macosx \
     scripts/build-libcxx-macosx.sh
 
 Build programs with `-nostdinc++ -isystem $PREFIX/include/c++/v1` and link
@@ -166,15 +169,18 @@ For 10.0, prepare the sysroot as below, then run the script with
 ## Intel and fat programs
 
 `ARCH=i386` builds the scripts' libraries for Intel Mac OS X 10.4 and
-later. Use `MacOSX10.4u.sdk`: it has the libraries of both processors.
+later. Use the `macosx10.4` sysroot of macosx-sdk (or `MacOSX10.4u.sdk`):
+it has the libraries of both processors.
 clang uses emulated thread-local variables for 32-bit Mac OS X before
 10.7 on PowerPC and on Intel.
 
 `scripts/build-runtime-macosx.sh` builds libc++ and the builtins for both
 processors and joins the libraries with `lipo` into fat libraries. CI
-builds the result as the `macosx10.4` sysroot. That sysroot has no files
-from Apple. `packaging/get-toolchain.sh -s macosx10.4 DIR` downloads the
-sysroot and `MacOSX10.4u.sdk` into `DIR/macosx10.4`.
+builds the result as the `macosx10.4` sysroot, with the 10.4 SDK of
+macosx-sdk in `MacOSX10.4.sdk`. That sysroot has no closed-source files
+from Apple. `packaging/get-toolchain.sh -s macosx10.4 DIR` downloads it
+into `DIR/macosx10.4`. Compile with
+`-isysroot DIR/macosx10.4/MacOSX10.4.sdk`.
 
 To make a fat program, link it once for each processor and join the two
 programs with `powerpc-apple-darwin8-lipo -create`.
@@ -186,13 +192,16 @@ math (`sinf`, `roundl`), no `round`, `trunc` or `fma`, no `<fenv.h>`,
 `<wchar.h>`, `llabs` or `strtoll`. 10.3 has nearly all of it. For C++, and
 for C programs that want them, add them to a 10.0 sysroot:
 
-    sh scripts/fix-macosx-10.0-headers.sh /path/to/sysroot
     PATH=/path/to/cctools-ppc/bin:$PATH \
     PICOLIBC_SRC=/path/to/picolibc BIN=/path/to/llvm/build/bin \
     SYSROOT=/path/to/sysroot scripts/build-c99-macosx.sh
 
-The first script makes 10.0's `intptr_t` and `uintptr_t` integers; 10.0
-declares them as pointers. The second builds `libc99.a`:
+For a sysroot made from Apple's 10.0 files (see "A sysroot from
+Apple's files" below), first run
+`scripts/fix-macosx-10.0-headers.sh /path/to/sysroot`: 10.0 declares
+`intptr_t` and `uintptr_t` as pointers, and the script makes them
+integers. The sysroots of macosx-sdk have the 10.4 headers, which
+need no fix. The library script builds `libc99.a`:
 
 - the float functions, the double ones 10.0 lacks and `<fenv.h>` from
   picolibc's libm. It takes nothing that libSystem already has, so
@@ -223,6 +232,11 @@ give the types they lack (`socklen_t`, `useconds_t`), give C linkage to
 `<alloca.h>`. clang searches `usr/local/include` first, and each header
 includes the system's. Link with `-lc99`.
 
+The sysroots of macosx-sdk have the 10.4 headers, which already declare
+these functions; the headers of libc99 then only add what the 10.4
+headers do not have for 10.0 (such as the recursive mutexes and the
+classification macros).
+
 `fix-macosx-10.0-headers.sh` also fixes the `extern "Objective-C"` block
 of `<NSJavaSetup.h>` and gives C linkage to `FOUNDATION_EXPORT` and
 `APPKIT_EXTERN`, so that Objective-C++ code links to Foundation and
@@ -235,11 +249,14 @@ C++ would reject, in system headers.
 
 Set `OSX_VERSION=10.0`, point `SDK` at a 10.0 sysroot and `OSX_IMAGE` at a
 10.0 image. All 84 tests pass, with `LIBCXX` set and the sysroot prepared as
-in "The C99 library for 10.0".
+in "The C99 library for 10.0". This is so with the `macosx10.0` sysroot of
+macosx-sdk and with a sysroot made from Apple's files as below.
 
-### The sysroot
+### A sysroot from Apple's files
 
-There was no SDK for 10.0; the files come from three places:
+There was no SDK for 10.0. The `macosx10.0` sysroot of macosx-sdk is
+the easy way. To make one from Apple's files instead, take them from
+three places:
 
 - headers and `usr/lib/libcc_dynamic.a` from the Developer Tools CD
   (`Developer.pax.gz` in its `Developer.pkg`),

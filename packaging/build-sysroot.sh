@@ -25,10 +25,11 @@
 #                                   and later, 32-bit x86
 #                   powerpc-ibm-aix AIX 4.1 and later, 32-bit PowerPC
 #                   macosx10.4      Mac OS X 10.4 and later, PowerPC and
-#                                   Intel: fat libc++, libc++abi, libunwind
-#                                   and the builtins (lib/darwin). Nothing
-#                                   from Apple is in it; use it with
-#                                   MacOSX10.4u.sdk.
+#                                   Intel: the SDK of macosx-sdk
+#                                   (MacOSX10.4.sdk), and fat libc++,
+#                                   libc++abi, libunwind and the builtins
+#                                   (lib/darwin) built against it. No
+#                                   closed-source file from Apple is in it.
 #   OUTPUT          the sysroot directory
 #   BIN             directory with clang, llvm-ar and so on (and jwlink)
 #   LLVM_SRC        clang-dos/llvm checkout
@@ -51,8 +52,8 @@
 #   GCC_SRC         unpacked GCC release (optional; the Windows sysroots get
 #                   libstdc++ from it, see win32-sdk's docs/libstdcxx.md)
 #   LIBUNICOWS_SRC  unpacked libunicows-1.1.2-src.tar.gz (win9x-msvcrt)
-#   MACOSX_SDK      MacOSX10.4u.sdk (macosx10.4), with the cctools of
-#                   scripts/build-cctools-ppc.sh on PATH
+#   MACOSX_SDK      clang-retro/macosx-sdk checkout (macosx10.4), with the
+#                   cctools of scripts/build-cctools-ppc.sh on PATH
 #   WORK            build directory (default: ./build-sysroot-NAME)
 set -e
 name=${1:?usage: build-sysroot.sh NAME OUTPUT} out=${2:?}
@@ -143,8 +144,12 @@ powerpc-ibm-aix)
   sh "$AIX_SDK/build-sysroot.sh" "$SYSROOT"
   ;;
 macosx10.4)
+  # The SDK (stub libraries, start files and headers) comes from
+  # macosx-sdk. The runtime is built against it and goes next to it.
   : "${MACOSX_SDK:?set MACOSX_SDK}"
-  SDK=$MACOSX_SDK PREFIX=$SYSROOT sh "$sdk/scripts/build-runtime-macosx.sh"
+  OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.4
+  SDK=$WORK/macosx-sdk/macosx10.4 PREFIX=$SYSROOT sh "$sdk/scripts/build-runtime-macosx.sh"
+  cp -R "$WORK/macosx-sdk/macosx10.4" "$SYSROOT/MacOSX10.4.sdk"
   ;;
 *)
   echo "unknown sysroot $name" >&2; exit 1 ;;

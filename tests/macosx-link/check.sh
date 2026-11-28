@@ -6,7 +6,8 @@
 # difference to a global weak symbol).
 #
 #   BIN     directory with clang++
-#   SDK     MacOSX10.4u.sdk
+#   SDK     the macosx10.4 sysroot of clang-retro/macosx-sdk, or
+#           MacOSX10.4u.sdk
 #   PREFIX  the sysroot (scripts/build-runtime-macosx.sh): PREFIX/include,
 #           PREFIX/lib and PREFIX/lib/darwin
 #   WORK    build directory (default: ./build-macosx-link)

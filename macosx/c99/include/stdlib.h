@@ -9,10 +9,14 @@
 extern "C" {
 #endif
 
+/* The 10.4 headers (from clang-retro/macosx-sdk), which define
+ * __DARWIN_UNIX03, already have this type. */
+#ifndef __DARWIN_UNIX03
 typedef struct {
   long long quot;
   long long rem;
 } lldiv_t;
+#endif
 
 long long atoll(const char *);
 long long llabs(long long);

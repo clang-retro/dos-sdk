@@ -100,11 +100,18 @@ int dlclose(void *handle) {
   return 0;
 }
 
-/* dlerror: the last error, once, or NULL. */
-const char *dlerror(void) {
+/* dlerror: the last error, once, or NULL. The 10.4 headers (from
+ * clang-retro/macosx-sdk), which define __DARWIN_UNIX03, declare it
+ * without const. */
+#ifdef __DARWIN_UNIX03
+char *
+#else
+const char *
+#endif
+dlerror(void) {
   if (!g_haveError) return NULL;
   g_haveError = 0;
-  return g_error;
+  return (char *)g_error;
 }
 
 /* dladdr: the image that holds an address. The symbol is not looked up. */

@@ -6,6 +6,15 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 
+/* The type of the size of inet_ntop: the 10.4 headers (from
+ * clang-retro/macosx-sdk), which define __DARWIN_UNIX03, use size_t. Both
+ * types are 32 bits. */
+#ifdef __DARWIN_UNIX03
+typedef size_t NtopSize;
+#else
+typedef socklen_t NtopSize;
+#endif
+
 #ifndef HAVE_inet_pton
 /* Pton4 reads a dotted IPv4 address of four decimal parts into out[4].
  * Returns 1, or 0 when src is not such an address. */
@@ -102,7 +111,7 @@ int inet_pton(int af, const char *src, void *dst) {
 /* inet_ntop: the text of a binary address, in dst of size bytes. Returns
  * dst, or NULL (errno ENOSPC or EAFNOSUPPORT). IPv6 addresses have the
  * longest run of zero groups as "::". */
-const char *inet_ntop(int af, const void *src, char *dst, socklen_t size) {
+const char *inet_ntop(int af, const void *src, char *dst, NtopSize size) {
   const unsigned char *a = (const unsigned char *)src;
   char text[64];
   if (af == AF_INET) {
