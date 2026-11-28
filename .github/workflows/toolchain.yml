@@ -407,11 +407,13 @@ jobs:
             source: mingw
             picolibc: true
             winsdk: win32-sdk
-          # The Mac OS X 10.4 SDK of macosx-sdk, and libc++ and the builtins
-          # for Mac OS X 10.4 (PowerPC and Intel) built against it.
+          # The Mac OS X 10.4 and 10.0 SDKs of macosx-sdk, and libc++ and the
+          # builtins built against them: for 10.4, PowerPC and Intel; for
+          # 10.0, PowerPC, with libc99 from picolibc.
           - group: macosx
-            names: macosx10.4
+            names: macosx10.4 macosx10.0
             source: macosx
+            picolibc: true
           # Classic Mac OS (68k and PowerPC) from mac-sdk: its headers,
           # picolibc, libstdc++ and its tools, tested in its CPU emulators.
           - group: macos-classic

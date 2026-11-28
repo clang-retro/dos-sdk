@@ -16,7 +16,8 @@ of this file).
   (`./build-sysroot.sh` there makes `sysroots/macosx10.0` to
   `sysroots/macosx10.5`). Every file in them can be passed on. The
   `macosx10.4` sysroot of the toolchain packages has the 10.4 one as
-  `MacOSX10.4.sdk`. Apple's `MacOSX10.4.0.sdk` (Xcode 2.0) and
+  `MacOSX10.4.sdk`, and the `macosx10.0` sysroot has the 10.0 one as
+  `MacOSX10.0.sdk`. Apple's `MacOSX10.4.0.sdk` (Xcode 2.0) and
   `MacOSX10.4u.sdk` (Xcode 2.5 or 3.1) also work, but Apple's license
   does not allow us to ship them.
 - `qemu-system-ppc`, `dosfstools` and `mtools`
@@ -184,6 +185,34 @@ into `DIR/macosx10.4`. Compile with
 
 To make a fat program, link it once for each processor and join the two
 programs with `powerpc-apple-darwin8-lipo -create`.
+
+## The macosx10.0 sysroot
+
+A program built for 10.0 runs on Mac OS X 10.0 to 10.5 on PowerPC. CI
+builds the `macosx10.0` sysroot for these programs. It has:
+
+- `MacOSX10.0.sdk`: the 10.0 SDK of macosx-sdk, with `libc99.a` and its
+  headers in `usr/local` (see "The C99 library for 10.0"),
+- `include/c++/v1` and `lib`: libc++, libc++abi and libunwind for 10.0
+  on PowerPC (with threads and wide characters, but no locales, streams or
+  `<filesystem>`),
+- `lib/darwin/libclang_rt.ppc_osx.a`: the builtins, with emulated TLS.
+
+The sysroot has no closed-source files from Apple.
+`packaging/get-toolchain.sh -s macosx10.0 DIR` downloads it into
+`DIR/macosx10.0`. Copy `DIR/macosx10.0/lib/darwin/*` into
+`<clang resource dir>/lib/darwin`: without the builtins there, clang
+links `libcc_dynamic.a`, which the sysroot does not have. Build a
+program with:
+
+    S=DIR/macosx10.0
+    clang++ --target=powerpc-apple-macosx10.0 -isysroot $S/MacOSX10.0.sdk \
+      -nostdinc++ -isystem $S/include/c++/v1 x.cpp -nostdlib++ -L$S/lib \
+      -lc++ -lc++abi -lunwind -lc99 \
+      -fuse-ld=$(command -v powerpc-apple-darwin8-ld) -o x
+
+`OSX_VERSION=10.0 scripts/build-runtime-macosx.sh` builds the libraries.
+It also runs the link checks of `tests/macosx-link/check.sh` for 10.0.
 
 ## The C99 library for 10.0
 
