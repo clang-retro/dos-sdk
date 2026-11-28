@@ -30,6 +30,12 @@
 #                                   libc++abi, libunwind and the builtins
 #                                   (lib/darwin) built against it. No
 #                                   closed-source file from Apple is in it.
+#                   macosx10.0      Mac OS X 10.0 and later, PowerPC: the
+#                                   SDK of macosx-sdk (MacOSX10.0.sdk) with
+#                                   libc99 in its usr/local, and libc++,
+#                                   libc++abi, libunwind and the builtins
+#                                   built against it. No closed-source file
+#                                   from Apple is in it.
 #                   macos-classic   classic Mac OS, System 6 to Mac OS 9,
 #                                   68k and PowerPC: the sysroot of mac-sdk
 #                                   (Toolbox headers, picolibc and the Mac
@@ -58,8 +64,9 @@
 #   GCC_SRC         unpacked GCC release (optional; the Windows sysroots and
 #                   macos-classic get libstdc++ from it, see win32-sdk's docs/libstdcxx.md)
 #   LIBUNICOWS_SRC  unpacked libunicows-1.1.2-src.tar.gz (win9x-msvcrt)
-#   MACOSX_SDK      clang-retro/macosx-sdk checkout (macosx10.4), with the
-#                   cctools of scripts/build-cctools-ppc.sh on PATH
+#   MACOSX_SDK      clang-retro/macosx-sdk checkout (macosx10.4, macosx10.0),
+#                   with the cctools of scripts/build-cctools-ppc.sh on PATH.
+#                   macosx10.0 also needs PICOLIBC_SRC (for libc99).
 #   MAC_SDK         clang-retro/mac-sdk checkout (macos-classic); GCC_SRC
 #                   gives it libstdc++
 #   WORK            build directory (default: ./build-sysroot-NAME)
@@ -158,6 +165,18 @@ macosx10.4)
   OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.4
   SDK=$WORK/macosx-sdk/macosx10.4 PREFIX=$SYSROOT sh "$sdk/scripts/build-runtime-macosx.sh"
   cp -R "$WORK/macosx-sdk/macosx10.4" "$SYSROOT/MacOSX10.4.sdk"
+  ;;
+macosx10.0)
+  # The SDK of macosx-sdk, with the C99 functions that 10.0 to 10.2 lack
+  # (libc99.a and its headers in usr/local). The runtime is built against
+  # it and goes next to it.
+  : "${MACOSX_SDK:?set MACOSX_SDK}" "${PICOLIBC_SRC:?set PICOLIBC_SRC}"
+  OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.0
+  SYSROOT=$WORK/macosx-sdk/macosx10.0 OSX_VERSION=10.0 WORK=$WORK/c99 \
+    sh "$sdk/scripts/build-c99-macosx.sh"
+  SDK=$WORK/macosx-sdk/macosx10.0 PREFIX=$SYSROOT OSX_VERSION=10.0 \
+    sh "$sdk/scripts/build-runtime-macosx.sh"
+  cp -R "$WORK/macosx-sdk/macosx10.0" "$SYSROOT/MacOSX10.0.sdk"
   ;;
 macos-classic)
   # mac-sdk builds the libraries and copies them, the headers and its

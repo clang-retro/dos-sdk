@@ -10,10 +10,12 @@
 #   DEST      output directory (default: clang's resource dir/lib/darwin)
 #   LIBTOOL   Apple's libtool from scripts/build-cctools-ppc.sh (default:
 #             powerpc-apple-darwin8-libtool on PATH)
-#   SDK       MacOSX10.4.0.sdk (optional): with it, the library also gets
-#             emulated TLS (emutls.c) and the atomic library functions
-#             (atomic.c), which thread_local and std::atomic of large types
-#             need on 10.4 and 10.5
+#   SDK       a macosx-sdk sysroot or MacOSX10.4.0.sdk (optional): with it,
+#             the library also gets emulated TLS (emutls.c) and the atomic
+#             library functions (atomic.c), which thread_local and
+#             std::atomic of large types need
+#   OSX_VERSION  the oldest version for emutls.c and atomic.c (default:
+#             10.4). Set 10.0 with the macosx10.0 sysroot.
 #   ARCH      ppc (default) or i386. For i386 (Intel Mac OS X 10.4 to 10.6),
 #             the library is libclang_rt.osx.a and has only emulated TLS,
 #             the atomic library functions and __eprintf: libgcc_s.1.dylib
@@ -85,11 +87,12 @@ done
 "$BIN/clang" --target=powerpc-apple-macosx10.0 $cflags -O2 \
   -c "$(dirname "$0")/../macosx/builtins/eprintf.c" -o "$objs/eprintf.o"
 
-# Emulated TLS and the atomic library functions, for 10.4 and later: they
-# use pthreads, so they need the SDK's headers.
+# Emulated TLS and the atomic library functions: they use pthreads, so
+# they need the SDK's headers. OSX_VERSION is the oldest version that they
+# run on (default 10.4; 10.0 with the macosx10.0 sysroot).
 if [ -n "$SDK" ]; then
   for f in emutls atomic; do
-    "$BIN/clang" --target=powerpc-apple-macosx10.4 -isysroot "$SDK" -mcpu=750 -O2 \
+    "$BIN/clang" --target=powerpc-apple-macosx${OSX_VERSION:-10.4} -isysroot "$SDK" -mcpu=750 -O2 \
       -c "$src/$f.c" -o "$objs/$f.o"
   done
 fi
