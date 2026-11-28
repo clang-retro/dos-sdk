@@ -30,12 +30,18 @@
 #                                   libc++abi, libunwind and the builtins
 #                                   (lib/darwin) built against it. No
 #                                   closed-source file from Apple is in it.
+#                   macos-classic   classic Mac OS, System 6 to Mac OS 9,
+#                                   68k and PowerPC: the sysroot of mac-sdk
+#                                   (Toolbox headers, picolibc and the Mac
+#                                   layer, the builtins, libstdc++ and
+#                                   libunwind, macapp.py and the linkers).
+#                                   No file from Apple is in it.
 #   OUTPUT          the sysroot directory
 #   BIN             directory with clang, llvm-ar and so on (and jwlink)
 #   LLVM_SRC        clang-dos/llvm checkout
 #   DOS32A_ZIP      dos32a-735-bin.zip, the DOS/32A extender (i386-msdos)
 #   PICOLIBC_SRC    clang-dos/picolibc checkout (i8086-msdos, m68k-amigaos,
-#                   m68k-atari-tos, mips-sgi-irix, the Solaris ones,
+#                   m68k-atari-tos, macos-classic, mips-sgi-irix, the Solaris ones,
 #                   win32-picolibc)
 #   AMIGA_SDK       clang-dos/amiga-sdk checkout (m68k-amigaos)
 #   ATARI_SDK       clang-dos/atari-sdk checkout (m68k-atari-tos)
@@ -49,11 +55,13 @@
 #   WIN32_SDK       clang-dos/win32-sdk checkout (the Windows sysroots, which
 #                   its build-sysroot.sh builds)
 #   MINGW_SRC       mingw-w64 checkout (the Windows sysroots)
-#   GCC_SRC         unpacked GCC release (optional; the Windows sysroots get
-#                   libstdc++ from it, see win32-sdk's docs/libstdcxx.md)
+#   GCC_SRC         unpacked GCC release (optional; the Windows sysroots and
+#                   macos-classic get libstdc++ from it, see win32-sdk's docs/libstdcxx.md)
 #   LIBUNICOWS_SRC  unpacked libunicows-1.1.2-src.tar.gz (win9x-msvcrt)
 #   MACOSX_SDK      clang-retro/macosx-sdk checkout (macosx10.4), with the
 #                   cctools of scripts/build-cctools-ppc.sh on PATH
+#   MAC_SDK         clang-retro/mac-sdk checkout (macos-classic); GCC_SRC
+#                   gives it libstdc++
 #   WORK            build directory (default: ./build-sysroot-NAME)
 set -e
 name=${1:?usage: build-sysroot.sh NAME OUTPUT} out=${2:?}
@@ -150,6 +158,16 @@ macosx10.4)
   OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.4
   SDK=$WORK/macosx-sdk/macosx10.4 PREFIX=$SYSROOT sh "$sdk/scripts/build-runtime-macosx.sh"
   cp -R "$WORK/macosx-sdk/macosx10.4" "$SYSROOT/MacOSX10.4.sdk"
+  ;;
+macos-classic)
+  # mac-sdk builds the libraries and copies them, the headers and its
+  # tools to the sysroot. Then it tests the sysroot: it builds programs
+  # with the sysroot only and runs them in its CPU emulators (when the
+  # unicorn Python package is there).
+  : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${MAC_SDK:?set MAC_SDK}"
+  export PICOLIBC_SRC GCC_SRC
+  CLANG=$BIN/clang TMPDIR=$WORK sh "$MAC_SDK/build-sysroot.sh" "$SYSROOT"
+  CLANG=$BIN/clang TMPDIR=$WORK sh "$MAC_SDK/tests/sysroot.sh" "$SYSROOT"
   ;;
 *)
   echo "unknown sysroot $name" >&2; exit 1 ;;

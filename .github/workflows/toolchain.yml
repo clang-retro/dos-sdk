@@ -1,6 +1,6 @@
 # Build the clang-dos toolchain packages (Linux and Windows hosts) from
 # clang-dos/llvm, picolibc, JWlink, win16-sdk, win32-sdk, amiga-sdk, atari-sdk,
-# unix-sdk, sco-sdk, aix-sdk, macosx-sdk and this repository, and smoke-test them on every target in emu2,
+# unix-sdk, sco-sdk, aix-sdk, macosx-sdk, mac-sdk and this repository, and smoke-test them on every target in emu2,
 # Wine, vamos, Hatari (with EmuTOS) and qemu-irix.
 #
 # It runs for pushes and pull requests here, and the other clang-dos
@@ -58,6 +58,9 @@ on:
       macosx_sdk_ref:
         description: clang-retro/macosx-sdk branch, tag or commit
         default: main
+      mac_sdk_ref:
+        description: clang-retro/mac-sdk branch, tag or commit
+        default: main
       windows:
         description: Build the Windows-hosted package too
         type: boolean
@@ -95,6 +98,9 @@ on:
         type: string
         default: main
       macosx_sdk_ref:
+        type: string
+        default: main
+      mac_sdk_ref:
         type: string
         default: main
       sdk_ref:
@@ -169,6 +175,7 @@ jobs:
       sco: ${{ steps.refs.outputs.sco }}
       aix: ${{ steps.refs.outputs.aix }}
       macosx: ${{ steps.refs.outputs.macosx }}
+      mac: ${{ steps.refs.outputs.mac }}
       sources: ${{ steps.refs.outputs.sources }}
       hosts: ${{ steps.refs.outputs.hosts }}
     steps:
@@ -188,6 +195,7 @@ jobs:
           SCO_REF: ${{ inputs.sco_sdk_ref || 'main' }}
           AIX_REF: ${{ inputs.aix_sdk_ref || 'main' }}
           MACOSX_REF: ${{ inputs.macosx_sdk_ref || 'main' }}
+          MAC_REF: ${{ inputs.mac_sdk_ref || 'main' }}
           WINDOWS: ${{ inputs.windows }}
         run: |
           # A branch or tag name becomes the commit it names now, so that
@@ -213,6 +221,7 @@ jobs:
           sco=$(resolve clang-retro/sco-sdk "$SCO_REF")
           aix=$(resolve clang-retro/aix-sdk "$AIX_REF")
           macosx=$(resolve clang-retro/macosx-sdk "$MACOSX_REF")
+          mac=$(resolve clang-retro/mac-sdk "$MAC_REF")
           # Empty for a push or pull request here: both hosts.
           if [ "$WINDOWS" = false ]; then hosts='["linux"]'; else hosts='["linux","windows"]'; fi
           {
@@ -228,7 +237,8 @@ jobs:
             echo "sco=$sco"
             echo "aix=$aix"
             echo "macosx=$macosx"
-            echo "sources=llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx"
+            echo "mac=$mac"
+            echo "sources=llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac"
             echo "hosts=$hosts"
           } | tee -a "$GITHUB_OUTPUT"
           {
@@ -249,6 +259,7 @@ jobs:
             echo "clang-retro/sco-sdk $sco  ($SCO_REF)"
             echo "clang-retro/aix-sdk $aix  ($AIX_REF)"
             echo "clang-retro/macosx-sdk $macosx  ($MACOSX_REF)"
+            echo "clang-retro/mac-sdk $mac  ($MAC_REF)"
             echo
             echo "Other sources:"
             echo "  mingw-w64 $MINGW_SHA (headers, CRT, import libraries)"
@@ -266,6 +277,9 @@ jobs:
             echo "The Mac OS X sysroot holds the SDK of macosx-sdk: stub libraries,"
             echo "headers from the Darwin open source projects and our own"
             echo "Foundation headers. No closed-source file from Apple is included."
+            echo "The classic Mac OS sysroot (macos-classic) comes from mac-sdk:"
+            echo "its own Toolbox headers, picolibc, libstdc++ and its linkers."
+            echo "No file from Apple is included."
             echo "Linux host: clang on Ubuntu 24.04, libstdc++ linked statically."
             echo "Windows host: mingw-w64 GCC (posix threads), linked statically."
           } > BRANCHES.txt
@@ -398,6 +412,12 @@ jobs:
           - group: macosx
             names: macosx10.4
             source: macosx
+          # Classic Mac OS (68k and PowerPC) from mac-sdk: its headers,
+          # picolibc, libstdc++ and its tools, tested in its CPU emulators.
+          - group: macos-classic
+            names: macos-classic
+            source: macsdk
+            picolibc: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -456,16 +476,27 @@ jobs:
           ref: ${{ needs.setup.outputs.macosx }}
           path: macosx-sdk
           persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.source == 'macsdk'
+        with:
+          repository: clang-retro/mac-sdk
+          ref: ${{ needs.setup.outputs.mac }}
+          path: mac-sdk
+          persist-credentials: false
       - name: Look for these sysroots in the cache
         id: cache
         uses: actions/cache@v4
         with:
           path: sysroot-*.tar
-          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, env.TVISION_SHA, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION)) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/graphics/**', 'sdk/tui/**', 'sdk/curses/**', 'sdk/cwin/**', 'sdk/cxl/**', 'sdk/tvision/**', 'sdk/packaging/build-sysroot.sh') }}
+          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, env.TVISION_SHA, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/graphics/**', 'sdk/tui/**', 'sdk/curses/**', 'sdk/cwin/**', 'sdk/cxl/**', 'sdk/tvision/**', 'sdk/packaging/build-sysroot.sh') }}
       - name: Install build tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" ninja-build cmake meson nasm make
+      # mac-sdk's tests run the programs in its CPU emulators, over unicorn.
+      - name: Install unicorn
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'macsdk'
+        run: python3 -m pip install --user --break-system-packages unicorn
       - uses: actions/download-artifact@v4
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -525,7 +556,7 @@ jobs:
           tar -xzf libunicows.tar.gz
           mv libunicows-1.1.2 libunicows
       - name: Get GCC (for libstdc++)
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'mingw' && !matrix.picolibc
+        if: steps.cache.outputs.cache-hit != 'true' && ((matrix.source == 'mingw' && !matrix.picolibc) || matrix.source == 'macsdk')
         run: |
           curl -sSfL --retry 5 -o gcc.tar.xz \
             "https://ftp.gnu.org/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.tar.xz"
@@ -555,7 +586,7 @@ jobs:
             MINGW_SRC=$PWD/mingw-w64 LIBUNICOWS_SRC=$PWD/libunicows WORK=$PWD/work-$name \
             GCC_SRC=$([ -d gcc ] && echo "$PWD/gcc") \
             WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk \
-            UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk MACOSX_SDK=$PWD/macosx-sdk DOS32A_ZIP=$PWD/dos32a-735-bin.zip \
+            UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk MACOSX_SDK=$PWD/macosx-sdk MAC_SDK=$PWD/mac-sdk DOS32A_ZIP=$PWD/dos32a-735-bin.zip \
               sh sdk/packaging/build-sysroot.sh "$name" "sysroot-$name/sysroot"
             tar -cf "sysroot-$name.tar" -C "sysroot-$name" sysroot
             rm -rf "work-$name" "sysroot-$name"
