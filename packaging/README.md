@@ -244,8 +244,9 @@ clang --config=amiga.cfg -mcpu=68020 -O2 share/clang-dos/amiga-examples/window.c
   a stub for every OS library function, and the amiga.lib, debug.lib,
   ddebug.lib and reaction.lib helpers (`HookEntry`, `DoMethod`,
   `CreatePort`, `KPrintF`, `ClickTabs`, ...). `amiga-ndk.py` can install
-  the NDK's own headers in their place (it downloads the NDK from Aminet,
-  or takes `--archive NDK3.2.lha`).
+  the NDK's own headers in their place, from your own copy
+  (`--archive NDK3.2.lha`). It does not download the NDK, because the NDK
+  is not redistributable.
 - Programs are tested in vamos and FS-UAE (Kickstart 1.3, 2.04 and 3.1);
   full details are in `share/clang-dos/docs/amiga-README.md`.
 
