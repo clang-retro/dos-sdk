@@ -7,10 +7,17 @@
  * From 10.2, the system's header is used as it is. */
 #include_next <pthread.h>
 
-#if !defined(__DOS_SDK_C99_PTHREAD_H) && !defined(PTHREAD_MUTEX_RECURSIVE) && \
+/* The 10.4 headers (from clang-retro/macosx-sdk) define
+ * PTHREAD_MUTEX_RECURSIVE and __DARWIN_UNIX03, but the system still
+ * cannot make recursive mutexes. */
+#if !defined(__DOS_SDK_C99_PTHREAD_H) && (!defined(PTHREAD_MUTEX_RECURSIVE) || defined(__DARWIN_UNIX03)) && \
     defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ < 1020
 #define __DOS_SDK_C99_PTHREAD_H
 
+#undef PTHREAD_MUTEX_NORMAL
+#undef PTHREAD_MUTEX_ERRORCHECK
+#undef PTHREAD_MUTEX_RECURSIVE
+#undef PTHREAD_MUTEX_DEFAULT
 #define PTHREAD_MUTEX_NORMAL 0
 #define PTHREAD_MUTEX_ERRORCHECK 1
 #define PTHREAD_MUTEX_RECURSIVE 2

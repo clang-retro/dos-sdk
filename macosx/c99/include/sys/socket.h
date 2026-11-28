@@ -6,5 +6,9 @@
 #if !defined(__DOS_SDK_C99_SYS_SOCKET_H) && defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && \
     __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ < 1020
 #define __DOS_SDK_C99_SYS_SOCKET_H
+/* The 10.4 headers (from clang-retro/macosx-sdk), which define
+ * __DARWIN_UNIX03, already have this type. */
+#ifndef __DARWIN_UNIX03
 typedef int socklen_t;
+#endif
 #endif

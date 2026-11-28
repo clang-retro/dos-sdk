@@ -15,6 +15,23 @@
 #include <wchar.h>
 #include <wctype.h>
 
+/* The 10.4 headers (from clang-retro/macosx-sdk) make the character class
+ * functions macros on __istype. This file defines the functions. */
+#undef iswalnum
+#undef iswalpha
+#undef iswblank
+#undef iswcntrl
+#undef iswdigit
+#undef iswgraph
+#undef iswlower
+#undef iswprint
+#undef iswpunct
+#undef iswspace
+#undef iswupper
+#undef iswxdigit
+#undef towlower
+#undef towupper
+
 /* The string and memory functions. */
 #ifndef HAVE_wcslen
 /* wcslen: gives the number of wide characters before the null. */

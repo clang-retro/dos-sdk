@@ -9,39 +9,73 @@
 extern "C" {
 #endif
 
+/* The 10.4 headers (from clang-retro/macosx-sdk), which define
+ * __DARWIN_UNIX03, already have the types. Their macros call functions
+ * that 10.0 to 10.2 do not have in libSystem, so the macros below
+ * replace them. */
+#ifndef __DARWIN_UNIX03
 typedef float float_t;
 typedef double double_t;
+#endif
 
 /* The C99 macros, on clang's builtins, with the values of the 10.3 SDK,
  * except FP_ILOGB0 and FP_ILOGBNAN, which are what picolibc's ilogbf
  * returns. */
+#undef FP_SNAN
 #define FP_SNAN 0 /* as in CarbonCore's fp.h */
+#undef FP_QNAN
 #define FP_QNAN 1
+#undef FP_NAN
 #define FP_NAN 1
+#undef FP_INFINITE
 #define FP_INFINITE 2
+#undef FP_ZERO
 #define FP_ZERO 3
+#undef FP_NORMAL
 #define FP_NORMAL 4
+#undef FP_SUBNORMAL
 #define FP_SUBNORMAL 5
+#undef FP_ILOGB0
 #define FP_ILOGB0 (-2147483647)
+#undef FP_ILOGBNAN
 #define FP_ILOGBNAN (-2147483647 - 1)
+#undef MATH_ERRNO
 #define MATH_ERRNO 1
+#undef MATH_ERREXCEPT
 #define MATH_ERREXCEPT 2
+#undef math_errhandling
 #define math_errhandling MATH_ERREXCEPT
+#undef HUGE_VALF
 #define HUGE_VALF __builtin_huge_valf()
+#undef HUGE_VALL
 #define HUGE_VALL __builtin_huge_vall()
+#undef INFINITY
 #define INFINITY __builtin_inff()
+#undef NAN
 #define NAN __builtin_nanf("")
+#undef fpclassify
 #define fpclassify(x) __builtin_fpclassify(FP_NAN, FP_INFINITE, FP_NORMAL, FP_SUBNORMAL, FP_ZERO, (x))
+#undef isfinite
 #define isfinite(x) __builtin_isfinite(x)
+#undef isinf
 #define isinf(x) __builtin_isinf(x)
+#undef isnan
 #define isnan(x) __builtin_isnan(x)
+#undef isnormal
 #define isnormal(x) __builtin_isnormal(x)
+#undef signbit
 #define signbit(x) __builtin_signbit(x)
+#undef isgreater
 #define isgreater(x, y) __builtin_isgreater((x), (y))
+#undef isgreaterequal
 #define isgreaterequal(x, y) __builtin_isgreaterequal((x), (y))
+#undef isless
 #define isless(x, y) __builtin_isless((x), (y))
+#undef islessequal
 #define islessequal(x, y) __builtin_islessequal((x), (y))
+#undef islessgreater
 #define islessgreater(x, y) __builtin_islessgreater((x), (y))
+#undef isunordered
 #define isunordered(x, y) __builtin_isunordered((x), (y))
 
 /* The names are in parentheses: CarbonCore's fp.h defines some of them

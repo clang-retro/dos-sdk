@@ -4,7 +4,9 @@
 # fat libraries.
 #
 #   LLVM_SRC  llvm-project checkout     BIN  directory with clang and llvm-ar
-#   SDK       MacOSX10.4u.sdk (it has the PowerPC and the Intel libraries)
+#   SDK       the macosx10.4 sysroot of clang-retro/macosx-sdk, or
+#             MacOSX10.4u.sdk (both have the PowerPC and the Intel
+#             libraries)
 #   WORK      build directory (default: ./build-runtime-macosx)
 #   PREFIX    install directory (default: ./macosx10.4). The headers go to
 #             PREFIX/include/c++/v1, the fat libc++, libc++abi and
@@ -14,7 +16,7 @@
 #
 # Needs powerpc-apple-darwin8-ar, -ranlib, -libtool and -lipo on PATH
 # (scripts/build-cctools-ppc.sh), and -ld for the link checks of
-# tests/macosx-link/check.sh. Apple's SDK is not copied into PREFIX.
+# tests/macosx-link/check.sh. The SDK is not copied into PREFIX.
 #
 # Copy PREFIX/lib/darwin/* into <clang resource dir>/lib/darwin. Build a
 # fat program with one clang++ per processor, then join them with lipo:

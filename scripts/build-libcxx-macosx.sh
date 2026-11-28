@@ -4,16 +4,19 @@
 # library in place of Apple's libstdc++.
 #
 #   LLVM_SRC  llvm-project checkout     BIN  directory with clang
-#   ARCH      ppc (default) or i386. Intel needs MacOSX10.4u.sdk.
-#   SDK       MacOSX10.4.0.sdk (or 10.4u), or a 10.0 sysroot
+#   ARCH      ppc (default) or i386. Intel needs an SDK with Intel
+#             libraries: the macosx10.4 sysroot of clang-retro/macosx-sdk
+#             or MacOSX10.4u.sdk.
+#   SDK       a sysroot of clang-retro/macosx-sdk (macosx10.4 or
+#             macosx10.0), MacOSX10.4.0.sdk or MacOSX10.4u.sdk
 #   OSX_VERSION  the version to build for (default: 10.4)
 #   WORK      build directory (default: ./build-libcxx-macosx)
 #   PREFIX    install directory (default: ./libcxx-macosx); headers go to
 #             PREFIX/include/c++/v1 and libraries to PREFIX/lib
 #
-# For 10.0, first run scripts/fix-macosx-10.0-headers.sh and
-# scripts/build-c99-macosx.sh on the sysroot, and link programs with -lc99
-# too.
+# For 10.0, first run scripts/build-c99-macosx.sh on the sysroot (and,
+# for a sysroot of Apple's files, scripts/fix-macosx-10.0-headers.sh
+# before it), and link programs with -lc99 too.
 #
 # Needs powerpc-apple-darwin8-ar and -ranlib on PATH (scripts/build-cctools-
 # ppc.sh): ld64 can't read the symbol table llvm-ar writes for PowerPC.

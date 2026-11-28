@@ -17,7 +17,8 @@
 #   ARCH      ppc (default) or i386. For i386 (Intel Mac OS X 10.4 to 10.6),
 #             the library is libclang_rt.osx.a and has only emulated TLS,
 #             the atomic library functions and __eprintf: libgcc_s.1.dylib
-#             of the system has the other helpers. i386 needs SDK (MacOSX10.4u.sdk).
+#             of the system has the other helpers. i386 needs SDK (the
+#             macosx10.4 sysroot of clang-retro/macosx-sdk, or MacOSX10.4u.sdk).
 #
 # The generic helpers use only clang's own headers. The archive
 # is made with Apple's libtool because llvm-ar writes the BSD symbol table
@@ -35,7 +36,7 @@ DEST=${DEST:-$("$BIN/clang" -print-resource-dir)/lib/darwin}
 src=$LLVM_SRC/compiler-rt/lib/builtins
 
 if [ "${ARCH:-ppc}" = i386 ]; then
-  : "${SDK:?set SDK to MacOSX10.4u.sdk for i386}"
+  : "${SDK:?set SDK to the 10.4 SDK for i386}"
   objs=$WORK/objs-i386
   rm -rf "$objs"
   mkdir -p "$objs" "$DEST"

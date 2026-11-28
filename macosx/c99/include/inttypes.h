@@ -9,10 +9,14 @@
 extern "C" {
 #endif
 
+/* The 10.4 headers (from clang-retro/macosx-sdk), which define
+ * __DARWIN_UNIX03, already have this type. */
+#ifndef __DARWIN_UNIX03
 typedef struct {
   intmax_t quot;
   intmax_t rem;
 } imaxdiv_t;
+#endif
 
 intmax_t imaxabs(intmax_t);
 imaxdiv_t imaxdiv(intmax_t, intmax_t);

@@ -14,7 +14,11 @@ struct tm *localtime_r(const time_t *, struct tm *);
 struct tm *gmtime_r(const time_t *, struct tm *);
 time_t timegm(struct tm *);
 int nanosleep(const struct timespec *, struct timespec *);
+/* The 10.4 headers (from clang-retro/macosx-sdk), which define
+ * __DARWIN_UNIX03, declare tzname outside extern "C". */
+#ifndef __DARWIN_UNIX03
 extern char *tzname[2];
+#endif
 #ifdef __cplusplus
 }
 #endif
