@@ -398,7 +398,8 @@ clang --config=aixps2.cfg -march=i486 -O2 hello.c -o hello  # i486 and later
   IBM.
 - ld.lld links the program with the sysroot's `aixps2.ld` and
   `llvm-elf2coff` writes it as the i386 COFF executable AIX PS/2 loads.
-  Text starts at 0x10d0, a page above where IBM's `ld` puts it.
+  Text starts at 0x100d0, 64K above where IBM's `ld` puts it, since
+  Linux maps nothing lower on most distributions.
 - `share/clang-dos/aixps2run.c` builds (with a Linux `cc`) a tool that
   runs them on x86 Linux; programs are tested there. Details are in
   `share/clang-dos/docs/aix-README.md` and
