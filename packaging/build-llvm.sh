@@ -50,6 +50,10 @@ components="$components;llvm-elf2hunk;llvm-elf2tos"
 if [ -d "$LLVM_SRC/llvm/tools/llvm-mlb" ]; then
   components="$components;llvm-mlb"
 fi
+# AIX PS/2: the driver turns lld's ELF output into a COFF program with it.
+if [ -d "$LLVM_SRC/llvm/tools/llvm-elf2coff" ]; then
+  components="$components;llvm-elf2coff"
+fi
 # CP/M-86: the driver turns the linked .COM or .EXE file into a CMD file.
 if [ -d "$LLVM_SRC/llvm/tools/llvm-exe2cmd" ]; then
   components="$components;llvm-exe2cmd"
