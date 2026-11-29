@@ -406,7 +406,7 @@ Sun, FreeBSD, NetBSD, SCO or AIX machines yet.
 ## Contents
 
 ```
-bin/               clang, clang++, lld, llvm-ar/nm/objdump/rc/dlltool/elf2hunk/elf2tos/..., jwlink,
+bin/               clang, clang++, lld, llvm-ar/nm/objdump/rc/dlltool/elf2hunk/elf2tos/elf2coff/..., jwlink,
                    midl and widl (IDL and ODL files, type libraries), tlbimport
                    (#import of type libraries), *.cfg
 lib/clang/         clang's own headers
