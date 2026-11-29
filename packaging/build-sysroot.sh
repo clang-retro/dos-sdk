@@ -24,6 +24,7 @@
 #                   i386-pc-sco     SCO UnixWare 2 and later and OpenServer 5
 #                                   and later, 32-bit x86
 #                   powerpc-ibm-aix AIX 4.1 and later, 32-bit PowerPC
+#                   i386-ibm-aixps2 AIX PS/2 1.1 to 1.3, 32-bit x86
 #                   macosx10.4      Mac OS X 10.4 and later, PowerPC and
 #                                   Intel: the SDK of macosx-sdk
 #                                   (MacOSX10.4.sdk), and fat libc++,
@@ -54,7 +55,8 @@
 #   UNIX_SDK        clang-retro/unix-sdk checkout (mips-sgi-irix, Solaris,
 #                   FreeBSD, NetBSD)
 #   SCO_SDK         clang-retro/sco-sdk checkout (i386-pc-sco)
-#   AIX_SDK         clang-retro/aix-sdk checkout (powerpc-ibm-aix)
+#   AIX_SDK         clang-retro/aix-sdk checkout (powerpc-ibm-aix,
+#                   i386-ibm-aixps2)
 #   TVISION_SRC     magiblot/tvision checkout (i8086-msdos, optional; see
 #                   tvision/README.md for the commit)
 #   WIN16_SDK       clang-dos/win16-sdk checkout (i8086-msdos: Windows 1.x-3.x)
@@ -157,6 +159,14 @@ powerpc-ibm-aix)
   : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${AIX_SDK:?set AIX_SDK}"
   export PICOLIBC_SRC
   sh "$AIX_SDK/build-sysroot.sh" "$SYSROOT"
+  ;;
+i386-ibm-aixps2)
+  # picolibc with its AIX PS/2 layer and the builtins, for the i386, from
+  # aix-sdk, linked with ld.lld and turned into COFF by llvm-elf2coff.
+  # Nothing from IBM is in it.
+  : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${AIX_SDK:?set AIX_SDK}"
+  export PICOLIBC_SRC
+  sh "$AIX_SDK/build-sysroot-ps2.sh" "$SYSROOT"
   ;;
 macosx10.4)
   # The SDK (stub libraries, start files and headers) comes from

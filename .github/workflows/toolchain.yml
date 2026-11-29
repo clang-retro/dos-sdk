@@ -394,7 +394,7 @@ jobs:
       matrix:
         include:
           - group: dos
-            names: i8086-msdos i386-msdos m68k-amigaos m68k-atari-tos mips-sgi-irix sparc-sun-solaris i386-pc-solaris i386-unknown-freebsd i386-unknown-netbsd i386-pc-sco powerpc-ibm-aix
+            names: i8086-msdos i386-msdos m68k-amigaos m68k-atari-tos mips-sgi-irix sparc-sun-solaris i386-pc-solaris i386-unknown-freebsd i386-unknown-netbsd i386-pc-sco powerpc-ibm-aix i386-ibm-aixps2
             source: picolibc
             winsdk: win16-sdk
           - group: windows
@@ -852,7 +852,8 @@ jobs:
           cc -O2 -o bsdrun unix-sdk/bsd/tools/bsdrun.c
           cc -O2 -o scorun sco-sdk/tools/scorun.c
           cc -O2 -o aixrun aix-sdk/tools/aixrun.c -lm
-          HOSTRUN=$hostrun EMU2=$PWD/emu2/emu2 DOSBOX=dosbox WINE=wine VAMOS=vamos QEMU_IRIX_DIR=$PWD/qemu-irix BSDRUN=$PWD/bsdrun SCORUN=$PWD/scorun AIXRUN=$PWD/aixrun OUT=$PWD/smoke-out \
+          cc -O2 -o aixps2run aix-sdk/tools/aixps2run.c
+          HOSTRUN=$hostrun EMU2=$PWD/emu2/emu2 DOSBOX=dosbox WINE=wine VAMOS=vamos QEMU_IRIX_DIR=$PWD/qemu-irix BSDRUN=$PWD/bsdrun SCORUN=$PWD/scorun AIXRUN=$PWD/aixrun AIXPS2RUN=$PWD/aixps2run OUT=$PWD/smoke-out \
             xvfb-run -a sh "$pkg/smoke-test.sh" 2>&1 | tee smoke.log
       - uses: actions/upload-artifact@v4
         if: failure()
