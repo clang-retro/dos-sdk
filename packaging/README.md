@@ -60,6 +60,7 @@ triple, the sysroot and the linker. Pass it with `--config=NAME.cfg`:
 | NetBSD 1.5 and later, x86 | `netbsd.cfg` | `i386-unknown-netbsd -march=i486` | ELF, static, picolibc |
 | SCO UnixWare 2 and later, OpenServer 5 and later, x86 | `sco.cfg` | `i386-pc-sco` (the i386) | SVR4 ELF, static, picolibc |
 | AIX 4.1 and later, 32-bit PowerPC | `aix.cfg` | `powerpc-ibm-aix4.3` (the 601) | XCOFF, static, picolibc |
+| AIX PS/2 1.1 to 1.3, x86 | `aixps2.cfg` | `i386-ibm-aixps2` (the i386) | COFF, static, picolibc |
 
 The DOS and Win16 targets need no config file: `--target=i8086-pc-msdos`
 (or `i8086-pc-win16...`) is enough, since clang finds the sysroot in
@@ -384,13 +385,33 @@ clang --config=aix.cfg -mcpu=604 -O2 hello.c -o hello     # 604 and later
   interpreter that runs them; programs are tested there. Details are in
   `share/clang-dos/docs/aix-README.md`.
 
+## AIX PS/2
+
+```sh
+clang --config=aixps2.cfg -O2 hello.c -o hello              # i386 and later
+clang --config=aixps2.cfg -march=i486 -O2 hello.c -o hello  # i486 and later
+```
+
+- The sysroot is `i386-ibm-aixps2/`, which clang's AIX PS/2 driver finds
+  next to `bin/` by itself (`usr/include`, `usr/lib`), with picolibc and
+  its AIX PS/2 layer and compiler-rt's builtins. Nothing in it comes from
+  IBM.
+- ld.lld links the program with the sysroot's `aixps2.ld` and
+  `llvm-elf2coff` writes it as the i386 COFF executable AIX PS/2 loads.
+  Text starts at 0x100d0, 64K above where IBM's `ld` puts it, since
+  Linux maps nothing lower on most distributions.
+- `share/clang-dos/aixps2run.c` builds (with a Linux `cc`) a tool that
+  runs them on x86 Linux; programs are tested there. Details are in
+  `share/clang-dos/docs/aix-README.md` and
+  `share/clang-dos/docs/picolibc-aixps2-README.md`.
+
 ## Checking the package
 
 `smoke-test.sh` builds `examples/` for every target above and checks the
 results with `ne-check.py` and `check-imports.py`. With
 [emu2](https://github.com/dmsc/emu2), Wine and vamos (`pip install amitools
 machine68k==0.3.0`) on `PATH` (or `EMU2=`, `WINE=` and `VAMOS=`), and
-Hatari with `EMUTOS_DIR` set, and qemu-irix (with qemu-solaris and qemu-solarisx86) in `QEMU_IRIX_DIR`, and bsdrun, scorun and aixrun in `BSDRUN`, `SCORUN` and `AIXRUN`, it runs
+Hatari with `EMUTOS_DIR` set, and qemu-irix (with qemu-solaris and qemu-solarisx86) in `QEMU_IRIX_DIR`, and bsdrun, scorun, aixrun and aixps2run in `BSDRUN`, `SCORUN`, `AIXRUN` and `AIXPS2RUN`, it runs
 them too:
 
 ```sh
@@ -399,7 +420,7 @@ HOSTRUN=wine sh smoke-test.sh             # Windows package, from Linux with Win
 ```
 
 Every program is tested only in emu2, Wine, Amiga emulators, Hatari,
-qemu-irix, bsdrun, scorun and aixrun; none has run on real DOS, Windows
+qemu-irix, bsdrun, scorun, aixrun and aixps2run; none has run on real DOS, Windows
 1.x-3.x, Win32s, NT 3.x, 9x, 2000, XP, later Windows, Amiga, Atari, SGI,
 Sun, FreeBSD, NetBSD, SCO or AIX machines yet.
 
@@ -426,12 +447,13 @@ i386-unknown-freebsd/ FreeBSD sysroot: picolibc and builtins for 32-bit x86 (i48
 i386-unknown-netbsd/  NetBSD sysroot: the same, for NetBSD
 i386-pc-sco/          SCO sysroot: picolibc and builtins for 32-bit x86 (i386)
 powerpc-ibm-aix/      AIX sysroot: picolibc and builtins for 32-bit PowerPC (601)
+i386-ibm-aixps2/      AIX PS/2 sysroot: picolibc and builtins for 32-bit x86 (i386)
 share/clang-dos/   ne-check.py, check-imports.py, win16-imports.py, build-modern-sysroot.sh,
                    amiga-ndk.py (with lha.py, fd2stub.py), amiga-examples/,
                    hatari-run.sh, atari-examples/, build-qemu-irix.sh,
                    import-irix.sh, irix-examples/, solaris-examples/,
                    bsdrun.c, bsd-examples/, scorun.c, sco-examples/,
-                   aixrun.c, aix-examples/, docs/
+                   aixrun.c, aixps2run.c, aix-examples/, docs/
 examples/          hello.c, hello.cpp, except.cpp, threads.cpp, curses.c, smoke.odl
 BRANCHES.txt       the source branches and commits this was built from
 ```

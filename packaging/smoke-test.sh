@@ -14,6 +14,7 @@
 #   BSDRUN=bsdrun (unix-sdk's, for FreeBSD and NetBSD programs; x86 Linux only)
 #   SCORUN=scorun (sco-sdk's, for UnixWare and OpenServer programs; x86 Linux only)
 #   AIXRUN=aixrun (aix-sdk's, for 32-bit AIX programs)
+#   AIXPS2RUN=aixps2run (aix-sdk's, for AIX PS/2 programs; x86 Linux only)
 #                                    runners for the outputs (optional)
 #   OUT=dir                          where to build (default: ./smoke-out)
 set -u
@@ -388,6 +389,21 @@ if [ -d "$PKG/powerpc-ibm-aix" ]; then
     build "$n" "$n" $CC --config=aix.cfg ${c#*:} -O2 hello.c &&
       if [ -n "${AIXRUN:-}" ]; then
         check "run $n" "Hello, world from smoke! 42 123456789 3.25" "$AIXRUN" "./$n" smoke
+      else
+        skip=$((skip + 1))
+      fi
+  done
+fi
+
+if [ -d "$PKG/i386-ibm-aixps2" ]; then
+  echo "== AIX PS/2 (i386-ibm-aixps2)"
+  # aixps2run runs static AIX PS/2 (i386 COFF) programs on Linux.
+  for c in i386: i486:-march=i486; do
+    n=aixps2-${c%%:*}
+    build "$n" "$n" $CC --config=aixps2.cfg ${c#*:} -O2 hello.c &&
+      if [ -n "${AIXPS2RUN:-}" ]; then
+        chmod +x "$n"
+        check "run $n" "Hello, world from smoke! 42 123456789 3.25" "$AIXPS2RUN" "./$n" smoke
       else
         skip=$((skip + 1))
       fi
