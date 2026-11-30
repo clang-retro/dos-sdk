@@ -1,5 +1,8 @@
 # clang-dos SDK
 
+[![built with clang-retro](https://clang-retro.github.io/assets/brand/badges/built-with.svg)](https://clang-retro.github.io/)
+[![target: MS-DOS](https://clang-retro.github.io/assets/brand/badges/msdos.svg)](https://clang-retro.github.io/dos-sdk/)
+
 Scripts and tests for building and checking a DOS sysroot for the
 `i8086-pc-msdos` target of the [clang-dos LLVM toolchain](https://github.com/clang-dos/llvm),
 and for 16-bit Windows (`i8086-pc-win16`, see below).
