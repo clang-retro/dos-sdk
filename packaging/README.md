@@ -1,6 +1,6 @@
-# clang-dos toolchain
+# clang-retro toolchain
 
-clang, lld and the LLVM tools from clang-dos/llvm, with JWlink, compiler-rt
+clang, lld and the LLVM tools from clang-retro/llvm, with JWlink, compiler-rt
 builtins and C/C++ sysroots for 16-bit DOS, 16-bit Windows (1.x to 3.x),
 Win32s, Windows NT 3.x and 4.0, Windows 95/98/ME, Windows 2000/XP, and
 Windows Vista, 7, 8, 8.1 and 10/11 (32 and 64-bit), and for classic
@@ -8,9 +8,9 @@ AmigaOS (Kickstart 1.3 to 3.x, every 68k CPU).
 
 There are two packages with the same contents and layout:
 
-- `clang-dos-linux-x86_64.tar.xz` runs on 64-bit x86 Linux with glibc 2.38
+- `clang-retro-linux-x86_64.tar.xz` runs on 64-bit x86 Linux with glibc 2.38
   or later (Ubuntu 24.04, Debian 13, Fedora 39 or newer).
-- `clang-dos-windows-x86_64.zip` (or the smaller `.7z`, same contents)
+- `clang-retro-windows-x86_64.zip` (or the smaller `.7z`, same contents)
   runs on 64-bit Windows 10 or later. It needs no other software
   (everything is statically linked); the `.py` checkers need Python 3.
 
@@ -70,7 +70,7 @@ targets, `--config` is the easy way to pass `--sysroot=sysroots/... -fuse-ld=lld
 Every Windows sysroot except `win32-picolibc` also has libstdc++ (GCC's
 C++ library, compiled by clang), next to libc++. libc++ is the default; add
 `-stdlib=libstdc++` for libstdc++, on any Windows from 95 and NT 3.1 (see
-`share/clang-dos/docs/win32-README.md` and win32-sdk's `docs/libstdcxx.md`):
+`share/clang-retro/docs/win32-README.md` and win32-sdk's `docs/libstdcxx.md`):
 
 ```sh
 clang++ --config=winxp.cfg -stdlib=libstdc++ -O2 hello.cpp -o hello.exe
@@ -80,10 +80,10 @@ The Windows targets above use mingw-w64. To build with Microsoft's own
 Win32 SDKs and DDKs instead (NT 3.1, NT 3.51, NT 4.0/95, 2000, XP and
 Server 2003), which can't be shipped in the package, import your own
 copies once; each kit becomes an `ms-KIT.cfg` (see
-`share/clang-dos/docs/win32-README.md`):
+`share/clang-retro/docs/win32-README.md`):
 
 ```sh
-python3 share/clang-dos/import-ms-sdk.py --sdks /path/to/WindowsSDKs .
+python3 share/clang-retro/import-ms-sdk.py --sdks /path/to/WindowsSDKs .
 bin/clang --config=ms-nt351.cfg -O2 hello.c -o hello.exe
 ```
 
@@ -115,8 +115,8 @@ clang --config=dos.cfg -mcmodel=small -Os curses.c -lcurses -o curses.exe   # PD
 - `__near`, `__far`, `__huge`, `__interrupt`, `__loadds` and `__pascal`
   work as in Open Watcom and Microsoft C. `<dos.h>` has `_dos_getvect`,
   `_dos_setvect`, `_chain_intr` and `_dos_keep` for resident programs.
-- Which model to use: `share/clang-dos/docs/memory-models.md`.
-- Full details: `share/clang-dos/docs/dos-sdk-README.md` and
+- Which model to use: `share/clang-retro/docs/memory-models.md`.
+- Full details: `share/clang-retro/docs/dos-sdk-README.md` and
   `picolibc-msdos-README.md`.
 
 ## 16-bit Windows (1.x, 2.x, 3.x)
@@ -127,7 +127,7 @@ clang --config=win31.cfg -mcmodel=large -Os app.c -o app.exe
 clang --config=win31.cfg -mcmodel=large -shared mylib.c -o MYLIB.DLL
 clang --config=win1.cfg -Os app.c -o app.exe                      # Windows 1.x
 llvm-rc -win16 app.rc                                              # resources
-python3 share/clang-dos/ne-check.py --real-mode --version 2.03 app.exe
+python3 share/clang-retro/ne-check.py --real-mode --version 2.03 app.exe
 ```
 
 - Small, medium, compact and large models (no tiny or huge on Windows).
@@ -135,16 +135,16 @@ python3 share/clang-dos/ne-check.py --real-mode --version 2.03 app.exe
   files go through DOS. Every Windows 3.1 API function can be called.
 - For Windows 1.x and 2.x name DLLs `MYLIB.EXE`, keep code fixed, and check
   with `ne-check.py --real-mode`. Only Wine has run these programs.
-- `share/clang-dos/win16-imports.py MYLIB.DLL > mylib.lnk` makes an import
+- `share/clang-retro/win16-imports.py MYLIB.DLL > mylib.lnk` makes an import
   list for a third-party DLL.
-- Full details: `share/clang-dos/docs/win16-README.md`.
+- Full details: `share/clang-retro/docs/win16-README.md`.
 
 ## Win32s and Windows NT 3.x
 
 ```sh
 clang --config=nt31.cfg -O2 hello.c -o hello.exe
 clang --config=win32s.cfg -O2 -mwindows gui.c -o gui.exe
-python3 share/clang-dos/check-imports.py --nt 3.10 hello.exe
+python3 share/clang-retro/check-imports.py --nt 3.10 hello.exe
 ```
 
 - Programs import `crtdll.dll`, which every NT 3.x has, and are marked with
@@ -161,7 +161,7 @@ clang --config=win95.cfg -O2 hello.c -o hello.exe
 clang --config=win98.cfg -O2 -mwindows gui.c -o gui.exe
 clang --config=win95-crtdll.cfg -O2 hello.c -o hello.exe   # bare Windows 95
 clang --config=win95.cfg -O2 -municode uni.c -lunicows -o uni.exe   # ship unicows.dll
-python3 share/clang-dos/check-imports.py hello.exe
+python3 share/clang-retro/check-imports.py hello.exe
 ```
 
 - C and C++ (libc++). Code is for a 386 (486 for 98, Pentium for ME)
@@ -171,7 +171,7 @@ python3 share/clang-dos/check-imports.py hello.exe
   `win95-crtdll.cfg` for a bare Windows 95.
 - `check-imports.py` flags functions 9x lacks or has only as Unicode stubs.
   `--dlls DIR` checks against DLLs copied from real systems.
-- Full details: `share/clang-dos/docs/win32-README.md`.
+- Full details: `share/clang-retro/docs/win32-README.md`.
 
 ## Windows 2000 and XP (C and C++)
 
@@ -179,7 +179,7 @@ python3 share/clang-dos/check-imports.py hello.exe
 clang   --config=winxp.cfg -O2 hello.c -o hello.exe
 clang++ --config=winxp.cfg -O2 hello.cpp -o hello.exe
 clang++ --config=win2000.cfg -O2 threads.cpp -o threads.exe
-python3 share/clang-dos/check-imports.py --nt 5.0 threads.exe
+python3 share/clang-retro/check-imports.py --nt 5.0 threads.exe
 ```
 
 - libc++, libc++abi and libunwind (DWARF exceptions) are static and use no
@@ -226,14 +226,14 @@ clang++ --config=vista-x64.cfg -O2 -mwindows gui.cpp -o gui.exe
   version (0x0600, 0x0601, 0x0602, 0x0603, 0x0A00), so the headers show
   that version's API. A program built with `vista.cfg` runs on all of them.
 - These configs are examples of the stock MinGW setup, not new compiler
-  work; `share/clang-dos/build-modern-sysroot.sh` rebuilds the sysroots
+  work; `share/clang-retro/build-modern-sysroot.sh` rebuilds the sysroots
   (for example with `CRT=ucrt`).
 
 ## AmigaOS (Kickstart 1.3 to 3.x)
 
 ```sh
 clang --config=amiga.cfg -O2 hello.c -o hello                   # 68000, runs on every Amiga
-clang --config=amiga.cfg -mcpu=68020 -O2 share/clang-dos/amiga-examples/window.c -o window
+clang --config=amiga.cfg -mcpu=68020 -O2 share/clang-retro/amiga-examples/window.c -o window
 ```
 
 - The sysroot is `m68k-amigaos/`: picolibc with an AmigaOS layer (startup
@@ -249,13 +249,13 @@ clang --config=amiga.cfg -mcpu=68020 -O2 share/clang-dos/amiga-examples/window.c
   (`--archive NDK3.2.lha`). It does not download the NDK, because the NDK
   is not redistributable.
 - Programs are tested in vamos and FS-UAE (Kickstart 1.3, 2.04 and 3.1);
-  full details are in `share/clang-dos/docs/amiga-README.md`.
+  full details are in `share/clang-retro/docs/amiga-README.md`.
 
 ## Atari ST, STe, TT and Falcon (TOS)
 
 ```sh
 clang --config=atari.cfg -O2 hello.c -o hello.tos                 # 68000, runs on every Atari
-clang --config=atari.cfg -mcpu=68030 -O2 share/clang-dos/atari-examples/gemhello.c -lgem -o gemhello.prg
+clang --config=atari.cfg -mcpu=68030 -O2 share/clang-retro/atari-examples/gemhello.c -lgem -o gemhello.prg
 ```
 
 - The sysroot is `m68k-atari-tos/`: picolibc with a TOS layer (GEMDOS
@@ -266,10 +266,10 @@ clang --config=atari.cfg -mcpu=68030 -O2 share/clang-dos/atari-examples/gemhello
 - `ld.lld` links and `llvm-elf2tos` writes the PRG (with a symbol table
   unless `-s`). The ABI matches gcc's m68k-atari-mint: 2-byte alignment,
   32-bit `int`, pointers returned in D0.
-- `share/clang-dos/hatari-run.sh` runs a program in Hatari with EmuTOS
+- `share/clang-retro/hatari-run.sh` runs a program in Hatari with EmuTOS
   (free, GPL; no Atari ROM is needed). Programs are tested on the ST,
   STe, TT and Falcon there; details are in
-  `share/clang-dos/docs/atari-README.md`.
+  `share/clang-retro/docs/atari-README.md`.
 
 ## SGI IRIX
 
@@ -286,13 +286,13 @@ clang --config=irix.cfg -O2 hello.c -o hello        # o32, MIPS II: IRIX 5.3 and
   files pass `-static`.
 - `ld.lld` links ordinary IRIX ELF executables (entry `__start`, text at
   0x400000 or 0x10000000, PIC code).
-- `share/clang-dos/build-qemu-irix.sh` builds qemu-irix, which runs IRIX
+- `share/clang-retro/build-qemu-irix.sh` builds qemu-irix, which runs IRIX
   programs on Linux with no IRIX system. Programs are tested there in all
   three ABIs.
-- `share/clang-dos/import-irix.sh` makes a separate sysroot from your own
+- `share/clang-retro/import-irix.sh` makes a separate sysroot from your own
   copy of IRIX's headers and libraries, for programs that link against
   IRIX's `libc.so.1` (not tested yet). Details are in
-  `share/clang-dos/docs/irix-README.md`.
+  `share/clang-retro/docs/irix-README.md`.
 
 ## Solaris
 
@@ -310,9 +310,9 @@ clang --config=solarisx86.cfg -march=pentium4 -O2 hello.c -o hello  # Pentium 4 
   redistributable. Programs are static: the config file passes `-static`.
 - `ld.lld` links ordinary 32-bit Solaris ELF executables (entry `_start`,
   text at 0x10000 on SPARC), which run on Solaris 2.5 to 11.4.
-- qemu-solaris and qemu-solarisx86, which `share/clang-dos/build-qemu-irix.sh`
+- qemu-solaris and qemu-solarisx86, which `share/clang-retro/build-qemu-irix.sh`
   builds too, run V8 and x86 programs on Linux with no Solaris system;
-  programs are tested there. Details are in `share/clang-dos/docs/solaris-README.md`.
+  programs are tested there. Details are in `share/clang-retro/docs/solaris-README.md`.
 
 ## FreeBSD
 
@@ -328,10 +328,10 @@ clang --config=freebsd.cfg -march=pentium4 -O2 hello.c -o hello  # Pentium 4 and
   passes `-static`, and `--sysroot`.
 - `ld.lld` links ordinary static FreeBSD ELF executables, which run on
   FreeBSD 3.0 and later.
-- `share/clang-dos/bsdrun.c` builds (with a Linux `cc`) a tool that runs
+- `share/clang-retro/bsdrun.c` builds (with a Linux `cc`) a tool that runs
   them on x86 Linux with no FreeBSD system, by translating their system
   calls; programs are tested there. Details are in
-  `share/clang-dos/docs/bsd-README.md`.
+  `share/clang-retro/docs/bsd-README.md`.
 
 ## NetBSD
 
@@ -362,10 +362,10 @@ clang --config=sco.cfg -march=i486 -O2 hello.c -o hello     # i486 and later
 - `ld.lld` links static SVR4 ELF executables at 0x8048000, which run on
   both UnixWare and OpenServer. The code is x87: these systems don't save
   SSE registers before UnixWare 7.1.3 and OpenServer 5.0.7.
-- `share/clang-dos/scorun.c` builds (with a Linux `cc`) a tool that runs
+- `share/clang-retro/scorun.c` builds (with a Linux `cc`) a tool that runs
   them on x86 Linux; programs are tested there. Details, and what the C
   library does differently on SCO, are in
-  `share/clang-dos/docs/sco-README.md`.
+  `share/clang-retro/docs/sco-README.md`.
 
 ## AIX
 
@@ -381,9 +381,9 @@ clang --config=aix.cfg -mcpu=604 -O2 hello.c -o hello     # 604 and later
   that import their kernel calls from `/unix` by name, as AIX's own static
   programs do. Leave `-mcpu=pwr3` to `pwr5` alone: clang turns on AltiVec
   for them.
-- `share/clang-dos/aixrun.c` builds (with any `cc`, and `-lm`) a PowerPC
+- `share/clang-retro/aixrun.c` builds (with any `cc`, and `-lm`) a PowerPC
   interpreter that runs them; programs are tested there. Details are in
-  `share/clang-dos/docs/aix-README.md`.
+  `share/clang-retro/docs/aix-README.md`.
 
 ## AIX PS/2
 
@@ -400,10 +400,10 @@ clang --config=aixps2.cfg -march=i486 -O2 hello.c -o hello  # i486 and later
   `llvm-elf2coff` writes it as the i386 COFF executable AIX PS/2 loads.
   Text starts at 0x100d0, 64K above where IBM's `ld` puts it, since
   Linux maps nothing lower on most distributions.
-- `share/clang-dos/aixps2run.c` builds (with a Linux `cc`) a tool that
+- `share/clang-retro/aixps2run.c` builds (with a Linux `cc`) a tool that
   runs them on x86 Linux; programs are tested there. Details are in
-  `share/clang-dos/docs/aix-README.md` and
-  `share/clang-dos/docs/picolibc-aixps2-README.md`.
+  `share/clang-retro/docs/aix-README.md` and
+  `share/clang-retro/docs/picolibc-aixps2-README.md`.
 
 ## Checking the package
 
@@ -448,7 +448,7 @@ i386-unknown-netbsd/  NetBSD sysroot: the same, for NetBSD
 i386-pc-sco/          SCO sysroot: picolibc and builtins for 32-bit x86 (i386)
 powerpc-ibm-aix/      AIX sysroot: picolibc and builtins for 32-bit PowerPC (601)
 i386-ibm-aixps2/      AIX PS/2 sysroot: picolibc and builtins for 32-bit x86 (i386)
-share/clang-dos/   ne-check.py, check-imports.py, win16-imports.py, build-modern-sysroot.sh,
+share/clang-retro/   ne-check.py, check-imports.py, win16-imports.py, build-modern-sysroot.sh,
                    amiga-ndk.py (with lha.py, fd2stub.py), amiga-examples/,
                    hatari-run.sh, atari-examples/, build-qemu-irix.sh,
                    import-irix.sh, irix-examples/, solaris-examples/,

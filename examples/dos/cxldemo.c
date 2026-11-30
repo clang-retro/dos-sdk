@@ -119,7 +119,7 @@ static void about(void)
 {
     whelppcat(H_MAIN);
     popup(5, 14, 16, 65, 1, " About ");
-    wprints(1, 2, win_attr, "CXL compatible text library for clang-dos");
+    wprints(1, 2, win_attr, "CXL compatible text library for clang-retro");
     wprints(3, 2, win_attr, "Windows, menus, forms, pick lists and help,");
     wprints(4, 2, win_attr, "built for every 8086 memory model.");
     wprintf("\n\n\n\n\n\n  Library version %s, video adapter %d,\n",

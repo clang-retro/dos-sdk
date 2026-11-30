@@ -3,7 +3,7 @@
 /*                                                            */
 /* function(s)                                                */
 /*                  THardwareInfo for 16-bit real-mode DOS    */
-/*                  (clang-dos)                               */
+/*                  (clang-retro)                               */
 /*------------------------------------------------------------*/
 
 // Copyright (c) 2026 clang-retro contributors
@@ -22,7 +22,7 @@
 #define Uses_TSystemError
 #include <tvision/tv.h>
 
-#if defined( __TV_CLANG_DOS__ )
+#if defined( __TV_CLANG_RETRO__ )
 
 #include <dos.h>
 #include <i86.h>
@@ -638,4 +638,4 @@ BOOL THardwareInfo::setCritErrorHandler( BOOL install ) noexcept
     return TRUE;
 }
 
-#endif // __TV_CLANG_DOS__
+#endif // __TV_CLANG_RETRO__

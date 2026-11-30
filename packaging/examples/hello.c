@@ -1,4 +1,4 @@
-/* Hello world for every clang-dos target. */
+/* Hello world for every clang-retro target. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -212,7 +212,7 @@ int main(void) {
   bkgd(COLOR_PAIR(5));
   attron(COLOR_PAIR(1));
   mvhline(0, 0, ' ', COLS);
-  mvprintw(0, 1, "PDCurses %s on DOS, built with clang-dos", PDC_VERDOT);
+  mvprintw(0, 1, "PDCurses %s on DOS, built with clang-retro", PDC_VERDOT);
   attroff(COLOR_PAIR(1));
   status("Up/Down choose  Enter/Tab open  Esc/F10 quit");
 

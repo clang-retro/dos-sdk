@@ -1,6 +1,6 @@
 /* PDCurses */
 
-/* The PDC_CLANG_DOS parts of this file are new code for clang-dos:
+/* The PDC_CLANG_RETRO parts of this file are new code for clang-retro:
  * Copyright (c) 2026 clang-retro contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  * The rest is PDCurses, in the public domain. */
@@ -445,7 +445,7 @@ static int _query_adapter_type(void)
 
 void PDC_scr_close(void)
 {
-#if (SMALL || MEDIUM) && !defined(PDC_CLANG_DOS)
+#if (SMALL || MEDIUM) && !defined(PDC_CLANG_RETRO)
     struct SREGS segregs;
     int ds;
 #endif
@@ -457,7 +457,7 @@ void PDC_scr_close(void)
         dosmemput(saved_screen, saved_lines * saved_cols * 2,
             (unsigned long)_FAR_POINTER(pdc_video_seg,
             pdc_video_ofs));
-#elif defined(PDC_CLANG_DOS)
+#elif defined(PDC_CLANG_RETRO)
         PDC_vram_put(pdc_video_seg, pdc_video_ofs, saved_screen,
                      saved_lines * saved_cols * 2);
 #else
@@ -494,7 +494,7 @@ void PDC_scr_free(void)
 
 int PDC_scr_open(void)
 {
-#if (SMALL || MEDIUM) && !defined(PDC_CLANG_DOS)
+#if (SMALL || MEDIUM) && !defined(PDC_CLANG_RETRO)
     struct SREGS segregs;
     int ds;
 #endif
@@ -543,7 +543,7 @@ int PDC_scr_open(void)
 #ifdef __DJGPP__
         dosmemget((unsigned long)_FAR_POINTER(pdc_video_seg, pdc_video_ofs),
                   saved_lines * saved_cols * 2, saved_screen);
-#elif defined(PDC_CLANG_DOS)
+#elif defined(PDC_CLANG_RETRO)
         PDC_vram_get(saved_screen, pdc_video_seg, pdc_video_ofs,
                      saved_lines * saved_cols * 2);
 #else

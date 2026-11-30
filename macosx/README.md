@@ -9,7 +9,7 @@ of this file).
 
 ## What you need
 
-- clang from clang-dos/llvm with PowerPC Darwin support.
+- clang from clang-retro/llvm with PowerPC Darwin support.
 - Apple's assembler and linker for PowerPC: `scripts/build-cctools-ppc.sh`.
 - A Mac OS X SDK. Use the sysroots of
   [clang-retro/macosx-sdk](https://github.com/clang-retro/macosx-sdk)
@@ -47,12 +47,12 @@ of this file).
 
        T=/Volumes/Untitled
        mkdir -p $T/usr/local/bin
-       # put macosx/guest/clangdos-testrunner in $T/usr/local/bin and
-       # org.clang-dos.testrunner.plist in $T/Library/LaunchDaemons,
+       # put macosx/guest/clangretro-testrunner in $T/usr/local/bin and
+       # org.clang-retro.testrunner.plist in $T/Library/LaunchDaemons,
        # for example by pasting them into  cat > FILE <<'EOF'
-       chmod 755 $T/usr/local/bin/clangdos-testrunner
-       chmod 644 $T/Library/LaunchDaemons/org.clang-dos.testrunner.plist
-       $T/usr/sbin/chown root:wheel $T/Library/LaunchDaemons/org.clang-dos.testrunner.plist
+       chmod 755 $T/usr/local/bin/clangretro-testrunner
+       chmod 644 $T/Library/LaunchDaemons/org.clang-retro.testrunner.plist
+       $T/usr/sbin/chown root:wheel $T/Library/LaunchDaemons/org.clang-retro.testrunner.plist
        touch $T/var/db/.AppleSetupDone
 
    The last line skips the Setup Assistant: the tests need no user
@@ -68,8 +68,8 @@ screenshots and `sendkey` types. 10.4 does not follow `usb-tablet`
 absolute positions, so move the USB mouse (`mouse_set` to it) in small
 relative steps and check where the pointer landed.
 
-The runner (`/usr/local/bin/clangdos-testrunner`, started by
-`/Library/LaunchDaemons/org.clang-dos.testrunner.plist`) waits up to three
+The runner (`/usr/local/bin/clangretro-testrunner`, started by
+`/Library/LaunchDaemons/org.clang-retro.testrunner.plist`) waits up to three
 minutes after boot for a disk named `CDTEST` with a `run.sh` on it. If one
 appears, it runs the script in `/tmp/cdtest`, writes the output to
 `OUT.TXT` and `DONE.TXT` on that disk, and shuts the machine down. With no
@@ -353,10 +353,10 @@ hand from single-user mode:
        /tmp/usr/bin/ditto -bom /System/Library/CoreServices/BaseSystem.bom / /tmp
        cp /usr/standalone/ppc/bootx.bootinfo /tmp/System/Library/CoreServices/BootX
        echo LANGUAGE=English >/tmp/var/log/CDIS.custom
-       mkdir -p /tmp/Library/StartupItems/ClangDosTest
+       mkdir -p /tmp/Library/StartupItems/ClangRetroTest
 
    10.0's `/etc/rc` reads `/var/log/CDIS.custom` and stops if it is
-   missing. Put the two files from `macosx/guest-10.0/ClangDosTest` in
+   missing. Put the two files from `macosx/guest-10.0/ClangRetroTest` in
    that folder (type them in with `cat > FILE <<'EOF'`),
    `chmod 755` the script, and `umount /dev/disk0s2`.
 

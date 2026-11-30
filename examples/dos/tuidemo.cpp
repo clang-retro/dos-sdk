@@ -83,7 +83,7 @@ Demo::Demo() : windows(0)
         .add("~F4~ New", kbF4, cmNewText)
         .add("~F10~ Menu", kbF10, cmMenu)
         .add("~Alt-X~ Exit", kbAltX, cmQuit);
-    statusLine->hint = "clang-dos tui";
+    statusLine->hint = "clang-retro tui";
 
     newText();
     about();
@@ -118,7 +118,7 @@ Demo::about()
     Dialog *d = new Dialog(Rect(0, 0, 40, 11), "About");
     d->options |= ofCentered;
     d->insert(new StaticText(Rect(1, 1, 36, 4),
-                             "\003tui for clang-dos\n\003\n"
+                             "\003tui for clang-retro\n\003\n"
                              "\003Windows, menus and dialogs\n\003in 16-bit DOS text mode"));
     d->insert(new Button(Rect(14, 6, 10, 2), "O~K~", cmOK, true));
     execView(d);

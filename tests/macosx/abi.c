@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
   p = realloc(p, 100000);
   CHECK(p && strcmp(p, "heap") == 0);
   free(p);
-  snprintf(buf, sizeof buf, "/tmp/clangdos-abi-%d.txt", (int)getpid());
+  snprintf(buf, sizeof buf, "/tmp/clangretro-abi-%d.txt", (int)getpid());
   FILE *f = fopen(buf, "w");
   CHECK(f != 0);
   if (f) {

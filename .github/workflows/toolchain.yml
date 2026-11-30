@@ -1,15 +1,15 @@
-# Build the clang-dos toolchain packages (Linux and Windows hosts) from
-# clang-dos/llvm, picolibc, JWlink, win16-sdk, win32-sdk, amiga-sdk, atari-sdk,
+# Build the clang-retro toolchain packages (Linux and Windows hosts) from
+# clang-retro/llvm, picolibc, JWlink, win16-sdk, win32-sdk, amiga-sdk, atari-sdk,
 # unix-sdk, sco-sdk, aix-sdk, macosx-sdk, mac-sdk and this repository, and smoke-test them on every target in emu2,
 # Wine, vamos, Hatari (with EmuTOS) and qemu-irix.
 #
-# It runs for pushes and pull requests here, and the other clang-dos
+# It runs for pushes and pull requests here, and the other clang-retro
 # repositories call it (workflow_call) for their own pull requests with their
 # commit in place of the default branch. release.yml calls it to publish.
 #
 # The LLVM build is the slow part: about two hours for Linux and three for
 # Windows on a cold cache. Each LLVM commit is built once per host and kept
-# in the Actions cache, clang-dos/llvm publishes the ones on its main branch
+# in the Actions cache, clang-retro/llvm publishes the ones on its main branch
 # in its llvm-prebuilt release for the other repositories, and a compiler
 # cache (ccache) makes a new LLVM commit quick to build.
 #
@@ -26,25 +26,25 @@ on:
   workflow_dispatch:
     inputs:
       llvm_ref:
-        description: clang-dos/llvm branch, tag or commit
+        description: clang-retro/llvm branch, tag or commit
         default: main
       picolibc_ref:
-        description: clang-dos/picolibc branch, tag or commit
+        description: clang-retro/picolibc branch, tag or commit
         default: main
       jwlink_ref:
-        description: clang-dos/JWlink branch, tag or commit
+        description: clang-retro/jwlink branch, tag or commit
         default: master
       win16_sdk_ref:
-        description: clang-dos/win16-sdk branch, tag or commit
+        description: clang-retro/win16-sdk branch, tag or commit
         default: main
       win32_sdk_ref:
-        description: clang-dos/win32-sdk branch, tag or commit
+        description: clang-retro/win32-sdk branch, tag or commit
         default: main
       amiga_sdk_ref:
-        description: clang-dos/amiga-sdk branch, tag or commit
+        description: clang-retro/amiga-sdk branch, tag or commit
         default: main
       atari_sdk_ref:
-        description: clang-dos/atari-sdk branch, tag or commit
+        description: clang-retro/atari-sdk branch, tag or commit
         default: main
       unix_sdk_ref:
         description: clang-retro/unix-sdk branch, tag or commit
@@ -104,7 +104,7 @@ on:
         type: string
         default: main
       sdk_ref:
-        description: clang-dos/dos-sdk ref (default main, or this commit when run here)
+        description: clang-retro/dos-sdk ref (default main, or this commit when run here)
         type: string
         default: ''
       windows:
@@ -117,7 +117,7 @@ on:
       llvm_key:
         description: >
           LLVM commit and build script hash; the artifact llvm-HOST is
-          published as llvm-HOST-KEY.tar.zst in clang-dos/llvm's llvm-prebuilt release
+          published as llvm-HOST-KEY.tar.zst in clang-retro/llvm's llvm-prebuilt release
         value: ${{ jobs.llvm-linux.outputs.key }}
 
 permissions:
@@ -146,7 +146,7 @@ env:
   # scripts/build-libstdcxx.sh compiles it with clang).
   GCC_VERSION: '15.2.0'
   GCC_SHA256: 438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e
-  # Turbo Vision, patched by tvision/clang-dos.patch (see tvision/README.md).
+  # Turbo Vision, patched by tvision/clang-retro.patch (see tvision/README.md).
   TVISION_REPO: https://github.com/magiblot/tvision
   TVISION_SHA: b5fc1e50dcc2da062d72f43eb3662894d25aaf30
   EMU2_REPO: https://github.com/dmsc/emu2
@@ -209,14 +209,14 @@ jobs:
             [ -n "$sha" ] || { echo "::error::$1 has no ref $2" >&2; exit 1; }
             echo "$sha"
           }
-          llvm=$(resolve clang-dos/llvm "$LLVM_REF")
-          picolibc=$(resolve clang-dos/picolibc "$PICOLIBC_REF")
-          jwlink=$(resolve clang-dos/JWlink "$JWLINK_REF")
-          sdk=$(resolve clang-dos/dos-sdk "$SDK_REF")
-          win16=$(resolve clang-dos/win16-sdk "$WIN16_REF")
-          win32=$(resolve clang-dos/win32-sdk "$WIN32_REF")
-          amiga=$(resolve clang-dos/amiga-sdk "$AMIGA_REF")
-          atari=$(resolve clang-dos/atari-sdk "$ATARI_REF")
+          llvm=$(resolve clang-retro/llvm "$LLVM_REF")
+          picolibc=$(resolve clang-retro/picolibc "$PICOLIBC_REF")
+          jwlink=$(resolve clang-retro/jwlink "$JWLINK_REF")
+          sdk=$(resolve clang-retro/dos-sdk "$SDK_REF")
+          win16=$(resolve clang-retro/win16-sdk "$WIN16_REF")
+          win32=$(resolve clang-retro/win32-sdk "$WIN32_REF")
+          amiga=$(resolve clang-retro/amiga-sdk "$AMIGA_REF")
+          atari=$(resolve clang-retro/atari-sdk "$ATARI_REF")
           unix=$(resolve clang-retro/unix-sdk "$UNIX_REF")
           sco=$(resolve clang-retro/sco-sdk "$SCO_REF")
           aix=$(resolve clang-retro/aix-sdk "$AIX_REF")
@@ -242,19 +242,19 @@ jobs:
             echo "hosts=$hosts"
           } | tee -a "$GITHUB_OUTPUT"
           {
-            echo "clang-dos toolchain package: sources"
+            echo "clang-retro toolchain package: sources"
             echo "===================================="
             echo
             echo "Built $(date -u +%Y-%m-%d) by GitHub Actions: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo
-            echo "clang-dos/llvm      $llvm  ($LLVM_REF)"
-            echo "clang-dos/picolibc  $picolibc  ($PICOLIBC_REF)"
-            echo "clang-dos/JWlink    $jwlink  ($JWLINK_REF)"
-            echo "clang-dos/dos-sdk   $sdk  ($SDK_REF)"
-            echo "clang-dos/win16-sdk $win16  ($WIN16_REF)"
-            echo "clang-dos/win32-sdk $win32  ($WIN32_REF)"
-            echo "clang-dos/amiga-sdk $amiga  ($AMIGA_REF)"
-            echo "clang-dos/atari-sdk $atari  ($ATARI_REF)"
+            echo "clang-retro/llvm      $llvm  ($LLVM_REF)"
+            echo "clang-retro/picolibc  $picolibc  ($PICOLIBC_REF)"
+            echo "clang-retro/jwlink    $jwlink  ($JWLINK_REF)"
+            echo "clang-retro/dos-sdk   $sdk  ($SDK_REF)"
+            echo "clang-retro/win16-sdk $win16  ($WIN16_REF)"
+            echo "clang-retro/win32-sdk $win32  ($WIN32_REF)"
+            echo "clang-retro/amiga-sdk $amiga  ($AMIGA_REF)"
+            echo "clang-retro/atari-sdk $atari  ($ATARI_REF)"
             echo "clang-retro/unix-sdk $unix  ($UNIX_REF)"
             echo "clang-retro/sco-sdk $sco  ($SCO_REF)"
             echo "clang-retro/aix-sdk $aix  ($AIX_REF)"
@@ -293,13 +293,13 @@ jobs:
       # of its own that would wait for a runner.
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/dos-sdk
+          repository: clang-retro/dos-sdk
           ref: ${{ steps.refs.outputs.sdk }}
           path: sdk
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/JWlink
+          repository: clang-retro/jwlink
           ref: ${{ steps.refs.outputs.jwlink }}
           path: jwlink
           persist-credentials: false
@@ -318,7 +318,7 @@ jobs:
       # widl, Wine's IDL compiler, from mingw-w64, and win32-sdk's midl.
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/win32-sdk
+          repository: clang-retro/win32-sdk
           ref: ${{ steps.refs.outputs.win32 }}
           path: win32-sdk
           persist-credentials: false
@@ -352,7 +352,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/dos-sdk
+          repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
           path: sdk
           persist-credentials: false
@@ -371,7 +371,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/dos-sdk
+          repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
           path: sdk
           persist-credentials: false
@@ -423,7 +423,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/dos-sdk
+          repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
           path: sdk
           persist-credentials: false
@@ -432,21 +432,21 @@ jobs:
       - uses: actions/checkout@v4
         if: matrix.winsdk
         with:
-          repository: clang-dos/${{ matrix.winsdk }}
+          repository: clang-retro/${{ matrix.winsdk }}
           ref: ${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}
           path: ${{ matrix.winsdk }}
           persist-credentials: false
       - uses: actions/checkout@v4
         if: matrix.group == 'dos'
         with:
-          repository: clang-dos/amiga-sdk
+          repository: clang-retro/amiga-sdk
           ref: ${{ needs.setup.outputs.amiga }}
           path: amiga-sdk
           persist-credentials: false
       - uses: actions/checkout@v4
         if: matrix.group == 'dos'
         with:
-          repository: clang-dos/atari-sdk
+          repository: clang-retro/atari-sdk
           ref: ${{ needs.setup.outputs.atari }}
           path: atari-sdk
           persist-credentials: false
@@ -518,7 +518,7 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.cache.outputs.cache-hit != 'true'
         with:
-          repository: clang-dos/llvm
+          repository: clang-retro/llvm
           ref: ${{ needs.setup.outputs.llvm }}
           path: llvm
           fetch-depth: 1
@@ -537,7 +537,7 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.cache.outputs.cache-hit != 'true' && (matrix.source == 'picolibc' || matrix.picolibc)
         with:
-          repository: clang-dos/picolibc
+          repository: clang-retro/picolibc
           ref: ${{ needs.setup.outputs.picolibc }}
           path: picolibc
           persist-credentials: false
@@ -615,13 +615,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/dos-sdk
+          repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
           path: sdk
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/llvm
+          repository: clang-retro/llvm
           ref: ${{ needs.setup.outputs.llvm }}
           path: llvm
           fetch-depth: 1
@@ -630,7 +630,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/picolibc
+          repository: clang-retro/picolibc
           ref: ${{ needs.setup.outputs.picolibc }}
           path: picolibc
           sparse-checkout: |
@@ -646,32 +646,32 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/JWlink
+          repository: clang-retro/jwlink
           ref: ${{ needs.setup.outputs.jwlink }}
           path: jwlink
           sparse-checkout: Ver
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/win16-sdk
+          repository: clang-retro/win16-sdk
           ref: ${{ needs.setup.outputs.win16 }}
           path: win16-sdk
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/win32-sdk
+          repository: clang-retro/win32-sdk
           ref: ${{ needs.setup.outputs.win32 }}
           path: win32-sdk
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/amiga-sdk
+          repository: clang-retro/amiga-sdk
           ref: ${{ needs.setup.outputs.amiga }}
           path: amiga-sdk
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: clang-dos/atari-sdk
+          repository: clang-retro/atari-sdk
           ref: ${{ needs.setup.outputs.atari }}
           path: atari-sdk
           persist-credentials: false
@@ -720,7 +720,7 @@ jobs:
             mkdir "sysroots/$n" && tar -C "sysroots/$n" --strip-components=1 -xf "$t"
           done
           case ${{ matrix.host }} in linux) jw=jwlink-bin/jwlink ;; windows) jw=jwlink-bin/jwlink.exe ;; esac
-          name=clang-dos-${{ matrix.host }}-x86_64
+          name=clang-retro-${{ matrix.host }}-x86_64
           chmod +x widl-bin/*/widl* widl-bin/*/midl* widl-bin/*/tlbimport*
           LLVM_PREFIX=$PWD/llvm-install JWLINK=$PWD/$jw SYSROOTS=$PWD/sysroots \
           WIDL_DIR=$PWD/widl-bin/${{ matrix.host }} \
@@ -737,7 +737,7 @@ jobs:
           git clone -q --depth 1 --branch "$WINE_SPECS_TAG" --filter=blob:none \
             --sparse https://gitlab.winehq.org/wine/wine.git wine-specs
           git -C wine-specs sparse-checkout set --no-cone '/dlls/*16/*.spec'
-          pkg=$PWD/dist/clang-dos-linux-x86_64
+          pkg=$PWD/dist/clang-retro-linux-x86_64
           python3 win16-sdk/tools/check-headers.py --clang "$pkg/bin/clang" \
             --wine wine-specs/dlls --mingw-sysroot "$pkg/sysroots/win9x-msvcrt"
       # The redistributable Win16 and Win32 SDK archives, made from the
@@ -748,8 +748,8 @@ jobs:
           mkdir -p sdk-dist
           for s in win16-sdk win32-sdk; do
             if [ -f "$s/tools/make-dist.sh" ]; then
-              sh "$s/tools/make-dist.sh" dist/clang-dos-linux-x86_64 \
-                "sdk-dist/clang-dos-$s.tar.xz"
+              sh "$s/tools/make-dist.sh" dist/clang-retro-linux-x86_64 \
+                "sdk-dist/clang-retro-$s.tar.xz"
             fi
           done
           ls -l sdk-dist
@@ -757,12 +757,12 @@ jobs:
         if: matrix.host == 'linux'
         with:
           if-no-files-found: ignore
-          name: clang-dos-sdks
+          name: clang-retro-sdks
           path: sdk-dist/*
           compression-level: 0
       - name: Archive
         run: |
-          name=clang-dos-${{ matrix.host }}-x86_64
+          name=clang-retro-${{ matrix.host }}-x86_64
           cd dist
           if [ ${{ matrix.host }} = linux ]; then
             tar -cf - "$name" | xz -T0 -9 > "$name.tar.xz"
@@ -776,7 +776,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           if-no-files-found: error
-          name: clang-dos-${{ matrix.host }}-x86_64
+          name: clang-retro-${{ matrix.host }}-x86_64
           path: dist/*
           compression-level: 0
       - name: Install Wine
@@ -833,9 +833,9 @@ jobs:
         run: |
           mkdir smoke && cd smoke
           if [ ${{ matrix.host }} = linux ]; then
-            tar -xJf ../dist/clang-dos-linux-x86_64.tar.xz
+            tar -xJf ../dist/clang-retro-linux-x86_64.tar.xz
           else
-            unzip -q ../dist/clang-dos-windows-x86_64.zip
+            unzip -q ../dist/clang-retro-windows-x86_64.zip
           fi
       - name: Start Wine
         run: |
@@ -847,7 +847,7 @@ jobs:
         run: sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" dosbox
       - name: Smoke test
         run: |
-          pkg=$PWD/smoke/clang-dos-${{ matrix.host }}-x86_64
+          pkg=$PWD/smoke/clang-retro-${{ matrix.host }}-x86_64
           hostrun=; [ ${{ matrix.host }} = windows ] && hostrun=wine
           cc -O2 -o bsdrun unix-sdk/bsd/tools/bsdrun.c
           cc -O2 -o scorun sco-sdk/tools/scorun.c

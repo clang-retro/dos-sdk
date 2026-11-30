@@ -3,7 +3,7 @@
 #
 # Usage: sh apt-install.sh PACKAGE...
 #
-# The runner image has package sources that the clang-dos jobs do not use,
+# The runner image has package sources that the clang-retro jobs do not use,
 # for example packages.microsoft.com. When one of these sources fails,
 # "apt-get update" fails and the job stops. Also, a mirror can remove a
 # package version after "apt-get update" read the index; then

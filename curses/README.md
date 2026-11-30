@@ -1,4 +1,4 @@
-# PDCurses for clang-dos
+# PDCurses for clang-retro
 
 This is [PDCurses](https://pdcurses.org/) 3.9, the public domain curses
 library, from <https://github.com/wmcbrine/PDCurses> at commit
@@ -19,7 +19,7 @@ describes the library as the sysroot has it.
 ## Changes
 
 Only `dos/pdcdos.h`, `dos/pdcdisp.c` and `dos/pdcscrn.c` are changed, and
-only where `PDC_CLANG_DOS` is defined (clang for the 8086):
+only where `PDC_CLANG_RETRO` is defined (clang for the 8086):
 
 - Memory below 1 MiB (the BIOS data area and video memory) is reached
   with `__far` pointers made with `MK_FP`, in every memory model. The
@@ -39,6 +39,6 @@ with Turbo C, which needed no change.
 
 PDCurses is in the public domain. `demos/rain.c` and `demos/worm.c` are
 under the ncurses license (MIT-style), given at the top of each file.
-The clang-dos changes described above (the `PDC_CLANG_DOS` parts of
+The clang-retro changes described above (the `PDC_CLANG_RETRO` parts of
 `dos/pdcdos.h`, `dos/pdcdisp.c` and `dos/pdcscrn.c`) are under
 AGPL-3.0-only (see the dos-sdk LICENSE).

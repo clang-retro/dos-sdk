@@ -1,6 +1,6 @@
 /* PDCurses */
 
-/* The PDC_CLANG_DOS parts of this file are new code for clang-dos:
+/* The PDC_CLANG_RETRO parts of this file are new code for clang-retro:
  * Copyright (c) 2026 clang-retro contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  * The rest is PDCurses, in the public domain. */
@@ -41,11 +41,11 @@
 
 #include <dos.h>
 
-/* clang-dos (clang --target=i8086-pc-msdos): far pointers in every
+/* clang-retro (clang --target=i8086-pc-msdos): far pointers in every
    memory model, and int86 with Turbo C's register names. */
 
 #if defined(__clang__) && defined(__I86__)
-# define PDC_CLANG_DOS 1
+# define PDC_CLANG_RETRO 1
 #endif
 
 extern short pdc_curstoreal[16];
@@ -64,7 +64,7 @@ extern unsigned pdc_video_ofs;
 #  define _FAR_POINTER(s,o) (0xe0000000 + (((int)(s)) << 4) + ((int)(o)))
 # endif
 # define _FP_SEGMENT(p)     (unsigned short)((((long)p) >> 4) & 0xffff)
-#elif defined(PDC_CLANG_DOS)
+#elif defined(PDC_CLANG_RETRO)
 # define _FAR_POINTER(s,o)  MK_FP(s,o)
 # define _FP_SEGMENT(p)     FP_SEG(p)
 #else
@@ -88,7 +88,7 @@ unsigned short getdosmemword(int offs);
 unsigned long getdosmemdword(int offs);
 void setdosmembyte(int offs, unsigned char b);
 void setdosmemword(int offs, unsigned short w);
-#elif defined(PDC_CLANG_DOS)
+#elif defined(PDC_CLANG_RETRO)
 /* volatile: PDC_napms() polls the BIOS tick count at 0:46C */
 # define PDC_FAR volatile __far
 # define getdosmembyte(offs) \

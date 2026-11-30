@@ -1,5 +1,5 @@
 #!/bin/sh
-# Download a published clang-dos toolchain package (or only its sysroots)
+# Download a published clang-retro toolchain package (or only its sysroots)
 # from clang-retro/dos-sdk's releases, check it against SHA256SUMS and
 # unpack it, so that CI and new checkouts need not build the suite.
 #
@@ -34,6 +34,15 @@ url=${URL:-https://github.com/$REPO/releases/download/$tag}
 
 if command -v sha256sum >/dev/null; then sha() { sha256sum "$@"; }; else sha() { shasum -a 256 "$@"; }; fi
 get() { curl -fsSL --retry 5 --retry-all-errors -o "$2" "$url/$1"; }
+# Releases made before the project was renamed name their files clang-dos-*.
+# Use that name when SHA256SUMS does not list the clang-retro-* one.
+pick() { # file
+  if awk -v f="$1" '$2 == f || $2 == "*" f { found = 1 } END { exit !found }' SHA256SUMS; then
+    echo "$1"
+  else
+    echo "clang-dos-${1#clang-retro-}"
+  fi
+}
 check() { # file
   want=$(awk -v f="$1" '$2 == f || $2 == "*" f { print $1 }' SHA256SUMS)
   [ -n "$want" ] || { echo "error: $1 is not in $tag's SHA256SUMS" >&2; exit 1; }
@@ -49,7 +58,7 @@ get SHA256SUMS SHA256SUMS
 
 if [ -n "$sysroots" ]; then
   for s in $sysroots; do
-    f=clang-dos-sysroot-$s.tar.xz
+    f=$(pick "clang-retro-sysroot-$s.tar.xz")
     echo "Downloading $tag/$f" >&2
     get "$f" "$f"
     check "$f"
@@ -60,10 +69,11 @@ if [ -n "$sysroots" ]; then
   done
 else
   case $host in
-  linux) f=clang-dos-linux-x86_64.tar.xz ;;
-  windows) f=clang-dos-windows-x86_64.zip ;;
+  linux) f=clang-retro-linux-x86_64.tar.xz ;;
+  windows) f=clang-retro-windows-x86_64.zip ;;
   *) echo "error: host is linux or windows" >&2; exit 2 ;;
   esac
+  f=$(pick "$f")
   echo "Downloading $tag/$f" >&2
   get "$f" "$f"
   check "$f"
@@ -74,7 +84,7 @@ else
   esac
   rm -f "$f"
   rm -rf "${dir:?}"/* 2>/dev/null || true
-  # The archive holds one directory, clang-dos-HOST-x86_64.
+  # The archive holds one directory, clang-retro-HOST-x86_64 (or clang-dos-HOST-x86_64).
   mv x/*/* "$dir/"
 fi
 [ -n "$sysroots" ] && { get BRANCHES.txt "$dir/BRANCHES.txt" 2>/dev/null || true; }

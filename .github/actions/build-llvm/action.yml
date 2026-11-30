@@ -1,15 +1,15 @@
-name: Build the clang-dos LLVM tools
+name: Build the clang-retro LLVM tools
 description: >
   Builds clang, lld and the LLVM tools for one host with packaging/build-llvm.sh,
   or takes them from the cache when this LLVM commit was built before, or from
-  the llvm-prebuilt release of clang-dos/llvm (which its pushes to main fill),
+  the llvm-prebuilt release of clang-retro/llvm (which its pushes to main fill),
   and uploads them as the artifact llvm-HOST (llvm-HOST.tar).
 inputs:
   host:
     description: linux or windows
     required: true
   llvm-sha:
-    description: clang-dos/llvm commit
+    description: clang-retro/llvm commit
     required: true
   sdk-path:
     description: where dos-sdk is checked out
@@ -43,14 +43,14 @@ runs:
         path: llvm-install
         key: llvm-${{ inputs.host }}-${{ inputs.llvm-sha }}-${{ hashFiles(format('{0}/packaging/build-llvm.sh', inputs.sdk-path)) }}
 
-    # clang-dos/llvm publishes each main commit it builds, so the other
+    # clang-retro/llvm publishes each main commit it builds, so the other
     # repositories (whose caches it cannot see) need not build it again.
-    - name: Look for this LLVM in clang-dos/llvm's llvm-prebuilt release
+    - name: Look for this LLVM in clang-retro/llvm's llvm-prebuilt release
       id: prebuilt
       if: steps.install.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        url=https://github.com/clang-dos/llvm/releases/download/llvm-prebuilt/llvm-${{ inputs.host }}-${{ steps.key.outputs.key }}.tar.zst
+        url=https://github.com/clang-retro/llvm/releases/download/llvm-prebuilt/llvm-${{ inputs.host }}-${{ steps.key.outputs.key }}.tar.zst
         if curl -sSfL --retry 3 -o llvm-prebuilt.tar.zst "$url"; then
           mkdir llvm-install
           tar -C llvm-install --zstd -xf llvm-prebuilt.tar.zst
@@ -81,11 +81,11 @@ runs:
         esac
         sh "$GITHUB_ACTION_PATH/../../scripts/apt-install.sh" $pkgs
 
-    - name: Check out clang-dos/llvm
+    - name: Check out clang-retro/llvm
       if: steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
       uses: actions/checkout@v4
       with:
-        repository: clang-dos/llvm
+        repository: clang-retro/llvm
         ref: ${{ inputs.llvm-sha }}
         path: llvm
         fetch-depth: 1

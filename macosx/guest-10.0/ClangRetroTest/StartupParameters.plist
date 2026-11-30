@@ -1,0 +1,11 @@
+{
+  Description     = "clang-retro test runner";
+  Provides        = ("ClangRetroTest");
+  Requires        = ("Disks");
+  OrderPreference = "Last";
+  Messages =
+  {
+    start = "Running clang-retro tests";
+    stop  = "Stopping clang-retro tests";
+  };
+}

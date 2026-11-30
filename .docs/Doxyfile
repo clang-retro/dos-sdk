@@ -1,7 +1,7 @@
 # The API reference of the documentation site (api/), run by .docs/hooks.py
 # from the repository's root after `mkdocs build`.
 @INCLUDE               = .docs/Doxyfile.base
-PROJECT_NAME           = "clang-dos SDK"
+PROJECT_NAME           = "clang-retro SDK"
 PROJECT_BRIEF          = "DOS libraries: graphics, cwin, tui, CXL, PDCurses headers and the SjLj unwinder"
 INPUT                  = graphics \
                          cwin \

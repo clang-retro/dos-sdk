@@ -1,5 +1,5 @@
 #!/bin/sh
-# Put a clang-dos package together.
+# Put a clang-retro package together.
 #
 #   packaging/assemble.sh HOST OUTDIR
 #
@@ -11,13 +11,13 @@
 #                 (optional)
 #   SYSROOTS      directory with the sysroots from build-sysroot.sh, one
 #                 subdirectory per name
-#   LLVM_SRC      clang-dos/llvm checkout (licence)
-#   PICOLIBC_SRC  clang-dos/picolibc checkout (README, licence)
-#   JWLINK_SRC    clang-dos/JWlink checkout (licence)
-#   WIN16_SDK     clang-dos/win16-sdk checkout (config files, tools, README)
-#   WIN32_SDK     clang-dos/win32-sdk checkout (config files, tools, README)
-#   AMIGA_SDK     clang-dos/amiga-sdk checkout (NDK installer, examples, README)
-#   ATARI_SDK     clang-dos/atari-sdk checkout (Hatari runner, examples, README)
+#   LLVM_SRC      clang-retro/llvm checkout (licence)
+#   PICOLIBC_SRC  clang-retro/picolibc checkout (README, licence)
+#   JWLINK_SRC    clang-retro/jwlink checkout (licence)
+#   WIN16_SDK     clang-retro/win16-sdk checkout (config files, tools, README)
+#   WIN32_SDK     clang-retro/win32-sdk checkout (config files, tools, README)
+#   AMIGA_SDK     clang-retro/amiga-sdk checkout (NDK installer, examples, README)
+#   ATARI_SDK     clang-retro/atari-sdk checkout (Hatari runner, examples, README)
 #   UNIX_SDK      clang-retro/unix-sdk checkout (IRIX examples, qemu-irix and
 #                 import scripts, README); optional, with the mips-sgi-irix
 #                 sysroot
@@ -37,7 +37,7 @@ sdk=$(cd "$here/.." && pwd)
 inst=$LLVM_PREFIX
 x=; [ "$host" = windows ] && x=.exe
 rm -rf "$out"
-mkdir -p "$out/bin" "$out/lib" "$out/sysroots" "$out/share/clang-dos/docs" \
+mkdir -p "$out/bin" "$out/lib" "$out/sysroots" "$out/share/clang-retro/docs" \
   "$out/share/licenses"
 
 keep="clang clang++ clang-cpp clang-cl clang-format clang-scan-deps lld ld.lld
@@ -116,7 +116,7 @@ done
 
 cp "$WIN16_SDK/tools/ne-check.py" "$WIN16_SDK/tools/win16-imports.py" \
   "$WIN32_SDK/tools/check-imports.py" "$WIN32_SDK/tools/msvcrt-versions.txt" \
-  "$WIN32_SDK/scripts/build-modern-sysroot.sh" "$out/share/clang-dos/"
+  "$WIN32_SDK/scripts/build-modern-sysroot.sh" "$out/share/clang-retro/"
 # Kernel-mode drivers (win32-sdk's *-ddk.cfg), SCSI miniports and VxDs: the
 # checkers' data, the source of libntseh.a (_except_handler3) for
 # build-modern-sysroot.sh, the signing tool, the linker for VxDs and the test
@@ -125,94 +125,94 @@ for f in tools/kernel-versions.txt tools/wdm9x-exports.txt \
     tools/scsiport9x-exports.txt tools/mapsym.py \
     scripts/fix-ddk-headers.sh kernel/except3.S tools/drvsign.py \
     tools/vxd-link.py tools/vxd-check.py; do
-  if [ -f "$WIN32_SDK/$f" ]; then cp "$WIN32_SDK/$f" "$out/share/clang-dos/"; fi
+  if [ -f "$WIN32_SDK/$f" ]; then cp "$WIN32_SDK/$f" "$out/share/clang-retro/"; fi
 done
-if [ -d "$WIN32_SDK/tests/ddk" ]; then cp -R "$WIN32_SDK/tests/ddk" "$out/share/clang-dos/ddk"; fi
+if [ -d "$WIN32_SDK/tests/ddk" ]; then cp -R "$WIN32_SDK/tests/ddk" "$out/share/clang-retro/ddk"; fi
 # The DDK headers mingw-w64 lacks (hidport.h, 1394.h ...), which
 # fix-ddk-headers.sh copies into a sysroot from ddk-include next to it.
-if [ -d "$WIN32_SDK/kernel/include" ]; then cp -R "$WIN32_SDK/kernel/include" "$out/share/clang-dos/ddk-include"; fi
-if [ -d "$WIN32_SDK/vxd" ]; then cp -R "$WIN32_SDK/vxd" "$out/share/clang-dos/vxd"; fi
+if [ -d "$WIN32_SDK/kernel/include" ]; then cp -R "$WIN32_SDK/kernel/include" "$out/share/clang-retro/ddk-include"; fi
+if [ -d "$WIN32_SDK/vxd" ]; then cp -R "$WIN32_SDK/vxd" "$out/share/clang-retro/vxd"; fi
 # Makes sysroots from the user's own copies of Microsoft's SDKs and DDKs.
 if [ -f "$WIN32_SDK/tools/import-ms-sdk.py" ]; then
   cp "$WIN32_SDK/tools/import-ms-sdk.py" "$WIN32_SDK/tools/ms_oldlib.py" \
-    "$WIN32_SDK/tools/ms-intrin-shim.h" "$out/share/clang-dos/"
+    "$WIN32_SDK/tools/ms-intrin-shim.h" "$out/share/clang-retro/"
   # It converts the Windows 3.1 DDK's MASM include files with inc2h.py.
   if [ -f "$WIN32_SDK/tools/inc2h.py" ]; then
-    cp "$WIN32_SDK/tools/inc2h.py" "$out/share/clang-dos/"
+    cp "$WIN32_SDK/tools/inc2h.py" "$out/share/clang-retro/"
   fi
-  cp -R "$WIN32_SDK/tests/ms-sdk" "$out/share/clang-dos/ms-sdk"
+  cp -R "$WIN32_SDK/tests/ms-sdk" "$out/share/clang-retro/ms-sdk"
 fi
 # amiga-ndk.py can install Hyperion's NDK headers into ../../m68k-amigaos
 # from here, in place of the SDK's own.
 cp "$AMIGA_SDK/tools/amiga-ndk.py" "$AMIGA_SDK/tools/lha.py" \
-  "$AMIGA_SDK/tools/fd2stub.py" "$out/share/clang-dos/"
+  "$AMIGA_SDK/tools/fd2stub.py" "$out/share/clang-retro/"
 # The link library helpers, which amiga-ndk.py builds into its libamiga.a.
 if [ -d "$AMIGA_SDK/os/alib" ]; then
-  cp -R "$AMIGA_SDK/os/alib" "$out/share/clang-dos/alib"
+  cp -R "$AMIGA_SDK/os/alib" "$out/share/clang-retro/alib"
 fi
-mkdir -p "$out/share/clang-dos/amiga-examples"
-cp "$AMIGA_SDK"/examples/*.c "$out/share/clang-dos/amiga-examples/"
-mkdir -p "$out/share/clang-dos/atari-examples"
-cp "$ATARI_SDK"/examples/*.c "$out/share/clang-dos/atari-examples/"
-cp "$ATARI_SDK/tools/hatari-run.sh" "$out/share/clang-dos/"
+mkdir -p "$out/share/clang-retro/amiga-examples"
+cp "$AMIGA_SDK"/examples/*.c "$out/share/clang-retro/amiga-examples/"
+mkdir -p "$out/share/clang-retro/atari-examples"
+cp "$ATARI_SDK"/examples/*.c "$out/share/clang-retro/atari-examples/"
+cp "$ATARI_SDK/tools/hatari-run.sh" "$out/share/clang-retro/"
 if [ -n "$irix" ]; then
-  mkdir -p "$out/share/clang-dos/irix-examples"
-  cp "$UNIX_SDK"/irix/examples/*.c "$out/share/clang-dos/irix-examples/"
+  mkdir -p "$out/share/clang-retro/irix-examples"
+  cp "$UNIX_SDK"/irix/examples/*.c "$out/share/clang-retro/irix-examples/"
   cp "$UNIX_SDK/irix/tools/build-qemu-irix.sh" "$UNIX_SDK/irix/tools/import-irix.sh" \
-    "$out/share/clang-dos/"
-  cp "$UNIX_SDK/irix/README.md" "$out/share/clang-dos/docs/irix-README.md"
+    "$out/share/clang-retro/"
+  cp "$UNIX_SDK/irix/README.md" "$out/share/clang-retro/docs/irix-README.md"
 fi
 if [ -n "$solaris" ]; then
-  mkdir -p "$out/share/clang-dos/solaris-examples"
-  cp "$UNIX_SDK"/solaris/examples/*.c "$out/share/clang-dos/solaris-examples/"
-  cp "$UNIX_SDK/solaris/README.md" "$out/share/clang-dos/docs/solaris-README.md"
+  mkdir -p "$out/share/clang-retro/solaris-examples"
+  cp "$UNIX_SDK"/solaris/examples/*.c "$out/share/clang-retro/solaris-examples/"
+  cp "$UNIX_SDK/solaris/README.md" "$out/share/clang-retro/docs/solaris-README.md"
 fi
-cp "$sdk/README.md" "$out/share/clang-dos/docs/dos-sdk-README.md"
-cp "$WIN16_SDK/README.md" "$out/share/clang-dos/docs/win16-README.md"
-cp "$WIN32_SDK/README.md" "$out/share/clang-dos/docs/win32-README.md"
-cp "$AMIGA_SDK/README.md" "$out/share/clang-dos/docs/amiga-README.md"
-cp "$ATARI_SDK/README.md" "$out/share/clang-dos/docs/atari-README.md"
-cp "$sdk/docs/memory-models.md" "$out/share/clang-dos/docs/"
+cp "$sdk/README.md" "$out/share/clang-retro/docs/dos-sdk-README.md"
+cp "$WIN16_SDK/README.md" "$out/share/clang-retro/docs/win16-README.md"
+cp "$WIN32_SDK/README.md" "$out/share/clang-retro/docs/win32-README.md"
+cp "$AMIGA_SDK/README.md" "$out/share/clang-retro/docs/amiga-README.md"
+cp "$ATARI_SDK/README.md" "$out/share/clang-retro/docs/atari-README.md"
+cp "$sdk/docs/memory-models.md" "$out/share/clang-retro/docs/"
 if [ -n "$bsd" ]; then
-  mkdir -p "$out/share/clang-dos/bsd-examples"
-  cp "$UNIX_SDK"/bsd/examples/*.c "$out/share/clang-dos/bsd-examples/"
-  cp "$UNIX_SDK/bsd/tools/bsdrun.c" "$out/share/clang-dos/"
-  cp "$UNIX_SDK/bsd/README.md" "$out/share/clang-dos/docs/bsd-README.md"
+  mkdir -p "$out/share/clang-retro/bsd-examples"
+  cp "$UNIX_SDK"/bsd/examples/*.c "$out/share/clang-retro/bsd-examples/"
+  cp "$UNIX_SDK/bsd/tools/bsdrun.c" "$out/share/clang-retro/"
+  cp "$UNIX_SDK/bsd/README.md" "$out/share/clang-retro/docs/bsd-README.md"
 fi
 if [ -n "$sco" ]; then
-  mkdir -p "$out/share/clang-dos/sco-examples"
-  cp "$SCO_SDK"/examples/*.c "$out/share/clang-dos/sco-examples/"
-  cp "$SCO_SDK/tools/scorun.c" "$out/share/clang-dos/"
-  cp "$SCO_SDK/README.md" "$out/share/clang-dos/docs/sco-README.md"
+  mkdir -p "$out/share/clang-retro/sco-examples"
+  cp "$SCO_SDK"/examples/*.c "$out/share/clang-retro/sco-examples/"
+  cp "$SCO_SDK/tools/scorun.c" "$out/share/clang-retro/"
+  cp "$SCO_SDK/README.md" "$out/share/clang-retro/docs/sco-README.md"
 fi
 if [ -n "$aix" ]; then
-  mkdir -p "$out/share/clang-dos/aix-examples"
-  cp "$AIX_SDK"/examples/*.c "$out/share/clang-dos/aix-examples/"
-  cp "$AIX_SDK/tools/aixrun.c" "$out/share/clang-dos/"
-  cp "$AIX_SDK/README.md" "$out/share/clang-dos/docs/aix-README.md"
+  mkdir -p "$out/share/clang-retro/aix-examples"
+  cp "$AIX_SDK"/examples/*.c "$out/share/clang-retro/aix-examples/"
+  cp "$AIX_SDK/tools/aixrun.c" "$out/share/clang-retro/"
+  cp "$AIX_SDK/README.md" "$out/share/clang-retro/docs/aix-README.md"
 fi
 if [ -n "$aixps2" ]; then
-  cp "$AIX_SDK/tools/aixps2run.c" "$out/share/clang-dos/"
+  cp "$AIX_SDK/tools/aixps2run.c" "$out/share/clang-retro/"
   if [ -z "$aix" ]; then
-    mkdir -p "$out/share/clang-dos/aix-examples"
-    cp "$AIX_SDK"/examples/*.c "$out/share/clang-dos/aix-examples/"
-    cp "$AIX_SDK/README.md" "$out/share/clang-dos/docs/aix-README.md"
+    mkdir -p "$out/share/clang-retro/aix-examples"
+    cp "$AIX_SDK"/examples/*.c "$out/share/clang-retro/aix-examples/"
+    cp "$AIX_SDK/README.md" "$out/share/clang-retro/docs/aix-README.md"
   fi
 fi
 for os in msdos amigaos tos irix solaris bsd sco aix aixps2; do
   if [ -f "$PICOLIBC_SRC/libos/$os/README.md" ]; then
     cp "$PICOLIBC_SRC/libos/$os/README.md" \
-      "$out/share/clang-dos/docs/picolibc-$os-README.md"
+      "$out/share/clang-retro/docs/picolibc-$os-README.md"
   fi
 done
 
 cp -R "$here/examples" "$out/examples"
 cp "$here/smoke-test.sh" "$here/README.md" "$out/"
 # DOSBox runs the 32-bit DOS programs: the runner and the tests.
-cp "$here/dosbox-run.sh" "$out/share/clang-dos/"
-mkdir -p "$out/share/clang-dos/dos32-tests"
-cp "$sdk"/tests/dos32/* "$out/share/clang-dos/dos32-tests/"
-cp "$sdk/docs/dos32.md" "$out/share/clang-dos/docs/"
+cp "$here/dosbox-run.sh" "$out/share/clang-retro/"
+mkdir -p "$out/share/clang-retro/dos32-tests"
+cp "$sdk"/tests/dos32/* "$out/share/clang-retro/dos32-tests/"
+cp "$sdk/docs/dos32.md" "$out/share/clang-retro/docs/"
 if [ -n "${BRANCHES:-}" ]; then cp "$BRANCHES" "$out/BRANCHES.txt"; fi
 
 cp "$sdk/LICENSE" "$out/share/licenses/dos-sdk-LICENSE"
