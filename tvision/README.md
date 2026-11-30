@@ -1,13 +1,13 @@
-# Turbo Vision for clang-dos
+# Turbo Vision for clang-retro
 
 [magiblot/tvision](https://github.com/magiblot/tvision) is the modern
 version of Borland's Turbo Vision 2.0, the C++ text-mode application
 framework of Borland C++. It still builds with Borland C++ for 16-bit DOS,
-and this directory makes that DOS variant build with clang-dos.
+and this directory makes that DOS variant build with clang-retro.
 
 `scripts/build-tvision.sh` takes a checkout of magiblot/tvision at commit
 `b5fc1e50dcc2da062d72f43eb3662894d25aaf30` (the CI fetches it), applies
-`clang-dos.patch`, adds `doshw.cpp` and `dosrtl.cpp`, and builds
+`clang-retro.patch`, adds `doshw.cpp` and `dosrtl.cpp`, and builds
 `libtvision.a` for the medium, large, huge and huge16 models. Tiny, small
 and compact are left out: the library has about 300 KB of code, and those
 models have one 64 KiB code segment.
@@ -21,10 +21,10 @@ TVISION_SRC=$PWD/tvision BIN=... SYSROOT=... sh scripts/build-tvision.sh
 ## What the port does
 
 - `tv.h` defines `__BORLANDC__` (as Borland C++ 4.6), `__FLAT__` and
-  `__TV_CLANG_DOS__` when it sees clang-dos (`__clang__`, `__MSDOS__` and
+  `__TV_CLANG_RETRO__` when it sees clang-retro (`__clang__`, `__MSDOS__` and
   `__I86__`). Turbo Vision then builds its Borland variant (one byte per
   character, two-byte screen cells, code page 437) with the C++ routines of
-  its 32-bit build in place of the TASM ones. `__TV_CLANG_DOS__` leaves out
+  its 32-bit build in place of the TASM ones. `__TV_CLANG_RETRO__` leaves out
   the Win32 code of the 32-bit build.
 - `doshw.cpp` is a `THardwareInfo` for real-mode DOS: the screen through
   INT 10h and text-mode video memory, the keyboard through INT 16h (the
@@ -37,7 +37,7 @@ TVISION_SRC=$PWD/tvision BIN=... SYSROOT=... sh scripts/build-tvision.sh
   `stricmp`, `strnicmp`, `memicmp`, `ltoa`, `ultoa`, `getdisk`,
   `setdisk`, `getcurdir`, `findfirst`, `findnext`, `_dos_findfirst`,
   `_dos_findnext`, `fnsplit` and `fnmerge`.
-- `clang-dos.patch` changes the headers and sources: the Borland
+- `clang-retro.patch` changes the headers and sources: the Borland
   compatibility headers (`compat/borland`) are used with clang, `Boolean`
   is `bool`, `TScreenCell` copies without calling its own conversion
   operator, `new.cpp` defines every form of `operator new` and `delete`
@@ -73,5 +73,5 @@ the plain one does.
 
 Turbo Vision is under the MIT license, with Borland's disclaimer for the
 original code; the sysroot has it in `share/tvision/COPYRIGHT`.
-The port's own code (the changes in `clang-dos.patch`, `doshw.cpp` and
+The port's own code (the changes in `clang-retro.patch`, `doshw.cpp` and
 `dosrtl.cpp`) is under AGPL-3.0-only (see the dos-sdk LICENSE).

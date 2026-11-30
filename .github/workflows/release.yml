@@ -1,4 +1,4 @@
-# Publish the clang-dos toolchain packages as a GitHub release.
+# Publish the clang-retro toolchain packages as a GitHub release.
 #
 # - Pushing a tag v* here makes a release of that name, built from this
 #   commit and the default branches of llvm, picolibc and JWlink.
@@ -9,7 +9,7 @@
 #
 # Each release has the Linux tarball, the Windows .zip and .7z, the Win16
 # and Win32 SDK archives (from the Linux package), each sysroot alone
-# (clang-dos-sysroot-NAME.tar.xz), BRANCHES.txt (the source commits) and
+# (clang-retro-sysroot-NAME.tar.xz), BRANCHES.txt (the source commits) and
 # SHA256SUMS, and only packages that passed the smoke test are published.
 #
 # Other repositories' CI takes the nightly with
@@ -28,13 +28,13 @@ on:
         description: Release tag to create, such as v0.2.0 (empty for the nightly pre-release)
         default: ''
       llvm_ref:
-        description: clang-dos/llvm branch, tag or commit
+        description: clang-retro/llvm branch, tag or commit
         default: main
       picolibc_ref:
-        description: clang-dos/picolibc branch, tag or commit
+        description: clang-retro/picolibc branch, tag or commit
         default: main
       jwlink_ref:
-        description: clang-dos/JWlink branch, tag or commit
+        description: clang-retro/jwlink branch, tag or commit
         default: master
 
 permissions:
@@ -126,7 +126,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: clang-dos-*
+          pattern: clang-retro-*
           path: dist
           merge-multiple: true
       - uses: actions/download-artifact@v4
@@ -145,29 +145,41 @@ jobs:
           for t in sysroots/sysroot-*.tar; do
             n=${t#sysroots/sysroot-}; n=${n%.tar}
             mkdir -p "x/$n" && tar -C "x/$n" --strip-components=1 -xf "$t"
-            tar -C x -cf - "$n" | xz -T0 -9 > "dist/clang-dos-sysroot-$n.tar.xz"
+            tar -C x -cf - "$n" | xz -T0 -9 > "dist/clang-retro-sysroot-$n.tar.xz"
             rm -rf "x/$n" "$t"
           done
           ls -l dist
+      # The project was called clang-dos before. Until the users of the old
+      # file names have moved, publish the Linux package and the sysroot
+      # archives under those names too. The Windows packages are left out,
+      # because they are large and people download them by hand.
+      - name: Old file names
+        run: |
+          cd dist
+          for f in clang-retro-linux-x86_64.tar.xz clang-retro-sysroot-*.tar.xz; do
+            if [ -e "$f" ]; then ln "$f" "clang-dos-${f#clang-retro-}"; fi
+          done
+          ls -l
       - name: Checksums and notes
         env:
           TAG: ${{ needs.check.outputs.tag }}
           SOURCES: ${{ needs.build.outputs.sources }}
         run: |
           cd dist
-          sha256sum clang-dos-* BRANCHES.txt > SHA256SUMS
+          sha256sum clang-retro-* clang-dos-* BRANCHES.txt > SHA256SUMS
           cat SHA256SUMS
           {
             if [ "$TAG" = nightly ]; then
-              echo "Nightly build of the clang-dos toolchain from the default branches, $(date -u +%Y-%m-%d)."
+              echo "Nightly build of the clang-retro toolchain from the default branches, $(date -u +%Y-%m-%d)."
             else
-              echo "clang-dos toolchain $TAG."
+              echo "clang-retro toolchain $TAG."
             fi
             echo
-            echo "- \`clang-dos-linux-x86_64.tar.xz\`: Linux x86_64 host (Ubuntu 24.04, Debian 13, Fedora 39 or newer)"
-            echo "- \`clang-dos-windows-x86_64.zip\` or \`.7z\` (same contents): Windows 10 or later, x86_64 host"
-            echo "- \`clang-dos-sysroot-NAME.tar.xz\`: each sysroot of the packages alone (i8086-msdos, m68k-amigaos, m68k-atari-tos, mips-sgi-irix, sparc-sun-solaris, i386-pc-solaris, i386-unknown-freebsd, i386-unknown-netbsd, i386-pc-sco, powerpc-ibm-aix, i386-ibm-aixps2, the Windows ones, and macosx10.4: the Mac OS X 10.4 SDK of clang-retro/macosx-sdk with libc++ and the builtins for PowerPC and Intel, macosx10.0: the same for Mac OS X 10.0 and later on PowerPC, with libc99, and macos-classic: classic Mac OS for 68k and PowerPC from clang-retro/mac-sdk, with picolibc, libstdc++ and macapp.py), for \`packaging/get-toolchain.sh -s NAME\`"
-            echo "- \`clang-dos-win16-sdk.tar.xz\`, \`clang-dos-win32-sdk.tar.xz\`: the Windows SDKs alone (headers, import lists, libraries, config files and licences), to unpack over a package; every file in them can be passed on (see NOTICE.md in share/licenses)"
+            echo "- \`clang-retro-linux-x86_64.tar.xz\`: Linux x86_64 host (Ubuntu 24.04, Debian 13, Fedora 39 or newer)"
+            echo "- \`clang-retro-windows-x86_64.zip\` or \`.7z\` (same contents): Windows 10 or later, x86_64 host"
+            echo "- \`clang-retro-sysroot-NAME.tar.xz\`: each sysroot of the packages alone (i8086-msdos, m68k-amigaos, m68k-atari-tos, mips-sgi-irix, sparc-sun-solaris, i386-pc-solaris, i386-unknown-freebsd, i386-unknown-netbsd, i386-pc-sco, powerpc-ibm-aix, i386-ibm-aixps2, the Windows ones, and macosx10.4: the Mac OS X 10.4 SDK of clang-retro/macosx-sdk with libc++ and the builtins for PowerPC and Intel, macosx10.0: the same for Mac OS X 10.0 and later on PowerPC, with libc99, and macos-classic: classic Mac OS for 68k and PowerPC from clang-retro/mac-sdk, with picolibc, libstdc++ and macapp.py), for \`packaging/get-toolchain.sh -s NAME\`"
+            echo "- \`clang-retro-win16-sdk.tar.xz\`, \`clang-retro-win32-sdk.tar.xz\`: the Windows SDKs alone (headers, import lists, libraries, config files and licences), to unpack over a package; every file in them can be passed on (see NOTICE.md in share/licenses)"
+            echo "- \`clang-dos-*\`: the Linux package and the sysroot archives under the names they had before the project was renamed, for scripts not yet changed. They will be removed later."
             echo
             echo "Unpack anywhere and see README.md inside for the targets and their \`--config\` files."
             if [ "$TAG" = nightly ]; then
@@ -204,5 +216,5 @@ jobs:
               --title "$title" --notes-file notes.md
           else
             gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
-              --title "clang-dos $TAG" --notes-file notes.md
+              --title "clang-retro $TAG" --notes-file notes.md
           fi

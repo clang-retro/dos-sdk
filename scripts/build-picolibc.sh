@@ -4,7 +4,7 @@
 #   $SYSROOT/lib/<model>/crt0.obj    startup code
 #   $SYSROOT/lib/<model>/libc.a      C library with the DOS layer
 #
-#   PICOLIBC_SRC  clang-dos/picolibc checkout (branch i8086-msdos)
+#   PICOLIBC_SRC  clang-retro/picolibc checkout (branch i8086-msdos)
 #   BIN           directory with clang, llvm-ar and llvm-nm
 #   SYSROOT       output sysroot
 #   WORK          build directory (default: ./build)

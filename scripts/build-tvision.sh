@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Turbo Vision (magiblot/tvision, with tvision/clang-dos.patch and the
+# Build Turbo Vision (magiblot/tvision, with tvision/clang-retro.patch and the
 # BIOS and DOS platform layer in tvision/) for the memory models with more
 # than one code segment:
 #   $SYSROOT/include/tvision/            headers (#include <tvision/tv.h>)
@@ -29,7 +29,7 @@ rm -rf "$src"
 mkdir -p "$src"
 cp -R "$TVISION_SRC/include" "$TVISION_SRC/source" "$TVISION_SRC/examples" \
   "$TVISION_SRC/COPYRIGHT" "$src/"
-(cd "$src" && patch -p1 -s <"$sdk/tvision/clang-dos.patch")
+(cd "$src" && patch -p1 -s <"$sdk/tvision/clang-retro.patch")
 cp "$sdk/tvision/doshw.cpp" "$sdk/tvision/dosrtl.cpp" "$src/source/platform/"
 
 rm -rf "$SYSROOT/include/tvision"

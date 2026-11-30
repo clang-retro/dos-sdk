@@ -1,7 +1,7 @@
 # The documentation site: https://clang-retro.github.io/dos-sdk/
 # Build it with `pip install -r .docs/requirements.txt` and `mkdocs serve`.
 INHERIT: .docs/base.yml
-site_name: clang-dos SDK
+site_name: clang-retro SDK
 site_description: C and C++ for MS-DOS with clang, and the clang-retro toolchain packages
 site_url: https://clang-retro.github.io/dos-sdk/
 repo_url: https://github.com/clang-retro/dos-sdk

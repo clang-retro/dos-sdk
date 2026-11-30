@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build one of the package's sysroots with the clang-dos tools in BIN.
+# Build one of the package's sysroots with the clang-retro tools in BIN.
 #
 #   packaging/build-sysroot.sh NAME OUTPUT
 #
@@ -45,13 +45,13 @@
 #                                   No file from Apple is in it.
 #   OUTPUT          the sysroot directory
 #   BIN             directory with clang, llvm-ar and so on (and jwlink)
-#   LLVM_SRC        clang-dos/llvm checkout
+#   LLVM_SRC        clang-retro/llvm checkout
 #   DOS32A_ZIP      dos32a-735-bin.zip, the DOS/32A extender (i386-msdos)
-#   PICOLIBC_SRC    clang-dos/picolibc checkout (i8086-msdos, m68k-amigaos,
+#   PICOLIBC_SRC    clang-retro/picolibc checkout (i8086-msdos, m68k-amigaos,
 #                   m68k-atari-tos, macos-classic, mips-sgi-irix, the Solaris ones,
 #                   win32-picolibc)
-#   AMIGA_SDK       clang-dos/amiga-sdk checkout (m68k-amigaos)
-#   ATARI_SDK       clang-dos/atari-sdk checkout (m68k-atari-tos)
+#   AMIGA_SDK       clang-retro/amiga-sdk checkout (m68k-amigaos)
+#   ATARI_SDK       clang-retro/atari-sdk checkout (m68k-atari-tos)
 #   UNIX_SDK        clang-retro/unix-sdk checkout (mips-sgi-irix, Solaris,
 #                   FreeBSD, NetBSD)
 #   SCO_SDK         clang-retro/sco-sdk checkout (i386-pc-sco)
@@ -59,8 +59,8 @@
 #                   i386-ibm-aixps2)
 #   TVISION_SRC     magiblot/tvision checkout (i8086-msdos, optional; see
 #                   tvision/README.md for the commit)
-#   WIN16_SDK       clang-dos/win16-sdk checkout (i8086-msdos: Windows 1.x-3.x)
-#   WIN32_SDK       clang-dos/win32-sdk checkout (the Windows sysroots, which
+#   WIN16_SDK       clang-retro/win16-sdk checkout (i8086-msdos: Windows 1.x-3.x)
+#   WIN32_SDK       clang-retro/win32-sdk checkout (the Windows sysroots, which
 #                   its build-sysroot.sh builds)
 #   MINGW_SRC       mingw-w64 checkout (the Windows sysroots)
 #   GCC_SRC         unpacked GCC release (optional; the Windows sysroots and

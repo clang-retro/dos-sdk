@@ -3,12 +3,12 @@ hide:
   - navigation
 ---
 
-# clang-dos SDK
+# clang-retro SDK
 
 C and C++ for MS-DOS, 16-bit Windows and the rest of the retro family,
 with a modern clang. This repository builds the DOS sysroot (picolibc,
 compiler-rt and libc++ for every memory model, from tiny `.COM` files to
-huge), the DOS graphics and text-mode libraries, and the clang-dos
+huge), the DOS graphics and text-mode libraries, and the clang-retro
 toolchain packages that bundle every clang-retro target in one download.
 
 ```sh
@@ -67,6 +67,6 @@ clang++ --config=dos.cfg -mcmodel=large -Os app.cpp -o app.exe
 </div>
 
 <figure markdown>
-![The CXL demo, built with clang-dos, running in DOSBox](images/cxldemo-tour.png){ width="640" }
-<figcaption>The CXL demo program, built with clang-dos, in DOSBox.</figcaption>
+![The CXL demo, built with clang-retro, running in DOSBox](images/cxldemo-tour.png){ width="640" }
+<figcaption>The CXL demo program, built with clang-retro, in DOSBox.</figcaption>
 </figure>

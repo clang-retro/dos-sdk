@@ -12,7 +12,7 @@ while [ ! -f "$vol/run.sh" ]; do
   [ $n -gt 30 ] && exit 0
   sleep 1
 done
-ConsoleMessage "Running clang-dos tests"
+ConsoleMessage "Running clang-retro tests"
 work=/tmp/cdtest
 rm -rf "$work"
 mkdir -p "$work"

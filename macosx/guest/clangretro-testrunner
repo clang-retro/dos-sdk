@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs at boot from launchd (org.clang-dos.testrunner.plist). If a disk
+# Runs at boot from launchd (org.clang-retro.testrunner.plist). If a disk
 # named CDTEST is attached, copy it to /tmp, run its run.sh, write the
 # output back to the disk as OUT.TXT and power off. Without that disk it
 # does nothing, so the machine can still be used normally.

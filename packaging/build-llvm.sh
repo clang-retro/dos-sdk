@@ -1,11 +1,11 @@
 #!/bin/sh
-# Build and install the clang-dos LLVM tools for one host.
+# Build and install the clang-retro LLVM tools for one host.
 #
 #   packaging/build-llvm.sh HOST
 #
 #   HOST      linux (x86_64, built with clang and lld) or windows (x86_64,
 #             cross-compiled on Linux with the mingw-w64 GCC, posix threads)
-#   LLVM_SRC  clang-dos/llvm checkout
+#   LLVM_SRC  clang-retro/llvm checkout
 #   PREFIX    install directory
 #   WORK      build directory (default: ./build-llvm-HOST)
 #   TARGETS   LLVM_TARGETS_TO_BUILD (default: X86;PowerPC;Mips;Sparc, Mips

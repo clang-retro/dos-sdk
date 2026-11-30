@@ -6,7 +6,7 @@
 #   HOST        linux (64-bit, GCC) or windows (32-bit jwlink.exe, cross-built
 #               with the mingw-w64 GCC)
 #   OUTPUT      where to put the program
-#   JWLINK_SRC  clang-dos/JWlink checkout
+#   JWLINK_SRC  clang-retro/jwlink checkout
 set -e
 host=${1:?usage: build-jwlink.sh linux|windows OUTPUT} out=${2:?}
 : "${JWLINK_SRC:?set JWLINK_SRC}"

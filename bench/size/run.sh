@@ -4,13 +4,13 @@
 # record its size. See README.md.
 #
 # Toolchains (each one is skipped when its variable is unset):
-#   BIN, SYSROOT   clang-dos: the directory with clang++ and a sysroot
+#   BIN, SYSROOT   clang-retro: the directory with clang++ and a sysroot
 #   WATCOM         Open Watcom 2 (wpp/wcl), installed at $WATCOM
 #   DMC            Digital Mars C++: the dm directory (bin/dmc.exe, lib, include),
 #                  run through Wine on non-Windows hosts
 #   IA16           gcc-ia16: the directory with ia16-elf-g++
 # Other settings:
-#   TUNED=1        also build "clang-tuned": clang-dos with the size experiments
+#   TUNED=1        also build "clang-tuned": clang-retro with the size experiments
 #                  in experiments/ (abort messages without vfprintf, and the
 #                  integer-only printf for programs that call printf)
 #   EMU2           emu2, to run each program and check its output (optional)
@@ -73,7 +73,7 @@ record() {
 
 ext_of() { if [ "$1" = tiny ]; then echo com; else echo exe; fi; }
 
-# clang-dos ------------------------------------------------------------------
+# clang-retro ------------------------------------------------------------------
 # run_clang NAME [tuned]
 run_clang() {
   [ -n "$BIN" ] && [ -n "$SYSROOT" ] || return 0

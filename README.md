@@ -1,10 +1,10 @@
-# clang-dos SDK
+# clang-retro SDK
 
 [![built with clang-retro](https://clang-retro.github.io/assets/brand/badges/built-with.svg)](https://clang-retro.github.io/)
 [![target: MS-DOS](https://clang-retro.github.io/assets/brand/badges/msdos.svg)](https://clang-retro.github.io/dos-sdk/)
 
 Scripts and tests for building and checking a DOS sysroot for the
-`i8086-pc-msdos` target of the [clang-dos LLVM toolchain](https://github.com/clang-dos/llvm),
+`i8086-pc-msdos` target of the [clang-retro LLVM toolchain](https://github.com/clang-retro/llvm),
 and for 16-bit Windows (`i8086-pc-win16`, see below).
 
 A sysroot holds, for each memory model:
@@ -305,24 +305,24 @@ text files: line ends are CR LF on disk and Ctrl-Z ends the file. See
 (NE executables) in the small, medium, compact and large models. Their
 `<windows.h>`, the Windows API import lists and the script that builds the
 Windows libraries into this sysroot are in
-[clang-dos/win16-sdk](https://github.com/clang-dos/win16-sdk), with the
+[clang-retro/win16-sdk](https://github.com/clang-retro/win16-sdk), with the
 documentation and the tests. `scripts/build-sysroot.sh` runs that script
 after the DOS libraries (see below).
 
 The 32 and 64-bit Windows sysroots of the toolchain package (Win32s, NT
 3.x to 11, 95/98/ME) are built by
-[clang-dos/win32-sdk](https://github.com/clang-dos/win32-sdk).
+[clang-retro/win32-sdk](https://github.com/clang-retro/win32-sdk).
 
 ## What you need
 
 - clang, `llvm-ar`, `llvm-ranlib` and `llvm-nm` built from
-  [clang-dos/llvm](https://github.com/clang-dos/llvm) (branch `i8086`).
+  [clang-retro/llvm](https://github.com/clang-retro/llvm) (branch `i8086`).
 - An llvm-project source tree for compiler-rt (the same checkout).
-- [clang-dos/picolibc](https://github.com/clang-dos/picolibc) (branch
+- [clang-retro/picolibc](https://github.com/clang-retro/picolibc) (branch
   `i8086-msdos`).
 - meson, ninja and cmake.
 - A Watcom-style linker: OpenWatcom `wlink` or
-  [JWlink](https://github.com/clang-dos/jwlink) (branch `i8086`). clang
+  [JWlink](https://github.com/clang-retro/jwlink) (branch `i8086`). clang
   finds `wlink` or `jwlink` next to itself or on `PATH`, or takes
   `--ld-path=`.
 - [emu2](https://github.com/dmsc/emu2) to run the tests, and Wine (with
@@ -429,14 +429,14 @@ resident with `_dos_keep(0, 0)`, in each model at `-O0` and `-Os`; then
 `tests/tsr/check.c` fills all the free DOS memory, which would overwrite
 the resident program if it kept too little, and calls INT 60h twice.
 
-The 16-bit Windows tests, which run in Wine, are in clang-dos/win16-sdk
-(`tests/run-tests.sh`), and the 32-bit Windows ones in clang-dos/win32-sdk.
+The 16-bit Windows tests, which run in Wine, are in clang-retro/win16-sdk
+(`tests/run-tests.sh`), and the 32-bit Windows ones in clang-retro/win32-sdk.
 
 ## Size benchmark
 
 `bench/size/run.sh` builds a few C and C++ programs (printf and iostream
 hello worlds, strings and vectors, virtual classes and templates,
-exceptions) with clang-dos, Open Watcom 2, Digital Mars C++ and gcc-ia16 in
+exceptions) with clang-retro, Open Watcom 2, Digital Mars C++ and gcc-ia16 in
 the tiny, small and large models, runs them in emu2, and records the file,
 code and data sizes. See `bench/size/README.md`.
 
@@ -448,26 +448,26 @@ runs it:
 
 - `.github/workflows/toolchain.yml` builds both packages and runs
   `packaging/smoke-test.sh` on them in emu2 and Wine, for every push to
-  `main` and every pull request here. clang-dos/llvm, picolibc, JWlink,
+  `main` and every pull request here. clang-retro/llvm, picolibc, JWlink,
   win16-sdk and win32-sdk call it for their own pull requests, with their commit in place of the
   default branch. Run it by hand (Actions > Toolchain > Run workflow) for
   other branches; the packages are the run's artifacts.
 - `.github/workflows/release.yml` publishes them: a tag `v*` pushed here
   makes a release of that name, and the `nightly` pre-release is rebuilt
   every night when any of the eight repositories has changed. Besides the
-  packages it has each sysroot alone (`clang-dos-sysroot-NAME.tar.xz`).
+  packages it has each sysroot alone (`clang-retro-sysroot-NAME.tar.xz`).
 
 ### Using the nightly instead of building
 
 Other repositories' CI, and anyone who only needs the compiler, can take
 the nightly instead of building the suite. The nightly's assets are
 replaced in place, so its links (such as
-`https://github.com/clang-retro/dos-sdk/releases/download/nightly/clang-dos-linux-x86_64.tar.xz`)
+`https://github.com/clang-retro/dos-sdk/releases/download/nightly/clang-retro-linux-x86_64.tar.xz`)
 do not change.
 
 ```yaml
 # In a workflow: unpacks the Linux package, puts bin on PATH and sets
-# $CLANG_DOS to it.
+# $CLANG_RETRO to it.
 - uses: clang-retro/dos-sdk/.github/actions/setup-toolchain@main
 - run: clang --config=winxp.cfg -O2 hello.c -o hello.exe
 # Only some sysroots, into a directory of your choice:
@@ -478,10 +478,10 @@ do not change.
 ```
 
 ```sh
-packaging/get-toolchain.sh ~/clang-dos                  # the Linux package
-packaging/get-toolchain.sh -H windows ~/clang-dos-win   # the Windows one
+packaging/get-toolchain.sh ~/clang-retro                  # the Linux package
+packaging/get-toolchain.sh -H windows ~/clang-retro-win   # the Windows one
 packaging/get-toolchain.sh -s win2k-xp,i8086-msdos ~/sysroots
-packaging/get-toolchain.sh -t v0.2.0 ~/clang-dos        # a release
+packaging/get-toolchain.sh -t v0.2.0 ~/clang-retro        # a release
 ```
 
 Each checks the files against the release's `SHA256SUMS`.
@@ -508,7 +508,7 @@ BIN=$PWD/llvm-linux/bin LLVM_SRC=~/llvm PICOLIBC_SRC=~/picolibc \
 LLVM_PREFIX=$PWD/llvm-linux JWLINK=bin/jwlink SYSROOTS=$PWD/sysroots \
   WIDL_DIR=$PWD/widl-linux LLVM_SRC=~/llvm PICOLIBC_SRC=~/picolibc JWLINK_SRC=~/jwlink \
   WIN16_SDK=~/win16-sdk WIN32_SDK=~/win32-sdk \
-  sh packaging/assemble.sh linux clang-dos-linux-x86_64
+  sh packaging/assemble.sh linux clang-retro-linux-x86_64
 ```
 
 The DOS sysroot is built with the JWlink in `BIN`, so put `jwlink` there
@@ -530,12 +530,12 @@ and keep their own licenses:
 - `curses/` is PDCurses 3.9, in the public domain, except
   `curses/demos/rain.c` and `curses/demos/worm.c`, which are under the
   ncurses license (see [curses/README.md](curses/README.md)). The
-  clang-dos changes to its DOS port (the `PDC_CLANG_DOS` parts of
+  clang-retro changes to its DOS port (the `PDC_CLANG_RETRO` parts of
   `curses/dos/pdcdos.h`, `pdcdisp.c` and `pdcscrn.c`) are under
   AGPL-3.0-only.
 - `tvision/` builds Turbo Vision, which is under the MIT license with
   Borland's disclaimer for the original code. The port's own code (the
-  changes in `tvision/clang-dos.patch`, and `tvision/doshw.cpp` and
+  changes in `tvision/clang-retro.patch`, and `tvision/doshw.cpp` and
   `tvision/dosrtl.cpp`) is under AGPL-3.0-only.
 - `runtime/unwind-sjlj.c` is under Apache-2.0 WITH LLVM-exception, like
   LLVM's own unwinder, so it can go upstream.

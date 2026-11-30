@@ -1,5 +1,5 @@
 The changes in this patch to Turbo Vision (MIT license) are new code
-for clang-dos:
+for clang-retro:
 Copyright (c) 2026 clang-retro contributors
 SPDX-License-Identifier: AGPL-3.0-only
 
@@ -12,8 +12,8 @@ index 6a9a024..c16fdba 100644
      ostrstream totalStr( heapStr, sizeof heapStr);
  
 -#if defined( __BORLANDC__ )
-+#if defined( __TV_CLANG_DOS__ )
-+    // With clang-dos, display the memory in use by malloc allocations.
++#if defined( __TV_CLANG_RETRO__ )
++    // With clang-retro, display the memory in use by malloc allocations.
 +    size_t allocatedSize = mallinfo().uordblks;
 +    totalStr << setw(12) << (unsigned long) allocatedSize << ends;
 +    return (uint32_t) allocatedSize;
@@ -260,7 +260,7 @@ index a6953c1..0a4006e 100644
  #define TVISION_COMPAT_WINDOWS_H
  
 -#if defined(__BORLANDC__) || defined(_WIN32)
-+#if (defined(__BORLANDC__) && !defined(__TV_CLANG_DOS__)) || defined(_WIN32)
++#if (defined(__BORLANDC__) && !defined(__TV_CLANG_RETRO__)) || defined(_WIN32)
  
  #ifndef NOMINMAX
      #define NOMINMAX
@@ -273,9 +273,9 @@ index 28b65c8..2f0288f 100644
  #endif
  
 -#if defined( __FLAT__ )
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +
-+// 16-bit real-mode DOS (clang-dos): the screen is the BIOS text mode, the
++// 16-bit real-mode DOS (clang-retro): the screen is the BIOS text mode, the
 +// keyboard is read with INT 16h and the mouse with INT 33h. The functions
 +// are those of the 32-bit build. They are in source/platform/doshw.cpp.
 +
@@ -352,7 +352,7 @@ index 28b65c8..2f0288f 100644
  };
  
 -#if defined( __FLAT__ )
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +
 +inline THardwareInfo::PlatformType THardwareInfo::getPlatform() noexcept
 +{
@@ -560,13 +560,13 @@ index e52c8d9..e991111 100644
  #include <tvision/compat/borland/_defs.h>
  
 -#if defined( __BORLANDC__ )
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
  #define I   asm
  #endif
  
  
 -#if defined( __BORLANDC__ )
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
  enum Boolean { False, True };
  #else
  typedef bool Boolean;
@@ -575,7 +575,7 @@ index e52c8d9..e991111 100644
  #include <stddef.h>
  
 -#if !defined( __BORLANDC__ )
-+#if !defined( __BORLANDC__ ) || defined( __TV_CLANG_DOS__ )
++#if !defined( __BORLANDC__ ) || defined( __TV_CLANG_RETRO__ )
  #include <stdint.h>
 +
  #else
@@ -590,12 +590,12 @@ index 4a7c55b..62465f6 100644
   */
  
 +#if defined( __clang__ ) && defined( __MSDOS__ ) && defined( __I86__ ) && !defined( __BORLANDC__ )
-+// clang-dos (16-bit real-mode DOS): build the Borland C++ variant of Turbo
++// clang-retro (16-bit real-mode DOS): build the Borland C++ variant of Turbo
 +// Vision (single-byte text, 16-bit screen cells, BIOS and DOS services), with
 +// the C++ routines of the 32-bit build in place of the assembly ones, and a
 +// BIOS and DOS implementation of THardwareInfo.
 +#define __BORLANDC__ 0x0460
-+#define __TV_CLANG_DOS__
++#define __TV_CLANG_RETRO__
 +#define __FLAT__
 +#endif
 +
@@ -607,7 +607,7 @@ index 4a7c55b..62465f6 100644
  
  #if !defined( __FLAT__ )
 -#if !defined ( __LARGE__ )
-+#if !defined ( __LARGE__ ) && !defined( __TV_CLANG_DOS__ )
++#if !defined ( __LARGE__ ) && !defined( __TV_CLANG_RETRO__ )
  #error TV needs the large memory model
  #endif
  #endif
@@ -620,7 +620,7 @@ index 61551f4..c0d6d06 100644
  void printMouseEventFlags(ostream _FAR &, ushort eventFlags);
  
 -#if defined( __BORLANDC__ )
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
  
 -int snprintf( char _FAR *buffer, size_t size, const char _FAR *format, ... );
 +// The Borland C++ string functions that the DOS C library lacks (strupr and
@@ -650,8 +650,8 @@ index 974d748..ef181ad 100644
  #include <dos.h>
  #include <iostream.h>
  
-+// The 16-bit DOS version for clang-dos is in source/platform/doshw.cpp.
-+#if !defined( __TV_CLANG_DOS__ )
++// The 16-bit DOS version for clang-retro is in source/platform/doshw.cpp.
++#if !defined( __TV_CLANG_RETRO__ )
 +
  #if defined( __FLAT__ )
  
@@ -661,7 +661,7 @@ index 974d748..ef181ad 100644
  
  #endif  // __FLAT__
 +
-+#endif  // __TV_CLANG_DOS__
++#endif  // __TV_CLANG_RETRO__
 diff --git a/source/tvision/new.cpp b/source/tvision/new.cpp
 index a1a3c5b..67616c0 100644
 --- a/source/tvision/new.cpp
@@ -670,7 +670,7 @@ index a1a3c5b..67616c0 100644
  #include <stdlib.h>
  #endif  // __STDLIB_H
  
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +#include <new>
 +#endif
 +
@@ -682,7 +682,7 @@ index a1a3c5b..67616c0 100644
     deleteBlock(blk);
  }
  
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +// The C++ library has all the forms of new and delete in one module, which
 +// a program would link if it used any of the others. So they are all here.
 +
@@ -766,7 +766,7 @@ index a1a3c5b..67616c0 100644
 +{
 +   deleteBlock(blk);
 +}
-+#endif // __TV_CLANG_DOS__
++#endif // __TV_CLANG_RETRO__
 +
 +
  #endif
@@ -789,7 +789,7 @@ index 50f11be..b532b3d 100644
 +++ b/source/tvision/snprintf.cpp
 @@ -1,4 +1,4 @@
 -#if defined( __BORLANDC__ )
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
  
  #include <string.h>
  #include <stdarg.h>
@@ -801,7 +801,7 @@ index d213a29..4a60009 100644
  void TSystemError::resume() noexcept
  {
      THardwareInfo::setCtrlBrkHandler( TRUE );
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +    THardwareInfo::setCritErrorHandler( TRUE );
 +#endif
  }
@@ -809,7 +809,7 @@ index d213a29..4a60009 100644
  void TSystemError::suspend() noexcept
  {
      THardwareInfo::setCtrlBrkHandler( FALSE );
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +    THardwareInfo::setCritErrorHandler( FALSE );
 +#endif
  }
@@ -826,7 +826,7 @@ index f5bffd5..792294f 100644
  Boolean driveValid( char drive ) noexcept
  {
 -#if defined( __BORLANDC__ ) || defined( _WIN32 )
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +    // Select the drive and see whether DOS took it, as the 16-bit version.
 +    union REGS r;
 +    r.h.ah = 0x19;          // current drive
@@ -860,7 +860,7 @@ index 7514c13..c9ecd06 100644
  #endif  // __DOS_H
  
 -#ifndef __BORLANDC__
-+#if !defined( __BORLANDC__ ) || defined( __TV_CLANG_DOS__ )
++#if !defined( __BORLANDC__ ) || defined( __TV_CLANG_RETRO__ )
  #define register
  #endif
  
@@ -899,7 +899,7 @@ index 9977921..bbcb782 100644
  #endif // __STDLIB_H
  
 -#if defined( __FLAT__ ) && defined( __BORLANDC__)
-+#if defined( __FLAT__ ) && defined( __BORLANDC__) && !defined( __TV_CLANG_DOS__ )
++#if defined( __FLAT__ ) && defined( __BORLANDC__) && !defined( __TV_CLANG_RETRO__ )
 +
  extern "C" char _FAR * _CType _FARFUNC strupr(char _FAR *__s);
  #endif
@@ -913,7 +913,7 @@ index ade8056..1be9712 100644
      (void) rx;
      (void) ry;
 -#if !defined( __FLAT__ )
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +    THardwareInfo::setMouseRange( rx, ry );
 +#elif !defined( __FLAT__ )
      if( buttonCount != 0 )
@@ -924,7 +924,7 @@ index ade8056..1be9712 100644
  void THWMouse::getEvent( MouseEventType& me ) noexcept
  {
 -#if defined( __FLAT__ )
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +    if( !THardwareInfo::getMouseEvent( me ) )
 +        {
 +        me.buttons = 0;
@@ -947,7 +947,7 @@ index ea4a9ca..a42400a 100644
  // incompatible with the implementation-defined equivalents ios::openmode
  // and ios::seekdir. We simply redirect to the appropiate type on each platform.
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      typedef ios::open_mode openmode;
      typedef ios::seek_dir seekdir;
  #else
@@ -956,7 +956,7 @@ index ea4a9ca..a42400a 100644
  {
      return state & (ios::failbit | ios::badbit
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
          | ios::hardfail
  #endif
      );
@@ -965,7 +965,7 @@ index ea4a9ca..a42400a 100644
  {
      return state & (ios::badbit
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
          | ios::hardfail
  #endif
      );
@@ -974,7 +974,7 @@ index ea4a9ca..a42400a 100644
  {
      state = (i & 0xFF)
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
          | (state & ios::hardfail)
  #endif
      ;
@@ -983,7 +983,7 @@ index ea4a9ca..a42400a 100644
  streampos ipstream::tellg()
  {
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      return bp->seekoff( 0, ios::cur, ios::in );
  #else
      return bp->pubseekoff( 0, ios::cur, ios::in );
@@ -992,7 +992,7 @@ index ea4a9ca..a42400a 100644
  {
      objs.removeAll();
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      bp->seekoff( pos, ios::beg );
  #else
      bp->pubseekoff( pos, ios::beg );
@@ -1001,7 +1001,7 @@ index ea4a9ca..a42400a 100644
  {
      objs.removeAll();
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      bp->seekoff( off, ::seekdir(dir) );
  #else
      bp->pubseekoff( off, ::seekdir(dir) );
@@ -1010,7 +1010,7 @@ index ea4a9ca..a42400a 100644
  {
      objs->freeAll();
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      bp->seekoff( pos, ios::beg );
  #else
      bp->pubseekoff( pos, ios::beg );
@@ -1019,7 +1019,7 @@ index ea4a9ca..a42400a 100644
  {
      objs->freeAll();
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      bp->seekoff( pos, ::seekdir(dir) );
  #else
      bp->pubseekoff( pos, ::seekdir(dir) );
@@ -1028,7 +1028,7 @@ index ea4a9ca..a42400a 100644
  streampos opstream::tellp()
  {
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      return bp->seekoff( 0, ios::cur, ios::out );
  #else
      return bp->pubseekoff( 0, ios::cur, ios::out );
@@ -1037,7 +1037,7 @@ index ea4a9ca..a42400a 100644
  opstream& opstream::flush()
  {
 -#ifdef __BORLANDC__
-+#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __BORLANDC__ ) && !defined( __TV_CLANG_RETRO__ )
      bp->sync();
  #else
      bp->pubsync();
@@ -1050,7 +1050,7 @@ index 8cf1657..01d46fe 100644
  {
  #ifdef __BORLANDC__
 -#if defined( __FLAT__ )
-+#if defined( __FLAT__ ) && !defined( __TV_CLANG_DOS__ )
++#if defined( __FLAT__ ) && !defined( __TV_CLANG_RETRO__ )
      if( THardwareInfo::getPlatform() != THardwareInfo::plDPMI32 )
 +
          {
@@ -1065,7 +1065,7 @@ index 55f987f..adaf33b 100644
  static unsigned getCodePage() noexcept
  {
 -#if defined( __BORLANDC__ )
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +    union REGS r;
 +    r.x.ax = 0x3000;    // DOS version: AL major, AH minor
 +    intdos( &r, &r );
@@ -1089,7 +1089,7 @@ index 38320f7..bcf6a56 100644
      void L50( TGroup * ) noexcept;
  #ifdef __BORLANDC__
      void copyShort( TScreenCell *, const TScreenCell * );
-+#if !defined( __TV_CLANG_DOS__ )
++#if !defined( __TV_CLANG_RETRO__ )
      void copyShort2CharInfo( CHAR_INFO *, const TScreenCell * );
 +#endif
 +
@@ -1100,7 +1100,7 @@ index 38320f7..bcf6a56 100644
  {
  #ifdef __BORLANDC__
      const TScreenCell *src = &((const TScreenCell *) Buffer)[X - wOffset];
-+#if defined( __TV_CLANG_DOS__ )
++#if defined( __TV_CLANG_RETRO__ )
 +    // On DOS, the screen buffer has the layout of the text-mode video memory.
 +    TScreenCell *dst = &owner->buffer[Y*owner->size.x + X];
 +    copyShort(dst, src);
@@ -1114,7 +1114,7 @@ index 38320f7..bcf6a56 100644
          copyShort2CharInfo(dst, src);
          THardwareInfo::screenWrite(X, Y, dst, Count - X);
      }
-+#endif // __TV_CLANG_DOS__
++#endif // __TV_CLANG_RETRO__
  #else
      TScreenCell *dst = &owner->buffer[Y*owner->size.x + X];
      if (bufIsShort)
@@ -1122,7 +1122,7 @@ index 38320f7..bcf6a56 100644
      }
  }
  
-+#if !defined( __TV_CLANG_DOS__ )
++#if !defined( __TV_CLANG_RETRO__ )
  void TVWrite::copyShort2CharInfo( CHAR_INFO *dst, const TScreenCell *src )
  {
      int i;
@@ -1130,7 +1130,7 @@ index 38320f7..bcf6a56 100644
              dst[i].Attributes = applyShadow(src[i].attribute);
          }
  }
-+#endif // __TV_CLANG_DOS__
++#endif // __TV_CLANG_RETRO__
 +
  
  #else

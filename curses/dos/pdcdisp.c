@@ -1,6 +1,6 @@
 /* PDCurses */
 
-/* The PDC_CLANG_DOS parts of this file are new code for clang-dos:
+/* The PDC_CLANG_RETRO parts of this file are new code for clang-retro:
  * Copyright (c) 2026 clang-retro contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  * The rest is PDCurses, in the public domain. */
@@ -58,7 +58,7 @@ void _new_packet(attr_t attr, int lineno, int x, int len, const chtype *srcp)
 
     if (pdc_direct_video)
     {
-#if (SMALL || MEDIUM) && !defined(PDC_CLANG_DOS)
+#if (SMALL || MEDIUM) && !defined(PDC_CLANG_RETRO)
         struct SREGS segregs;
         int ds;
 #endif
@@ -85,7 +85,7 @@ void _new_packet(attr_t attr, int lineno, int x, int len, const chtype *srcp)
         dosmemput(temp_line, len * 2,
                   (unsigned long)_FAR_POINTER(pdc_video_seg,
                   pdc_video_ofs + (lineno * curscr->_maxx + x) * 2));
-#elif defined(PDC_CLANG_DOS)
+#elif defined(PDC_CLANG_RETRO)
         PDC_vram_put(pdc_video_seg,
                      pdc_video_ofs + (lineno * curscr->_maxx + x) * 2,
                      temp_line, len * 2);

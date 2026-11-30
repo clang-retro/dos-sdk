@@ -4,7 +4,7 @@
 /* function(s)                                                */
 /*                  The Borland C++ RTL functions that Turbo  */
 /*                  Vision uses and the 16-bit DOS C library  */
-/*                  (picolibc, clang-dos) does not have.      */
+/*                  (picolibc, clang-retro) does not have.      */
 /*------------------------------------------------------------*/
 
 // Copyright (c) 2026 clang-retro contributors
@@ -12,7 +12,7 @@
 
 #include <tvision/tv.h>
 
-#if defined( __TV_CLANG_DOS__ )
+#if defined( __TV_CLANG_RETRO__ )
 
 #include <dir.h>
 #include <dos.h>
@@ -300,4 +300,4 @@ int fnsplit( const char *pathP, char *driveP, char *dirP, char *nameP,
     return flags;
 }
 
-#endif // __TV_CLANG_DOS__
+#endif // __TV_CLANG_RETRO__

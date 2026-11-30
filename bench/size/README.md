@@ -1,6 +1,6 @@
 # C++ size benchmark
 
-Builds the same small C and C++ programs with clang-dos and with other
+Builds the same small C and C++ programs with clang-retro and with other
 16-bit DOS C++ compilers, checks that each one runs, and records the size
 of what it makes: the .EXE or .COM file, and the code, data and BSS from
 the linker's map (the stack is left out, since each toolchain picks its
@@ -18,8 +18,8 @@ and `PROGS=` choose the builds.
 
 | Variable | Toolchain | Flags |
 |---|---|---|
-| `BIN`, `SYSROOT` | clang-dos (`clang++ --target=i8086-pc-msdos`) | `-Os`, `-fexceptions` for `except` |
-| `TUNED=1` | clang-dos with the experiments in `experiments/` | as above |
+| `BIN`, `SYSROOT` | clang-retro (`clang++ --target=i8086-pc-msdos`) | `-Os`, `-fexceptions` for `except` |
+| `TUNED=1` | clang-retro with the experiments in `experiments/` | as above |
 | `WATCOM` | Open Watcom 2 (`wcl`, `-bt=dos`, `-bcl=com` for tiny) | `-os -s`, `-xs` for `except` and `strvec` |
 | `DMC` | Digital Mars C++ (`dmc.exe`, through Wine off Windows) | `-o+space`, `-Ae` for `except` and `strvec` |
 | `IA16` | gcc-ia16 (`ia16-elf-g++`) | `-Os -ffunction-sections -fdata-sections -Wl,--gc-sections`, and `-fno-exceptions -fno-rtti` except for `except` |
@@ -33,7 +33,7 @@ compares its output with `expected/`.
   runtime alone; compilers that turn it into `puts` pay less).
 - `hello_iostream.cpp`: `std::cout << "Hello, world!" << std::endl`.
 - `hello_lean.cpp`: the same with `DOS_LEAN_AND_MEAN` defined, which makes
-  clang-dos's char streams skip the locale's `ctype<char>`.
+  clang-retro's char streams skip the locale's `ctype<char>`.
 - `strvec.cpp`: `std::string` and `std::vector`, `std::sort` on both,
   `find`, printf of the results.
 - `virtual.cpp`: a class hierarchy called through base pointers, `new` and

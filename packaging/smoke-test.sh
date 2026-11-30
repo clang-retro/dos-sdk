@@ -1,5 +1,5 @@
 #!/bin/sh
-# Smoke test for a clang-dos package: builds hello world (and C++ where the
+# Smoke test for a clang-retro package: builds hello world (and C++ where the
 # target has it) for every target, checks the outputs with the package's
 # checkers, and runs them in emu2 (DOS), Wine (Windows), vamos (AmigaOS)
 # Hatari with EmuTOS (Atari) and qemu-irix (IRIX) when available.
@@ -28,7 +28,7 @@ OUT=${OUT:-$PWD/smoke-out}
 PY=${PYTHON:-python3}
 export WINEDEBUG=${WINEDEBUG:--all}
 ex=$PKG/examples
-tools=$PKG/share/clang-dos
+tools=$PKG/share/clang-retro
 mkdir -p "$OUT"
 cp "$ex"/* "$OUT/"
 cp "$tools"/amiga-examples/window.c "$tools"/amiga-examples/alibtest.c "$OUT/"
@@ -71,7 +71,7 @@ runatari() {
 prgcheck() {
   if [ "$(od -An -tx1 -N2 "$2" | tr -d ' ')" = 601a ]; then ok "prg $1"; else bad "prg $1" /dev/null; fi
 }
-# qemu-irix runs IRIX programs with no IRIX system: share/clang-dos/build-qemu-irix.sh.
+# qemu-irix runs IRIX programs with no IRIX system: share/clang-retro/build-qemu-irix.sh.
 runirix() {
   if [ -n "${QEMU_IRIX_DIR:-}" ] && [ -x "$QEMU_IRIX_DIR/$3" ]; then
     # qemu-irix, like IRIX, runs only files marked executable, and a
