@@ -173,6 +173,19 @@ cp "$WIN32_SDK/README.md" "$out/share/clang-retro/docs/win32-README.md"
 cp "$AMIGA_SDK/README.md" "$out/share/clang-retro/docs/amiga-README.md"
 cp "$ATARI_SDK/README.md" "$out/share/clang-retro/docs/atari-README.md"
 cp "$sdk/docs/memory-models.md" "$out/share/clang-retro/docs/"
+# The READMEs are short summaries. Copy the full documentation (the
+# Markdown pages of docs/) of an SDK checkout into docs/NAME/.
+copy_docs() {
+  [ -d "$2/docs" ] || return 0
+  mkdir -p "$out/share/clang-retro/docs/$1"
+  (cd "$2/docs" && find . -name '*.md' | tar -cf - -T -) |
+    tar -C "$out/share/clang-retro/docs/$1" -xf -
+}
+copy_docs dos-sdk "$sdk"
+copy_docs win16 "$WIN16_SDK"
+copy_docs win32 "$WIN32_SDK"
+copy_docs amiga "$AMIGA_SDK"
+copy_docs atari "$ATARI_SDK"
 if [ -n "$bsd" ]; then
   mkdir -p "$out/share/clang-retro/bsd-examples"
   cp "$UNIX_SDK"/bsd/examples/*.c "$out/share/clang-retro/bsd-examples/"
@@ -184,12 +197,14 @@ if [ -n "$sco" ]; then
   cp "$SCO_SDK"/examples/*.c "$out/share/clang-retro/sco-examples/"
   cp "$SCO_SDK/tools/scorun.c" "$out/share/clang-retro/"
   cp "$SCO_SDK/README.md" "$out/share/clang-retro/docs/sco-README.md"
+  copy_docs sco "$SCO_SDK"
 fi
 if [ -n "$aix" ]; then
   mkdir -p "$out/share/clang-retro/aix-examples"
   cp "$AIX_SDK"/examples/*.c "$out/share/clang-retro/aix-examples/"
   cp "$AIX_SDK/tools/aixrun.c" "$out/share/clang-retro/"
   cp "$AIX_SDK/README.md" "$out/share/clang-retro/docs/aix-README.md"
+  copy_docs aix "$AIX_SDK"
 fi
 if [ -n "$aixps2" ]; then
   cp "$AIX_SDK/tools/aixps2run.c" "$out/share/clang-retro/"
@@ -197,6 +212,7 @@ if [ -n "$aixps2" ]; then
     mkdir -p "$out/share/clang-retro/aix-examples"
     cp "$AIX_SDK"/examples/*.c "$out/share/clang-retro/aix-examples/"
     cp "$AIX_SDK/README.md" "$out/share/clang-retro/docs/aix-README.md"
+    copy_docs aix "$AIX_SDK"
   fi
 fi
 for os in msdos amigaos tos irix solaris bsd sco aix aixps2; do
