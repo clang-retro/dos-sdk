@@ -1,7 +1,7 @@
 /* The screen, keyboard and mouse under the tui views.
  *
  * Copyright (c) 2026 clang-retro contributors
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  */
 
 #ifndef TUI_LOCAL_H

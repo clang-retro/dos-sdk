@@ -9,7 +9,7 @@
  * Build: clang --target=i8086-pc-msdos -Os bgidemo.c -lgraph -o bgidemo.exe
  *
  * Copyright (c) 2026 clang-retro contributors
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  */
 
 #include <conio.h>

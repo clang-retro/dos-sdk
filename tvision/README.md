@@ -74,4 +74,4 @@ the plain one does.
 Turbo Vision is under the MIT license, with Borland's disclaimer for the
 original code; the sysroot has it in `share/tvision/COPYRIGHT`.
 The port's own code (the changes in `clang-retro.patch`, `doshw.cpp` and
-`dosrtl.cpp`) is under AGPL-3.0-only (see the dos-sdk LICENSE).
+`dosrtl.cpp`) is under Apache-2.0 WITH LLVM-exception (see the dos-sdk LICENSE).
