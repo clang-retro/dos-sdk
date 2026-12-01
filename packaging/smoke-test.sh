@@ -82,7 +82,8 @@ runirix() {
     skip=$((skip + 1))
   fi
 }
-# DOSBox runs the 32-bit DOS programs (DOS/32A is their stub).
+# DOSBox runs the 32-bit DOS programs (DOS/32A is their stub), and the
+# 16-bit programs that need a VGA.
 rundos32() {
   if [ -n "$DOSBOX" ]; then
     check "run $1" "$2" env DOSBOX="$DOSBOX" sh "$tools/dosbox-run.sh" "$3" smoke
@@ -111,6 +112,23 @@ for m in small large; do
   else
     skip=$((skip + 1))
   fi
+done
+# The DOS headers of the old compilers. dosapi reads the keyboard through
+# the BIOS, so emu2 needs a terminal (script(1)); msgraph draws in VGA
+# modes and reads the pixels back, so it runs in DOSBox.
+for m in tiny small large huge; do
+  case $m in tiny) e=com ;; *) e=exe ;; esac
+  build "dos-$m-dosapi" "dos-$m-dosapi.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
+    "$tools/dos-tests/dosapi.c" || continue
+  if [ -n "$EMU2" ] && command -v script >/dev/null; then
+    check "run dos-$m-dosapi" "ALL PASSED" \
+      sh -c "script -qec '$EMU2 dos-$m-dosapi.$e' /dev/null </dev/null"
+  else
+    skip=$((skip + 1))
+  fi
+  build "dos-$m-msgraph" "dos-$m-msgraph.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
+    "$tools/dos-tests/msgraph.c" -lgraph &&
+    rundos32 "dos-$m-msgraph" "ALL PASSED" "dos-$m-msgraph.$e"
 done
 build "dos-small-cxx" dos-small-cxx.exe $CXX --config=dos.cfg -mcmodel=small -Os hello.cpp &&
   rundos "dos-small-cxx" "Hello, world from smoke! 42" dos-small-cxx.exe

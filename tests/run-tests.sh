@@ -6,6 +6,7 @@
 #   SYSROOT  sysroot from scripts/build-sysroot.sh
 #   LD       wlink or JWlink (default: found by clang on its own path)
 #   EMU2     emu2 (default: emu2 on PATH)
+#   DOSBOX   DOSBox, for the <graph.h> test (default: build it only)
 #   MODELS   memory models (default: tiny small medium compact large huge
 #            huge16)
 #   OPTS     optimization levels (default: O0 Os O2)
@@ -185,6 +186,16 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
       echo "FAIL conio-$m-$o (build)"
       sed 's/^/    /' "conio-$m-$o.log" | head -20
     fi
+    # The DOS headers of the old compilers (<process.h>, <dir.h>, <bios.h>
+    # and the others), run like conio: the BIOS keyboard call needs a
+    # terminal in emu2.
+    if $cc "$tests/libc/dosapi.c" -o "dosapi-$m-$o.$ext" >"dosapi-$m-$o.log" 2>&1; then
+      check "dosapi-$m-$o" "ALL PASSED" sh -c "timeout 30 script -qc '$EMU2 dosapi-$m-$o.$ext' /dev/null </dev/null"
+    else
+      fail=$((fail + 1))
+      echo "FAIL dosapi-$m-$o (build)"
+      sed 's/^/    /' "dosapi-$m-$o.log" | head -20
+    fi
     # PDCurses, run like conio. Its screens take about 20 KiB of heap,
     # which a tiny model program does not have left.
     if [ -z "$NO_DOSLIBS" ] && [ "$m" != tiny ]; then
@@ -206,6 +217,19 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
     # The graphics and window libraries need a display, so the examples
     # are only built (see tests/dos/README.md for running them).
     if [ -z "$NO_DOSLIBS" ]; then
+      # <graph.h> draws in VGA modes and reads the pixels back: it runs
+      # in DOSBox when DOSBOX is set, else it is only built.
+      if $cc "$tests/dos/msgraph.c" -lgraph -o "msgraph-$m-$o.$ext" >"msgraph-$m-$o.log" 2>&1; then
+        if [ -n "${DOSBOX:-}" ]; then
+          check "msgraph-$m-$o" "ALL PASSED" env DOSBOX="$DOSBOX" sh "$tests/../packaging/dosbox-run.sh" "msgraph-$m-$o.$ext"
+        else
+          pass=$((pass + 1))
+        fi
+      else
+        fail=$((fail + 1))
+        echo "FAIL msgraph-$m-$o (build)"
+        sed 's/^/    /' "msgraph-$m-$o.log" | head -20
+      fi
       for t in bgidemo fgdemo; do
         if $cc "$tests/../examples/dos/$t.c" -lgraph -o "$t-$m-$o.$ext" >"$t-$m-$o.log" 2>&1; then
           pass=$((pass + 1))

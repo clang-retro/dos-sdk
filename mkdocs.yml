@@ -40,6 +40,7 @@ nav:
       - Near, far and huge pointers: dos/pointers.md
       - The huge16 model and halloc: dos/huge16.md
       - Near and far library functions: dos/library.md
+      - Headers of the DOS compilers: dos/compat.md
       - Calling conventions and interrupts: dos/conventions.md
       - C++: dos/cxx.md
       - Files and random numbers: dos/files.md

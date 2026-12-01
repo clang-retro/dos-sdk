@@ -540,6 +540,7 @@ graphdefaults(void)
     setlinestyle(SOLID_LINE, 0xffff, NORM_WIDTH);
     for (int i = 0; i < 8; i++)
         __g.userpat[i] = 0xff;
+    __g.filltransparent = 0;
     setfillstyle(SOLID_FILL, __g.color);
     settextstyle(DEFAULT_FONT, HORIZ_DIR, 1);
     settextjustify(LEFT_TEXT, TOP_TEXT);

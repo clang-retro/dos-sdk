@@ -3,8 +3,8 @@
 This page gives the completeness of the DOS SDK. Completeness is the
 percentage of a reference API that the `i8086-msdos` sysroot supplies.
 
-**Completeness: 53%** (364 of 677 entries, small memory model, nightly
-toolchain package of 2026-11-30).
+**Completeness: 75%** (510 of 677 entries, small memory model, a
+sysroot built from picolibc and dos-sdk of 2026-12-01).
 
 ## Reference API
 
@@ -79,16 +79,16 @@ When the result changes, update this page and the line in
 | --- | ---: | ---: | ---: |
 | ISO C90 library | 141 | 142 | 99% |
 | DOS services (dos.h) | 29 | 91 | 31% |
-| BIOS services (bios.h) | 0 | 14 | 0% |
+| BIOS services (bios.h) | 14 | 14 | 100% |
 | Console and I/O ports (conio.h) | 34 | 34 | 100% |
 | Low-level file I/O (io.h, sys/stat.h, sys/timeb.h, sys/utime.h) | 15 | 40 | 37% |
-| Directories and drives (direct.h, dir.h) | 0 | 20 | 0% |
-| Processes (process.h) | 0 | 23 | 0% |
-| Memory and heaps (malloc.h, alloc.h, mem.h, memory.h) | 22 | 88 | 25% |
+| Directories and drives (direct.h, dir.h) | 20 | 20 | 100% |
+| Processes (process.h) | 23 | 23 | 100% |
+| Memory and heaps (malloc.h, alloc.h, mem.h, memory.h) | 44 | 88 | 50% |
 | String, number and math extensions (string.h, stdlib.h, float.h, math.h, time.h, search.h) | 44 | 79 | 55% |
-| Microsoft graphics (graph.h) | 0 | 65 | 0% |
-| Borland graphics (graphics.h) | 79 | 81 | 97% |
-| **All areas** | **364** | **677** | **53%** |
+| Microsoft graphics (graph.h) | 65 | 65 | 100% |
+| Borland graphics (graphics.h) | 81 | 81 | 100% |
+| **All areas** | **510** | **677** | **75%** |
 
 ## Entries that are not present
 ### ISO C90 library
@@ -99,29 +99,15 @@ When the result changes, update this page and the line in
 
 - `<dos.h>`, not declared: `_dos_allocmem`, `_dos_close`, `_dos_creat`, `_dos_creatnew`, `_dos_findfirst`, `_dos_findnext`, `_dos_freemem`, `_dos_getdate`, `_dos_getdiskfree`, `_dos_getdrive`, `_dos_getfileattr`, `_dos_getftime`, `_dos_gettime`, `_dos_open`, `_dos_read`, `_dos_setblock`, `_dos_setdate`, `_dos_setdrive`, `_dos_setfileattr`, `_dos_setftime`, `_dos_settime`, `_dos_write`, `_dosexterr`, `_harderr`, `_hardresume`, `_hardretn`, `bdos`, `absread`, `abswrite`, `allocmem`, `bdosptr`, `country`, `ctrlbrk`, `dosexterr`, `dostounix`, `freemem`, `geninterrupt`, `getcbrk`, `getdate`, `getdfree`, `getdta`, `getfat`, `getfatd`, `getpsp`, `gettime`, `getverify`, `harderr`, `hardresume`, `hardretn`, `intr`, `keep`, `parsfnm`, `randbrd`, `randbwr`, `setblock`, `setcbrk`, `setdate`, `setdta`, `settime`, `setverify`, `sleep`, `unixtodos`
 
-### BIOS services (bios.h)
-
-- `<bios.h>`, no header: `_bios_disk`, `_bios_equiplist`, `_bios_keybrd`, `_bios_memsize`, `_bios_printer`, `_bios_serialcom`, `_bios_timeofday`, `bioscom`, `biosdisk`, `biosequip`, `bioskey`, `biosmemory`, `biosprint`, `biostime`
-
 ### Low-level file I/O (io.h, sys/stat.h, sys/timeb.h, sys/utime.h)
 
 - `<io.h>`, not declared: `chmod`, `chsize`, `eof`, `filelength`, `locking`, `mktemp`, `remove`, `rename`, `sopen`, `tell`, `umask`, `_chmod`, `_close`, `_creat`, `creatnew`, `creattemp`, `getftime`, `setftime`, `ioctl`, `lock`, `unlock`, `_open`, `_read`, `_write`
 - `<sys/timeb.h>`, no definition: `ftime`
 
-### Directories and drives (direct.h, dir.h)
-
-- `<direct.h>`, no header: `chdir`, `getcwd`, `mkdir`, `rmdir`, `_getdrive`, `_chdrive`, `_getdcwd`
-- `<dir.h>`, no header: `chdir`, `findfirst`, `findnext`, `fnmerge`, `fnsplit`, `getcurdir`, `getcwd`, `getdisk`, `mkdir`, `mktemp`, `rmdir`, `searchpath`, `setdisk`
-
-### Processes (process.h)
-
-- `<process.h>`, no header: `abort`, `execl`, `execle`, `execlp`, `execlpe`, `execv`, `execve`, `execvp`, `execvpe`, `exit`, `_exit`, `getpid`, `spawnl`, `spawnle`, `spawnlp`, `spawnlpe`, `spawnv`, `spawnve`, `spawnvp`, `spawnvpe`, `system`, `_cexit`, `_c_exit`
-
 ### Memory and heaps (malloc.h, alloc.h, mem.h, memory.h)
 
 - `<malloc.h>`, not declared: `alloca`, `_expand`, `_fexpand`, `_fheapchk`, `_fheapmin`, `_fheapset`, `_fheapwalk`, `_freect`, `_heapchk`, `_heapmin`, `_heapset`, `_heapwalk`, `_memavl`, `_memmax`, `_nexpand`, `_nheapchk`, `_nheapmin`, `_nheapset`, `_nheapwalk`, `stackavail`, `_bcalloc`, `_bexpand`, `_bfree`, `_bfreeseg`, `_bheapchk`, `_bheapmin`, `_bheapseg`, `_bheapset`, `_bheapwalk`, `_bmalloc`, `_bmsize`, `_brealloc`
-- `<alloc.h>`, no header: `brk`, `calloc`, `coreleft`, `farcalloc`, `farcoreleft`, `farfree`, `farheapcheck`, `farheapcheckfree`, `farheapchecknode`, `farheapfillfree`, `farheapwalk`, `farmalloc`, `farrealloc`, `free`, `heapcheck`, `heapcheckfree`, `heapchecknode`, `heapfillfree`, `heapwalk`, `malloc`, `realloc`, `sbrk`
-- `<mem.h>`, no header: `memccpy`, `memchr`, `memcmp`, `memcpy`, `memicmp`, `memmove`, `memset`, `movedata`, `movmem`, `setmem`
+- `<alloc.h>`, not declared: `farheapcheck`, `farheapcheckfree`, `farheapchecknode`, `farheapfillfree`, `farheapwalk`, `heapcheck`, `heapcheckfree`, `heapchecknode`, `heapfillfree`, `heapwalk`
 - `<memory.h>`, not declared: `memicmp`, `movedata`
 
 ### String, number and math extensions (string.h, stdlib.h, float.h, math.h, time.h, search.h)
@@ -132,11 +118,3 @@ When the result changes, update this page and the line in
 - `<math.h>`, not declared: `cabs`, `matherr`
 - `<time.h>`, not declared: `stime`
 - `<search.h>`, not declared: `lfind`, `lsearch`
-
-### Microsoft graphics (graph.h)
-
-- `<graph.h>`, no header: `_arc`, `_clearscreen`, `_displaycursor`, `_ellipse`, `_floodfill`, `_getactivepage`, `_getarcinfo`, `_getbkcolor`, `_getcolor`, `_getcurrentposition`, `_getfillmask`, `_getfontinfo`, `_getgtextextent`, `_getimage`, `_getlinestyle`, `_getphyscoord`, `_getpixel`, `_gettextcolor`, `_gettextcursor`, `_gettextposition`, `_gettextwindow`, `_getvideoconfig`, `_getviewcoord`, `_getvisualpage`, `_getwindowcoord`, `_getwritemode`, `_grstatus`, `_imagesize`, `_lineto`, `_moveto`, `_outgtext`, `_outmem`, `_outtext`, `_pie`, `_polygon`, `_putimage`, `_rectangle`, `_registerfonts`, `_remapallpalette`, `_remappalette`, `_scrolltextwindow`, `_selectpalette`, `_setactivepage`, `_setbkcolor`, `_setcliprgn`, `_setcolor`, `_setfillmask`, `_setfont`, `_setgtextvector`, `_setlinestyle`, `_setpixel`, `_settextcolor`, `_settextcursor`, `_settextposition`, `_settextrows`, `_settextwindow`, `_setvideomode`, `_setvideomoderows`, `_setviewport`, `_setvieworg`, `_setvisualpage`, `_setwindow`, `_setwritemode`, `_unregisterfonts`, `_wrapon`
-
-### Borland graphics (graphics.h)
-
-- `<graphics.h>`, not declared: `_graphfreemem`, `_graphgetmem`
