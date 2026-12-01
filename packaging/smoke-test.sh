@@ -115,7 +115,8 @@ for m in small large; do
 done
 # The DOS headers of the old compilers. dosapi reads the keyboard through
 # the BIOS, so emu2 needs a terminal (script(1)); msgraph draws in VGA
-# modes and reads the pixels back, so it runs in DOSBox.
+# modes and reads the pixels back, so it runs in DOSBox. dosext and libext
+# test the DOS calls and the library extensions.
 for m in tiny small large huge; do
   case $m in tiny) e=com ;; *) e=exe ;; esac
   build "dos-$m-dosapi" "dos-$m-dosapi.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
@@ -129,6 +130,19 @@ for m in tiny small large huge; do
   build "dos-$m-msgraph" "dos-$m-msgraph.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
     "$tools/dos-tests/msgraph.c" -lgraph &&
     rundos32 "dos-$m-msgraph" "ALL PASSED" "dos-$m-msgraph.$e"
+  # The DOS calls (dosext) and the library extensions (libext): in emu2,
+  # and dosext also in DOSBox, which has more of the DOS calls.
+  for t in dosext libext; do
+    build "dos-$m-$t" "dos-$m-$t.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
+      "$tools/dos-tests/$t.c" || continue
+    if [ -n "$EMU2" ] && command -v script >/dev/null; then
+      check "run dos-$m-$t" "ALL PASSED" \
+        sh -c "script -qec '$EMU2 dos-$m-$t.$e' /dev/null </dev/null"
+    else
+      skip=$((skip + 1))
+    fi
+  done
+  [ -f "dos-$m-dosext.$e" ] && rundos32 "dos-$m-dosext-dosbox" "ALL PASSED" "dos-$m-dosext.$e"
 done
 build "dos-small-cxx" dos-small-cxx.exe $CXX --config=dos.cfg -mcmodel=small -Os hello.cpp &&
   rundos "dos-small-cxx" "Hello, world from smoke! 42" dos-small-cxx.exe

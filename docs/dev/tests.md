@@ -65,6 +65,15 @@ it in emu2:
   of `<mem.h>`. Then it runs itself with `spawnl` and `spawnve` and
   checks the exit codes, the arguments and the environment. It runs
   under script(1), as the conio test does.
+- `tests/libc/dosext.c`: the DOS calls of `<dos.h>` (the `_dos_`
+  functions and the Turbo C functions: date, time, drives, DOS memory,
+  `bdos`, `intr`, the DTA, the extended error and `parsfnm`), and the
+  functions of `<io.h>`. emu2 and DOSBox do not have all of the DOS
+  calls. Thus some checks also accept the error of a missing call.
+- `tests/libc/libext.c`: the heap functions of `<malloc.h>` and
+  `<alloc.h>` (check, fill, walk, shrink, `_expand` and the based
+  heap), the extensions of `<string.h>` and `<stdlib.h>`, `<float.h>`,
+  `cabs`, `lfind`, `lsearch` and `onexit`.
 - `tests/dos/msgraph.c`: `<graph.h>`. It sets VGA modes, draws pixels,
   lines, shapes, fills, images and text, and reads the pixels back. Then
   it writes text in a text mode and reads the video memory back. It needs
