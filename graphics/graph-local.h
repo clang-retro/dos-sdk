@@ -50,6 +50,7 @@ struct gstate {
     int fillstyle, fillcolor;
     uint8_t fillpat[8];
     uint8_t userpat[8];
+    uint8_t filltransparent; /* pattern fills leave the 0 bits as they are (graph.h) */
     int linestyle;
     uint16_t linepat;
     int thickness;

@@ -8,6 +8,7 @@ the whole screen:
 | --- | --- | --- |
 | `<conio.h>` | in `libc.a` | Text-mode console: windows, colors, cursor, direct keyboard input (Turbo C and Microsoft C names) |
 | `<graphics.h>` | `-lgraph` | The Borland Graphics Interface (BGI) functions of Turbo C and Borland C++ |
+| `<graph.h>` | `-lgraph` | The graphics and text functions of Microsoft C 6.0 |
 | `<fastgraf.h>` | `-lgraph` | The `fg_` functions of the Fastgraph library |
 | `<curses.h>`, `<panel.h>` | `-lcurses` | PDCurses 3.9: X/Open and System V curses, with panels and the mouse |
 | `<cwin.h>` | `-lcwin` | Character windows in C: the Windows 3.x programming interface in text mode, looking like the character-mode Microsoft applications |
@@ -33,7 +34,7 @@ clang --target=i8086-pc-msdos -mcmodel=medium -Os app.c -lcwin -o app.exe
 clang++ --target=i8086-pc-msdos -Os app.cpp -ltui -o app.exe
 ```
 
-`examples/dos/` has a demo of each: `bgidemo.c`, `fgdemo.c`,
+`tests/dos/msgraph.c` is the test of `<graph.h>`. `examples/dos/` has a demo of each: `bgidemo.c`, `fgdemo.c`,
 `cursdemo.c`, `cwdemo.c`, `tuidemo.cpp` and `cxldemo.c`.
 [tests/dos/README.md](../tests/dos/README.md) shows how to run them in
 DOSBox.
@@ -96,7 +97,8 @@ Text is drawn with the 8x8 font of the video BIOS, magnified by the
 character size, for every font that `settextstyle` names: the stroked
 fonts (`TRIPLEX_FONT` and the others) are not drawn as strokes.
 `registerbgidriver` and `registerbgifont` exist so old programs link, and
-do nothing.
+do nothing. `_graphgetmem` and `_graphfreemem` use the far heap, and a
+program can define its own; the library does not call them.
 
 ```c
 #include <graphics.h>
@@ -113,6 +115,73 @@ int main(void)
     outtextxy(10, 10, "Press a key");
     getch();
     closegraph();
+    return 0;
+}
+```
+
+## graph.h
+
+The graphics functions of Microsoft C 6.0, on the same drivers as
+`<graphics.h>`. Do not use the two headers in one program: they use the
+same state.
+
+| Mode | Screen |
+| --- | --- |
+| `_TEXTBW40` to `_TEXTC80`, `_TEXTMONO` | text |
+| `_MRES4COLOR`, `_MRESNOCOLOR` | 320x200, 4 colors (CGA) |
+| `_HRESBW` | 640x200, 2 colors (CGA) |
+| `_HERCMONO` | 720x348, 2 colors (Hercules) |
+| `_MRES16COLOR`, `_HRES16COLOR`, `_ERESCOLOR` | 320x200, 640x200 and 640x350, 16 colors (EGA) |
+| `_VRES2COLOR`, `_VRES16COLOR` | 640x480, 2 and 16 colors (VGA) |
+| `_MRES256COLOR` | 320x200, 256 colors (VGA, MCGA) |
+
+`_MAXRESMODE`, `_MAXCOLORMODE` and `_DEFAULTMODE` are also there.
+`_ERESNOCOLOR` and `_ORESCOLOR` are not: `_setvideomode` gives 0 and
+`_grstatus` gives `_GRMODENOTSUPPORTED`.
+
+These functions are there:
+
+- Modes and pages: `_setvideomode`, `_setvideomoderows`, `_settextrows`,
+  `_getvideoconfig`, `_setactivepage`, `_setvisualpage` and the `_get`
+  functions.
+- Coordinates: `_setviewport`, `_setcliprgn`, `_setvieworg`,
+  `_getviewcoord`, `_getphyscoord`, `_setwindow` and `_getwindowcoord`.
+- Drawing: `_setpixel`, `_getpixel`, `_moveto`, `_lineto`, `_rectangle`,
+  `_ellipse`, `_arc`, `_pie`, `_polygon`, `_floodfill`, `_getarcinfo` and
+  `_clearscreen`. Line styles (`_setlinestyle`), fill masks
+  (`_setfillmask`) and all five write modes of `_setwritemode` are
+  there. As in Microsoft C, the 0 bits of a fill mask do not change the
+  pixels.
+- Colors: `_setcolor`, `_setbkcolor`, `_remappalette`,
+  `_remapallpalette` and `_selectpalette`. Colors are `0x00BBGGRR`
+  (`_BLUE` and the others). On a VGA, `_remappalette` sets the DAC; on an
+  EGA it uses the nearest EGA color.
+- Images: `_imagesize`, `_getimage` and `_putimage`, with the image
+  format of `<graphics.h>`.
+- Text at rows and columns, in text and graphics modes: `_outtext`,
+  `_outmem`, `_settextposition`, `_settextwindow`, `_scrolltextwindow`,
+  `_settextcolor`, `_wrapon`, `_settextcursor` and `_displaycursor`.
+- Font text: `_registerfonts`, `_setfont`, `_outgtext`,
+  `_getgtextextent`, `_getfontinfo` and `_setgtextvector`. There are no
+  `.FON` files. The font is the 8x8 font of the video BIOS, at whole
+  multiples of its size, and `_registerfonts` always gives 1.
+
+The `_w` and `_wxy` functions (window coordinates) are not there.
+
+```c
+#include <graph.h>
+#include <conio.h>
+
+int main(void)
+{
+    if (!_setvideomode(_MAXRESMODE))
+        return 1;
+    _setcolor(9);
+    _ellipse(_GFILLINTERIOR, 200, 100, 440, 300);
+    _settextposition(1, 1);
+    _outtext("Press a key");
+    getch();
+    _setvideomode(_DEFAULTMODE);
     return 0;
 }
 ```

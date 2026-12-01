@@ -111,7 +111,8 @@ __g_fillspan(int x1, int x2, int y)
             int bit = (row >> (7 - (x1 & 7))) & 1, x = x1;
             while (x < x2 && ((row >> (7 - ((x + 1) & 7))) & 1) == bit)
                 x++;
-            __g_hline(x1, x, y, bit ? fg : bg);
+            if (bit || !__g.filltransparent)
+                __g_hline(x1, x, y, bit ? fg : bg);
             x1 = x + 1;
         }
     }

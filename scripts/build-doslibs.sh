@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the DOS graphics library (graphics.h, libgraph.a), PDCurses
+# Build the DOS graphics library (graphics.h, graph.h, libgraph.a), PDCurses
 # (curses.h, panel.h, libcurses.a), the character window system (cwin.h,
 # libcwin.a), the text window toolkit (tui.h, libtui.a) and the CXL/TCXL
 # compatible text library (cxl*.h, tcxl*.h, libcxl.a) for each memory model:
@@ -27,7 +27,7 @@ model_flags() {
   esac
 }
 mkdir -p "$SYSROOT/include"
-cp "$sdk/graphics/graphics.h" "$sdk/graphics/fastgraf.h" "$sdk/cwin/cwin.h" "$SYSROOT/include/"
+cp "$sdk/graphics/graphics.h" "$sdk/graphics/graph.h" "$sdk/graphics/fastgraf.h" "$sdk/cwin/cwin.h" "$SYSROOT/include/"
 cp "$sdk/curses/curses.h" "$sdk/curses/panel.h" "$SYSROOT/include/"
 cp "$sdk"/cxl/include/*.h "$SYSROOT/include/"
 [ -n "$NO_CXX" ] || cp "$sdk/tui/tui.h" "$SYSROOT/include/"

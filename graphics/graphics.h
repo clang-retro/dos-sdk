@@ -276,6 +276,11 @@ int installuserdriver(const char *__name, int (*__detect)(void));
 int installuserfont(const char *__name);
 int registerbgidriver(void (*__driver)(void));
 int registerbgifont(void (*__font)(void));
+/* The memory functions of the library, as in Turbo C. A program can
+ * define its own. This library does not call them; the defaults use the
+ * far heap. */
+void __far *_graphgetmem(unsigned __size);
+void _graphfreemem(void __far *__ptr, unsigned __size);
 void EGAVGA_driver(void);
 void CGA_driver(void);
 void Herc_driver(void);

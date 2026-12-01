@@ -58,6 +58,18 @@ it in emu2:
   that interrupts the program while it computes.
 - `tests/dos/conio.c`: `<conio.h>` text windows, colors and screen
   copies, `int86` and `intdos`, and `delay`.
+- `tests/libc/dosapi.c`: the headers of the DOS compilers. It does the
+  BIOS calls of `<bios.h>`, the drive and directory functions of
+  `<direct.h>` and `<dir.h>` (`findfirst`, `fnsplit`, `mkdir` with one
+  and with two arguments), the far heap of `<alloc.h>` and the functions
+  of `<mem.h>`. Then it runs itself with `spawnl` and `spawnve` and
+  checks the exit codes, the arguments and the environment. It runs
+  under script(1), as the conio test does.
+- `tests/dos/msgraph.c`: `<graph.h>`. It sets VGA modes, draws pixels,
+  lines, shapes, fills, images and text, and reads the pixels back. Then
+  it writes text in a text mode and reads the video memory back. It needs
+  a VGA, so it runs in DOSBox (through `packaging/dosbox-run.sh`) when
+  `DOSBOX` is set. Else the script only builds it.
 - `tests/dos/cwin.c`: `<cwin.h>` windows, messages, controls, menus,
   painting into video memory, and a modal dialog and a message box
   driven by keys (in small at `-Os` and in the far-code models). The graphics and window

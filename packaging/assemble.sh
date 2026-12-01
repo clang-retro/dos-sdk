@@ -228,6 +228,10 @@ cp "$here/smoke-test.sh" "$here/README.md" "$out/"
 cp "$here/dosbox-run.sh" "$out/share/clang-retro/"
 mkdir -p "$out/share/clang-retro/dos32-tests"
 cp "$sdk"/tests/dos32/* "$out/share/clang-retro/dos32-tests/"
+# The tests of the DOS headers of the old compilers: <process.h>, <dir.h>,
+# <bios.h> and the others in emu2, and <graph.h> in DOSBox.
+mkdir -p "$out/share/clang-retro/dos-tests"
+cp "$sdk/tests/libc/dosapi.c" "$sdk/tests/dos/msgraph.c" "$out/share/clang-retro/dos-tests/"
 cp "$sdk/docs/dos32.md" "$out/share/clang-retro/docs/"
 if [ -n "${BRANCHES:-}" ]; then cp "$BRANCHES" "$out/BRANCHES.txt"; fi
 
