@@ -41,4 +41,4 @@ PDCurses is in the public domain. `demos/rain.c` and `demos/worm.c` are
 under the ncurses license (MIT-style), given at the top of each file.
 The clang-retro changes described above (the `PDC_CLANG_RETRO` parts of
 `dos/pdcdos.h`, `dos/pdcdisp.c` and `dos/pdcscrn.c`) are under
-AGPL-3.0-only (see the dos-sdk LICENSE).
+Apache-2.0 WITH LLVM-exception (see the dos-sdk LICENSE).

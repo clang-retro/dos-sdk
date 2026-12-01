@@ -2,7 +2,7 @@
 
 /* The PDC_CLANG_RETRO parts of this file are new code for clang-retro:
  * Copyright (c) 2026 clang-retro contributors
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * The rest is PDCurses, in the public domain. */
 
 #include <curspriv.h>

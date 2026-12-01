@@ -7,7 +7,7 @@
 /*------------------------------------------------------------*/
 
 // Copyright (c) 2026 clang-retro contributors
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 // The 32-bit (__FLAT__) THardwareInfo interface on the PC BIOS: the screen
 // is the text mode of the video BIOS, written through a buffer in memory,
