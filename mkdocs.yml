@@ -59,5 +59,6 @@ nav:
       - Tests: dev/tests.md
       - Size benchmark: dev/size.md
       - Packages and CI: dev/ci.md
+      - API completeness: completeness.md
   - Contributing: contributing.md
   - License: license.md

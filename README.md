@@ -3,6 +3,8 @@
 [![built with clang-retro](https://clang-retro.github.io/assets/brand/badges/built-with.svg)](https://clang-retro.github.io/)
 [![target: MS-DOS](https://clang-retro.github.io/assets/brand/badges/msdos.svg)](https://clang-retro.github.io/dos-sdk/)
 
+Completeness: 53% ([method and details](docs/completeness.md))
+
 This repository builds the DOS sysroot for the `i8086-pc-msdos` and
 `i386-pc-msdos` targets of the
 [clang-retro LLVM toolchain](https://github.com/clang-retro/llvm). The

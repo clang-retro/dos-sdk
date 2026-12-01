@@ -1,0 +1,77 @@
+# Reference API for the completeness measurement of the DOS SDK.
+# Refer to docs/completeness.md for the method.
+#
+# Format:
+#   [area-id] Area title
+#   header.h: name name name ...
+#
+# An entry is one (header, name) pair. A program must get the name from
+# that header. Lines that start with "#" are comments.
+#
+# Sources: ISO/IEC 9899:1990 clause 7, the Microsoft C 6.0 Run-Time
+# Library Reference, and the Borland C++ 3.1 Library Reference.
+# Only functions and function-like macros are in this list. Types,
+# variables and constants are not in it.
+
+[c90] ISO C90 library
+assert.h: assert
+ctype.h: isalnum isalpha iscntrl isdigit isgraph islower isprint ispunct isspace isupper isxdigit tolower toupper
+locale.h: setlocale localeconv
+math.h: acos asin atan atan2 cos sin tan cosh sinh tanh exp frexp ldexp log log10 modf pow sqrt ceil fabs floor fmod
+setjmp.h: setjmp longjmp
+signal.h: signal raise
+stdio.h: remove rename tmpfile tmpnam fclose fflush fopen freopen setbuf setvbuf fprintf fscanf printf scanf sprintf sscanf vfprintf vprintf vsprintf fgetc fgets fputc fputs getc getchar gets putc putchar puts ungetc fread fwrite fgetpos fseek fsetpos ftell rewind clearerr feof ferror perror
+stdlib.h: atof atoi atol strtod strtol strtoul rand srand calloc free malloc realloc abort atexit exit getenv system bsearch qsort abs div labs ldiv mblen mbtowc wctomb mbstowcs wcstombs
+string.h: memcpy memmove strcpy strncpy strcat strncat memcmp strcmp strcoll strncmp strxfrm memchr strchr strcspn strpbrk strrchr strspn strstr strtok memset strerror strlen
+time.h: clock difftime mktime time asctime ctime gmtime localtime strftime
+
+[dos] DOS services (dos.h)
+# Microsoft C 6.0
+dos.h: _chain_intr _disable _enable _dos_allocmem _dos_close _dos_creat _dos_creatnew _dos_findfirst _dos_findnext _dos_freemem _dos_getdate _dos_getdiskfree _dos_getdrive _dos_getfileattr _dos_getftime _dos_gettime _dos_getvect _dos_keep _dos_open _dos_read _dos_setblock _dos_setdate _dos_setdrive _dos_setfileattr _dos_setftime _dos_settime _dos_setvect _dos_write _dosexterr _harderr _hardresume _hardretn bdos int86 int86x intdos intdosx segread FP_SEG FP_OFF
+# Borland C++ 3.1
+dos.h: absread abswrite allocmem bdosptr country ctrlbrk delay disable enable dosexterr dostounix freemem geninterrupt getcbrk getdate getdfree getdta getfat getfatd getpsp gettime getvect getverify harderr hardresume hardretn inport inportb intr keep MK_FP nosound outport outportb parsfnm peek peekb poke pokeb randbrd randbwr setblock setcbrk setdate setdta settime setvect setverify sleep sound unixtodos
+
+[bios] BIOS services (bios.h)
+bios.h: _bios_disk _bios_equiplist _bios_keybrd _bios_memsize _bios_printer _bios_serialcom _bios_timeofday
+bios.h: bioscom biosdisk biosequip bioskey biosmemory biosprint biostime
+
+[conio] Console and I/O ports (conio.h)
+conio.h: cgets cprintf cputs cscanf getch getche inp inpw kbhit outp outpw putch ungetch
+conio.h: clreol clrscr delline getpass gettext gettextinfo gotoxy highvideo insline lowvideo movetext normvideo puttext _setcursortype textattr textbackground textcolor textmode wherex wherey window
+
+[io] Low-level file I/O (io.h, sys/stat.h, sys/timeb.h, sys/utime.h)
+io.h: access chmod chsize close creat dup dup2 eof filelength isatty locking lseek mktemp open read remove rename setmode sopen tell umask unlink write
+io.h: _chmod _close _creat creatnew creattemp getftime setftime ioctl lock unlock _open _read _write
+sys/stat.h: fstat stat
+sys/timeb.h: ftime
+sys/utime.h: utime
+
+[dir] Directories and drives (direct.h, dir.h)
+direct.h: chdir getcwd mkdir rmdir _getdrive _chdrive _getdcwd
+dir.h: chdir findfirst findnext fnmerge fnsplit getcurdir getcwd getdisk mkdir mktemp rmdir searchpath setdisk
+
+[process] Processes (process.h)
+process.h: abort execl execle execlp execlpe execv execve execvp execvpe exit _exit getpid spawnl spawnle spawnlp spawnlpe spawnv spawnve spawnvp spawnvpe system _cexit _c_exit
+
+[memory] Memory and heaps (malloc.h, alloc.h, mem.h, memory.h)
+malloc.h: alloca calloc free malloc realloc _expand _fcalloc _fexpand _ffree _fheapchk _fheapmin _fheapset _fheapwalk _fmalloc _fmsize _frealloc _freect halloc hfree _heapchk _heapmin _heapset _heapwalk _memavl _memmax _msize _ncalloc _nexpand _nfree _nheapchk _nheapmin _nheapset _nheapwalk _nmalloc _nmsize _nrealloc stackavail
+# Microsoft based heap
+malloc.h: _bcalloc _bexpand _bfree _bfreeseg _bheapchk _bheapmin _bheapseg _bheapset _bheapwalk _bmalloc _bmsize _brealloc
+alloc.h: brk calloc coreleft farcalloc farcoreleft farfree farheapcheck farheapcheckfree farheapchecknode farheapfillfree farheapwalk farmalloc farrealloc free heapcheck heapcheckfree heapchecknode heapfillfree heapwalk malloc realloc sbrk
+mem.h: memccpy memchr memcmp memcpy memicmp memmove memset movedata movmem setmem
+memory.h: memccpy memchr memcmp memcpy memicmp memset movedata
+
+[ext] String, number and math extensions (string.h, stdlib.h, float.h, math.h, time.h, search.h)
+string.h: _fmemccpy _fmemchr _fmemcmp _fmemcpy _fmemicmp _fmemmove _fmemset _fstrcat _fstrchr _fstrcmp _fstrcpy _fstrcspn _fstrdup _fstricmp _fstrlen _fstrlwr _fstrncat _fstrncmp _fstrncpy _fstrnicmp _fstrnset _fstrpbrk _fstrrchr _fstrrev _fstrset _fstrspn _fstrstr _fstrtok _fstrupr
+string.h: memccpy memicmp movedata strcmpi stricmp strdup strlwr strnicmp strnset strrev strset strupr
+stdlib.h: ecvt fcvt gcvt itoa ltoa ultoa putenv _fullpath _makepath _splitpath _searchenv _lrotl _lrotr _rotl _rotr swab onexit max min random randomize
+float.h: _clear87 _control87 _fpreset _status87
+math.h: cabs hypot j0 j1 jn y0 y1 yn matherr
+time.h: tzset stime
+search.h: lfind lsearch
+
+[graph] Microsoft graphics (graph.h)
+graph.h: _arc _clearscreen _displaycursor _ellipse _floodfill _getactivepage _getarcinfo _getbkcolor _getcolor _getcurrentposition _getfillmask _getfontinfo _getgtextextent _getimage _getlinestyle _getphyscoord _getpixel _gettextcolor _gettextcursor _gettextposition _gettextwindow _getvideoconfig _getviewcoord _getvisualpage _getwindowcoord _getwritemode _grstatus _imagesize _lineto _moveto _outgtext _outmem _outtext _pie _polygon _putimage _rectangle _registerfonts _remapallpalette _remappalette _scrolltextwindow _selectpalette _setactivepage _setbkcolor _setcliprgn _setcolor _setfillmask _setfont _setgtextvector _setlinestyle _setpixel _settextcolor _settextcursor _settextposition _settextrows _settextwindow _setvideomode _setvideomoderows _setviewport _setvieworg _setvisualpage _setwindow _setwritemode _unregisterfonts _wrapon
+
+[bgi] Borland graphics (graphics.h)
+graphics.h: arc bar bar3d circle cleardevice clearviewport closegraph detectgraph drawpoly ellipse fillellipse fillpoly floodfill getarccoords getaspectratio getbkcolor getcolor getdefaultpalette getdrivername getfillpattern getfillsettings getgraphmode getimage getlinesettings getmaxcolor getmaxmode getmaxx getmaxy getmodename getmoderange getpalette getpalettesize getpixel gettextsettings getviewsettings getx gety graphdefaults grapherrormsg _graphfreemem _graphgetmem graphresult imagesize initgraph installuserdriver installuserfont line linerel lineto moverel moveto outtext outtextxy pieslice putimage putpixel rectangle registerbgidriver registerbgifont restorecrtmode sector setactivepage setallpalette setaspectratio setbkcolor setcolor setfillpattern setfillstyle setgraphbufsize setgraphmode setlinestyle setpalette setrgbpalette settextjustify settextstyle setusercharsize setviewport setvisualpage setwritemode textheight textwidth
