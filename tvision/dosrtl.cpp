@@ -21,7 +21,9 @@
 #include <string.h>
 #include <stdlib.h>
 
-// Strings.
+// Strings. A newer C library has these; its share.h comes with them.
+
+#if !__has_include( <share.h> )
 
 extern "C" int stricmp( const char *s1, const char *s2 ) noexcept
 {
@@ -84,6 +86,8 @@ extern "C" char *ltoa( long value, char *buffer, int radix ) noexcept
         }
     return ultoa( (unsigned long) value, buffer, radix );
 }
+
+#endif // !__has_include( <share.h> )
 
 // Drives and directories.
 
@@ -148,6 +152,10 @@ static void putDTA( void __far *dta ) noexcept
     intdosx( &r, &r, &s );
 }
 
+// A newer C library has _dos_findfirst and _dos_findnext (see
+// <tvision/compat/borland/dos.h>).
+#ifndef TVISION_SYSTEM_DOS_API
+
 unsigned _dos_findfirst( const char *path, unsigned attrib,
                          struct find_t *finfo ) noexcept
 {
@@ -175,6 +183,8 @@ unsigned _dos_findnext( struct find_t *finfo ) noexcept
     putDTA( old );
     return r.x.cflag ? r.x.ax : 0;
 }
+
+#endif // TVISION_SYSTEM_DOS_API
 
 int findfirst( const char *path, struct ffblk *ffblk, int attrib ) noexcept
 {
