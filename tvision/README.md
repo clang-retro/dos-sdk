@@ -33,10 +33,12 @@ TVISION_SRC=$PWD/tvision BIN=... SYSROOT=... sh scripts/build-tvision.sh
   which fails the call). It polls the mouse; the press counts of INT 33h
   function 5 catch a click between two polls. Idle time goes to INT 2Fh
   function 1680h, or HLT.
-- `dosrtl.cpp` has the Borland run-time functions that picolibc lacks:
-  `stricmp`, `strnicmp`, `memicmp`, `ltoa`, `ultoa`, `getdisk`,
-  `setdisk`, `getcurdir`, `findfirst`, `findnext`, `_dos_findfirst`,
-  `_dos_findnext`, `fnsplit` and `fnmerge`.
+- `dosrtl.cpp` has the Borland run-time functions that Turbo Vision
+  uses: `getdisk`, `setdisk`, `getcurdir`, `findfirst`, `findnext`,
+  `fnsplit` and `fnmerge`. It also has `stricmp`, `strnicmp`, `memicmp`,
+  `ltoa`, `ultoa`, `_dos_findfirst` and `_dos_findnext` for an older
+  picolibc. When the picolibc headers include `<share.h>`, picolibc
+  supplies these functions, and `dosrtl.cpp` does not compile them.
 - `clang-retro.patch` changes the headers and sources: the Borland
   compatibility headers (`compat/borland`) are used with clang, `Boolean`
   is `bool`, `TScreenCell` copies without calling its own conversion

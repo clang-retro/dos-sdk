@@ -1,10 +1,5 @@
-The changes in this patch to Turbo Vision (MIT license) are new code
-for clang-retro:
-Copyright (c) 2026 clang-retro contributors
-SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-
 diff --git a/examples/tvdemo/gadgets.cpp b/examples/tvdemo/gadgets.cpp
-index 6a9a024..c16fdba 100644
+index 6a9a024..9ab897f 100644
 --- a/examples/tvdemo/gadgets.cpp
 +++ b/examples/tvdemo/gadgets.cpp
 @@ -72,8 +72,14 @@ uint32_t THeapView::heapSize()
@@ -112,7 +107,7 @@ index bde1a17..655a4ca 100644
  int findfirst( const char *__path, struct ffblk *__ffblk, int __attrib ) noexcept;
  int findnext( struct ffblk *__ffblk ) noexcept;
 diff --git a/include/tvision/compat/borland/dos.h b/include/tvision/compat/borland/dos.h
-index 0a988c3..4d0e017 100644
+index 0a988c3..ba2f99d 100644
 --- a/include/tvision/compat/borland/dos.h
 +++ b/include/tvision/compat/borland/dos.h
 @@ -12,7 +12,7 @@
@@ -135,10 +130,36 @@ index 0a988c3..4d0e017 100644
  #include <dos.h>
  #undef TVISION_COMPAT_DOS_INCNEXT
  #endif
-@@ -55,6 +56,32 @@
+@@ -37,6 +38,14 @@
+ #include <errno.h>
+ #include <stdint.h>
+ 
++// A newer clang-retro C library declares find_t, the _A_* names and
++// _dos_findfirst in its own dos.h. Its share.h comes with that dos.h.
++#if defined( __MSDOS__ ) && defined( __has_include )
++#if __has_include( <share.h> )
++#define TVISION_SYSTEM_DOS_API
++#endif
++#endif
++
+ #define FA_NORMAL   0x00        /* Normal file, no attributes */
+ #define FA_RDONLY   0x01        /* Read only attribute */
+ #define FA_HIDDEN   0x02        /* Hidden file */
+@@ -45,6 +54,8 @@
+ #define FA_DIREC    0x10        /* Directory */
+ #define FA_ARCH     0x20        /* Archive */
+ 
++#ifndef TVISION_SYSTEM_DOS_API
++
+ /* MSC names for file attributes */
+ 
+ #define _A_NORMAL   0x00        /* Normal file, no attributes */
+@@ -55,6 +66,36 @@
  #define _A_SUBDIR   0x10        /* Directory */
  #define _A_ARCH     0x20        /* Archive */
  
++#endif // TVISION_SYSTEM_DOS_API
++
 +#ifdef __MSDOS__
 +
 +#ifndef _FFBLK_DEF
@@ -154,6 +175,7 @@ index 0a988c3..4d0e017 100644
 +};
 +#endif  /* __FFBLK_DEF */
 +
++#ifndef TVISION_SYSTEM_DOS_API
 +struct  find_t {
 +    char            reserved[21];
 +    char            attrib;
@@ -162,13 +184,14 @@ index 0a988c3..4d0e017 100644
 +    long            size;
 +    char            name[13];
 +};
++#endif // TVISION_SYSTEM_DOS_API
 +
 +#else
 +
  #ifndef _FFBLK_DEF
  #define _FFBLK_DEF
  struct  ffblk   {
-@@ -77,6 +104,9 @@ struct  find_t {
+@@ -77,10 +118,15 @@ struct  find_t {
      char            name[256];         /* asciiz name of matched file */
  };
  
@@ -177,7 +200,13 @@ index 0a988c3..4d0e017 100644
 +
  #include <stdio.h> // SEEK_SET, SEEK_CUR, SEEK_END
  
++#ifndef TVISION_SYSTEM_DOS_API
  unsigned _dos_findfirst( const char * __path, unsigned __attrib, struct find_t *__finfo ) noexcept;
+ unsigned _dos_findnext( struct find_t *__finfo ) noexcept;
++#endif
+ 
+ #endif // TVISION_COMPAT_DOS_H
+ 
 diff --git a/include/tvision/compat/borland/fstream.h b/include/tvision/compat/borland/fstream.h
 index c7add45..362b388 100644
 --- a/include/tvision/compat/borland/fstream.h
@@ -252,7 +281,7 @@ index 2b62971..9752ee7 100644
  #else
  
 diff --git a/include/tvision/compat/windows/windows.h b/include/tvision/compat/windows/windows.h
-index a6953c1..0a4006e 100644
+index a6953c1..ae0b2a9 100644
 --- a/include/tvision/compat/windows/windows.h
 +++ b/include/tvision/compat/windows/windows.h
 @@ -1,7 +1,7 @@
@@ -265,7 +294,7 @@ index a6953c1..0a4006e 100644
  #ifndef NOMINMAX
      #define NOMINMAX
 diff --git a/include/tvision/hardware.h b/include/tvision/hardware.h
-index 28b65c8..2f0288f 100644
+index 28b65c8..dff0bf9 100644
 --- a/include/tvision/hardware.h
 +++ b/include/tvision/hardware.h
 @@ -56,7 +56,77 @@ public:
@@ -552,7 +581,7 @@ index 662c7c7..f3eea21 100644
      if (i < cells.size() && j < text.size())
      {
 diff --git a/include/tvision/ttypes.h b/include/tvision/ttypes.h
-index e52c8d9..e991111 100644
+index e52c8d9..d20443a 100644
 --- a/include/tvision/ttypes.h
 +++ b/include/tvision/ttypes.h
 @@ -22,12 +22,12 @@
@@ -582,7 +611,7 @@ index e52c8d9..e991111 100644
  typedef char int8_t;
  typedef short int16_t;
 diff --git a/include/tvision/tv.h b/include/tvision/tv.h
-index 4a7c55b..62465f6 100644
+index 4a7c55b..df0fc56 100644
 --- a/include/tvision/tv.h
 +++ b/include/tvision/tv.h
 @@ -14,6 +14,16 @@
@@ -612,21 +641,22 @@ index 4a7c55b..62465f6 100644
  #endif
  #endif
 diff --git a/include/tvision/util.h b/include/tvision/util.h
-index 61551f4..c0d6d06 100644
+index 61551f4..8ba0b24 100644
 --- a/include/tvision/util.h
 +++ b/include/tvision/util.h
-@@ -101,9 +101,24 @@ void printMouseButtonState(ostream _FAR &, ushort buttonState);
+@@ -101,9 +101,27 @@ void printMouseButtonState(ostream _FAR &, ushort buttonState);
  void printMouseWheelState(ostream _FAR &, ushort wheelState);
  void printMouseEventFlags(ostream _FAR &, ushort eventFlags);
  
 -#if defined( __BORLANDC__ )
 +#if defined( __TV_CLANG_RETRO__ )
- 
--int snprintf( char _FAR *buffer, size_t size, const char _FAR *format, ... );
-+// The Borland C++ string functions that the DOS C library lacks (strupr and
-+// itoa are in it). They are in source/platform/dosrtl.cpp.
++
++// The Borland C++ string functions that an older DOS C library lacks (strupr
++// and itoa are in it). They are in source/platform/dosrtl.cpp. A newer C
++// library declares them in string.h and stdlib.h; its share.h comes with them.
 +#include <string.h>
 +#include <stdlib.h>
++#if !__has_include( <share.h> )
 +extern "C" {
 +int stricmp( const char *s1, const char *s2 ) noexcept;
 +int strnicmp( const char *s1, const char *s2, size_t maxlen ) noexcept;
@@ -634,16 +664,18 @@ index 61551f4..c0d6d06 100644
 +char *ltoa( long value, char *buffer, int radix ) noexcept;
 +char *ultoa( unsigned long value, char *buffer, int radix ) noexcept;
 +}
++#endif
 +
 +#elif defined( __BORLANDC__ )
-+
+ 
+-int snprintf( char _FAR *buffer, size_t size, const char _FAR *format, ... );
 +int snprintf(
 + char _FAR *buffer, size_t size, const char _FAR *format, ... );
  int vsnprintf( char _FAR *buffer, size_t size, const char _FAR *format,
                 void _FAR *arglist );
  
 diff --git a/source/tvision/hardwrvr.cpp b/source/tvision/hardwrvr.cpp
-index 974d748..ef181ad 100644
+index 974d748..041eafd 100644
 --- a/source/tvision/hardwrvr.cpp
 +++ b/source/tvision/hardwrvr.cpp
 @@ -22,6 +22,9 @@
@@ -663,7 +695,7 @@ index 974d748..ef181ad 100644
 +
 +#endif  // __TV_CLANG_RETRO__
 diff --git a/source/tvision/new.cpp b/source/tvision/new.cpp
-index a1a3c5b..67616c0 100644
+index a1a3c5b..2bdffa3 100644
 --- a/source/tvision/new.cpp
 +++ b/source/tvision/new.cpp
 @@ -30,6 +30,11 @@
@@ -784,7 +816,7 @@ index 511fac8..5438cc7 100644
  
  static const TConstant keyCodes[] =
 diff --git a/source/tvision/snprintf.cpp b/source/tvision/snprintf.cpp
-index 50f11be..b532b3d 100644
+index 50f11be..e42cf37 100644
 --- a/source/tvision/snprintf.cpp
 +++ b/source/tvision/snprintf.cpp
 @@ -1,4 +1,4 @@
@@ -794,7 +826,7 @@ index 50f11be..b532b3d 100644
  #include <string.h>
  #include <stdarg.h>
 diff --git a/source/tvision/syserr.cpp b/source/tvision/syserr.cpp
-index d213a29..4a60009 100644
+index d213a29..cca6494 100644
 --- a/source/tvision/syserr.cpp
 +++ b/source/tvision/syserr.cpp
 @@ -89,12 +89,19 @@ TSystemError::~TSystemError()
@@ -818,7 +850,7 @@ index d213a29..4a60009 100644
  
  #if !defined( __FLAT__ )
 diff --git a/source/tvision/tdircoll.cpp b/source/tvision/tdircoll.cpp
-index f5bffd5..792294f 100644
+index f5bffd5..52c09d5 100644
 --- a/source/tvision/tdircoll.cpp
 +++ b/source/tvision/tdircoll.cpp
 @@ -42,7 +42,28 @@
@@ -852,7 +884,7 @@ index f5bffd5..792294f 100644
  I       MOV     AH, 19H     // Save the current drive in BL
  I       INT     21H
 diff --git a/source/tvision/teditor1.cpp b/source/tvision/teditor1.cpp
-index 7514c13..c9ecd06 100644
+index 7514c13..056ac43 100644
 --- a/source/tvision/teditor1.cpp
 +++ b/source/tvision/teditor1.cpp
 @@ -37,7 +37,7 @@
@@ -891,7 +923,7 @@ index 473a584..2ff116c 100644
  
      uint selLines = countLines( &buffer[bufPtr(selStart)], selLen );
 diff --git a/source/tvision/tfillist.cpp b/source/tvision/tfillist.cpp
-index 9977921..bbcb782 100644
+index 9977921..c997eb3 100644
 --- a/source/tvision/tfillist.cpp
 +++ b/source/tvision/tfillist.cpp
 @@ -54,7 +54,8 @@
@@ -905,7 +937,7 @@ index 9977921..bbcb782 100644
  #endif
  
 diff --git a/source/tvision/tmouse.cpp b/source/tvision/tmouse.cpp
-index ade8056..1be9712 100644
+index ade8056..497d4e5 100644
 --- a/source/tvision/tmouse.cpp
 +++ b/source/tvision/tmouse.cpp
 @@ -126,7 +126,9 @@ void THWMouse::setRange( ushort rx, ushort ry ) noexcept
@@ -939,7 +971,7 @@ index ade8056..1be9712 100644
      me.wheel = 0;
      me.where.x = 0;
 diff --git a/source/tvision/tobjstrm.cpp b/source/tvision/tobjstrm.cpp
-index ea4a9ca..a42400a 100644
+index ea4a9ca..a5c8331 100644
 --- a/source/tvision/tobjstrm.cpp
 +++ b/source/tvision/tobjstrm.cpp
 @@ -78,7 +78,7 @@
@@ -1042,7 +1074,7 @@ index ea4a9ca..a42400a 100644
  #else
      bp->pubsync();
 diff --git a/source/tvision/tscreen.cpp b/source/tvision/tscreen.cpp
-index 8cf1657..01d46fe 100644
+index 8cf1657..9ca568a 100644
 --- a/source/tvision/tscreen.cpp
 +++ b/source/tvision/tscreen.cpp
 @@ -269,8 +269,9 @@ void TScreen::suspend() noexcept
@@ -1057,7 +1089,7 @@ index 8cf1657..01d46fe 100644
          mode = (mode & smFont8x8) ? smCO80 | smFont8x8 : smCO80;
          return mode;
 diff --git a/source/tvision/tvtext1.cpp b/source/tvision/tvtext1.cpp
-index 55f987f..adaf33b 100644
+index 55f987f..16acb0d 100644
 --- a/source/tvision/tvtext1.cpp
 +++ b/source/tvision/tvtext1.cpp
 @@ -32,7 +32,19 @@
@@ -1082,7 +1114,7 @@ index 55f987f..adaf33b 100644
      //  get version number, in the form of a normal number
      unsigned ver = (_version >> 8) | (_version << 8);
 diff --git a/source/tvision/tvwrite.cpp b/source/tvision/tvwrite.cpp
-index 38320f7..bcf6a56 100644
+index 38320f7..d93669c 100644
 --- a/source/tvision/tvwrite.cpp
 +++ b/source/tvision/tvwrite.cpp
 @@ -45,7 +45,10 @@ struct TVWrite {
