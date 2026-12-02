@@ -1,4 +1,3 @@
-# Running the examples in DOSBox
+# Console and memory tests
 
 <!-- include tests/dos/README.md -->
-

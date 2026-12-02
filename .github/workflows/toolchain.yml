@@ -1,6 +1,6 @@
 # Build the clang-retro toolchain packages (Linux and Windows hosts) from
 # clang-retro/llvm, picolibc, JWlink, win16-sdk, win32-sdk, amiga-sdk, atari-sdk,
-# unix-sdk, sco-sdk, aix-sdk, macosx-sdk, mac-sdk and this repository, and smoke-test them on every target in emu2,
+# unix-sdk, sco-sdk, aix-sdk, macosx-sdk, mac-sdk, consoleui and this repository, and smoke-test them on every target in emu2,
 # Wine, vamos, Hatari (with EmuTOS) and qemu-irix.
 #
 # It runs for pushes and pull requests here, and the other clang-retro
@@ -43,6 +43,9 @@ on:
       amiga_sdk_ref:
         description: clang-retro/amiga-sdk branch, tag or commit
         default: main
+      consoleui_ref:
+        description: clang-retro/consoleui branch, tag or commit
+        default: main
       atari_sdk_ref:
         description: clang-retro/atari-sdk branch, tag or commit
         default: main
@@ -83,6 +86,9 @@ on:
         type: string
         default: main
       amiga_sdk_ref:
+        type: string
+        default: main
+      consoleui_ref:
         type: string
         default: main
       atari_sdk_ref:
@@ -146,9 +152,6 @@ env:
   # scripts/build-libstdcxx.sh compiles it with clang).
   GCC_VERSION: '15.2.0'
   GCC_SHA256: 438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e
-  # Turbo Vision, patched by tvision/clang-retro.patch (see tvision/README.md).
-  TVISION_REPO: https://github.com/magiblot/tvision
-  TVISION_SHA: b5fc1e50dcc2da062d72f43eb3662894d25aaf30
   EMU2_REPO: https://github.com/dmsc/emu2
   EMU2_SHA: 9d8698d06e67359bc8b230c2d19d5b1503e60819
   # EmuTOS (GPL), the free TOS that the Atari programs run on in Hatari.
@@ -170,6 +173,7 @@ jobs:
       win16: ${{ steps.refs.outputs.win16 }}
       win32: ${{ steps.refs.outputs.win32 }}
       amiga: ${{ steps.refs.outputs.amiga }}
+      consoleui: ${{ steps.refs.outputs.consoleui }}
       atari: ${{ steps.refs.outputs.atari }}
       unix: ${{ steps.refs.outputs.unix }}
       sco: ${{ steps.refs.outputs.sco }}
@@ -190,6 +194,7 @@ jobs:
           WIN16_REF: ${{ inputs.win16_sdk_ref || 'main' }}
           WIN32_REF: ${{ inputs.win32_sdk_ref || 'main' }}
           AMIGA_REF: ${{ inputs.amiga_sdk_ref || 'main' }}
+          CONSOLEUI_REF: ${{ inputs.consoleui_ref || 'main' }}
           ATARI_REF: ${{ inputs.atari_sdk_ref || 'main' }}
           UNIX_REF: ${{ inputs.unix_sdk_ref || 'main' }}
           SCO_REF: ${{ inputs.sco_sdk_ref || 'main' }}
@@ -216,6 +221,7 @@ jobs:
           win16=$(resolve clang-retro/win16-sdk "$WIN16_REF")
           win32=$(resolve clang-retro/win32-sdk "$WIN32_REF")
           amiga=$(resolve clang-retro/amiga-sdk "$AMIGA_REF")
+          consoleui=$(resolve clang-retro/consoleui "$CONSOLEUI_REF")
           atari=$(resolve clang-retro/atari-sdk "$ATARI_REF")
           unix=$(resolve clang-retro/unix-sdk "$UNIX_REF")
           sco=$(resolve clang-retro/sco-sdk "$SCO_REF")
@@ -232,13 +238,14 @@ jobs:
             echo "win16=$win16"
             echo "win32=$win32"
             echo "amiga=$amiga"
+            echo "consoleui=$consoleui"
             echo "atari=$atari"
             echo "unix=$unix"
             echo "sco=$sco"
             echo "aix=$aix"
             echo "macosx=$macosx"
             echo "mac=$mac"
-            echo "sources=llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac"
+            echo "sources=llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac consoleui $consoleui"
             echo "hosts=$hosts"
           } | tee -a "$GITHUB_OUTPUT"
           {
@@ -260,13 +267,15 @@ jobs:
             echo "clang-retro/aix-sdk $aix  ($AIX_REF)"
             echo "clang-retro/macosx-sdk $macosx  ($MACOSX_REF)"
             echo "clang-retro/mac-sdk $mac  ($MAC_REF)"
+            echo "clang-retro/consoleui $consoleui  ($CONSOLEUI_REF)"
             echo
             echo "Other sources:"
             echo "  mingw-w64 $MINGW_SHA (headers, CRT, import libraries)"
             echo "  libunicows 1.1.2 (Windows 9x sysroot's libunicows.a)"
             echo
             echo "Sysroots were built with packaging/build-sysroot.sh from dos-sdk,"
-            echo "which takes the Windows parts from win16-sdk and win32-sdk and"
+            echo "which takes the Windows parts from win16-sdk and win32-sdk, the"
+            echo "DOS graphics and text-mode libraries from consoleui, and"
             echo "the AmigaOS one from amiga-sdk, whose AmigaOS headers are built"
             echo "from AROS at the commit in its tools/fetch-aros.sh. No NDK file"
             echo "is included. The Atari TOS sysroot comes from atari-sdk; no Atari"
@@ -437,6 +446,14 @@ jobs:
           ref: ${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}
           path: ${{ matrix.winsdk }}
           persist-credentials: false
+      # consoleui for the DOS sysroot (its graphics and text-mode libraries).
+      - uses: actions/checkout@v4
+        if: matrix.group == 'dos'
+        with:
+          repository: clang-retro/consoleui
+          ref: ${{ needs.setup.outputs.consoleui }}
+          path: consoleui
+          persist-credentials: false
       - uses: actions/checkout@v4
         if: matrix.group == 'dos'
         with:
@@ -491,7 +508,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: sysroot-*.tar
-          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, env.TVISION_SHA, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/graphics/**', 'sdk/tui/**', 'sdk/curses/**', 'sdk/cwin/**', 'sdk/cxl/**', 'sdk/tvision/**', 'sdk/packaging/build-sysroot.sh') }}
+          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, needs.setup.outputs.consoleui, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/packaging/build-sysroot.sh') }}
       - name: Install build tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -542,12 +559,6 @@ jobs:
           ref: ${{ needs.setup.outputs.picolibc }}
           path: picolibc
           persist-credentials: false
-      - name: Get Turbo Vision
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'picolibc'
-        run: |
-          git init -q tvision
-          git -C tvision fetch -q --depth 1 "$TVISION_REPO" "$TVISION_SHA"
-          git -C tvision checkout -q FETCH_HEAD
       - name: Get mingw-w64 and libunicows
         if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'mingw'
         run: |
@@ -585,7 +596,7 @@ jobs:
         run: |
           for name in ${{ matrix.names }}; do
             echo "::group::$name"
-            BIN=$PWD/tools/bin LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc TVISION_SRC=$PWD/tvision \
+            BIN=$PWD/tools/bin LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc CONSOLEUI=$PWD/consoleui \
             MINGW_SRC=$PWD/mingw-w64 LIBUNICOWS_SRC=$PWD/libunicows WORK=$PWD/work-$name \
             GCC_SRC=$([ -d gcc ] && echo "$PWD/gcc") \
             WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk \
@@ -694,6 +705,15 @@ jobs:
           ref: ${{ needs.setup.outputs.aix }}
           path: aix-sdk
           persist-credentials: false
+      # consoleui's <graph.h> test, for the smoke test.
+      - uses: actions/checkout@v4
+        with:
+          repository: clang-retro/consoleui
+          ref: ${{ needs.setup.outputs.consoleui }}
+          path: consoleui
+          sparse-checkout: tests/msgraph.c
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: llvm-${{ matrix.host }}
@@ -727,7 +747,7 @@ jobs:
           WIDL_DIR=$PWD/widl-bin/${{ matrix.host }} \
           LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc JWLINK_SRC=$PWD/jwlink \
           WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk \
-          UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk BRANCHES=$PWD/BRANCHES.txt \
+          UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk CONSOLEUI=$PWD/consoleui BRANCHES=$PWD/BRANCHES.txt \
             sh sdk/packaging/assemble.sh ${{ matrix.host }} "dist/$name"
       # The headers of win16-sdk against Wine's .spec files and mingw-w64,
       # with the compiler and a Win32 sysroot of this package.

@@ -2,14 +2,7 @@
 # from the repository's root after `mkdocs build`.
 @INCLUDE               = .docs/Doxyfile.base
 PROJECT_NAME           = "clang-retro SDK"
-PROJECT_BRIEF          = "DOS libraries: graphics, cwin, tui, CXL, PDCurses headers and the SjLj unwinder"
-INPUT                  = graphics \
-                         cwin \
-                         tui \
-                         cxl/include \
-                         cxl/src \
-                         curses/curses.h \
-                         curses/panel.h \
-                         runtime
+PROJECT_BRIEF          = "The SjLj unwinder of the DOS sysroot"
+INPUT                  = runtime
 FILE_PATTERNS          = *.h *.c *.cpp
 OPTIMIZE_OUTPUT_FOR_C  = NO

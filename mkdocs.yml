@@ -18,8 +18,6 @@ extra:
     pages:
       README.md: dos/index.md
       packaging/README.md: toolchain.md
-      tvision/README.md: tvision.md
-      curses/README.md: curses.md
       tests/dos/README.md: dosbox.md
       classicmac/README.md: mac/classic.md
       macosx/README.md: mac/macosx.md
@@ -46,12 +44,9 @@ nav:
       - Files and random numbers: dos/files.md
       - XMS and EMS memory: dos/memory.md
       - 32-bit DOS programs: dos32.md
-  - Full-screen libraries:
-      - Graphics, console and windows: graphics-and-tui.md
-      - CXL and TCXL: cxl.md
-      - Turbo Vision: tvision.md
-      - PDCurses: curses.md
-      - Running in DOSBox: dosbox.md
+  - Full-screen programs:
+      - Console and full-screen libraries: graphics-and-tui.md
+      - Console and memory tests: dosbox.md
   - Macintosh:
       - Classic Mac OS: mac/classic.md
       - Mac OS X on PowerPC: mac/macosx.md

@@ -65,8 +65,10 @@
 #   SCO_SDK         clang-retro/sco-sdk checkout (i386-pc-sco)
 #   AIX_SDK         clang-retro/aix-sdk checkout (powerpc-ibm-aix,
 #                   i386-ibm-aixps2)
-#   TVISION_SRC     magiblot/tvision checkout (i8086-msdos, optional; see
-#                   tvision/README.md for the commit)
+#   CONSOLEUI       clang-retro/consoleui checkout (i8086-msdos: the graphics
+#                   and text-mode libraries and Turbo Vision)
+#   TVISION_SRC     magiblot/tvision checkout (i8086-msdos, optional; when it
+#                   is not set, consoleui gets the commit it needs)
 #   WIN16_SDK       clang-retro/win16-sdk checkout (i8086-msdos: Windows 1.x-3.x)
 #   WIN32_SDK       clang-retro/win32-sdk checkout (the Windows sysroots, which
 #                   its build-sysroot.sh builds)
@@ -94,8 +96,8 @@ PATH=$BIN:$PATH
 export PATH
 case $name in
 i8086-msdos)
-  : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${WIN16_SDK:?set WIN16_SDK}"
-  export PICOLIBC_SRC WIN16_SDK MSDOS_LD=${MSDOS_LD:-$BIN/jwlink}
+  : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${WIN16_SDK:?set WIN16_SDK}" "${CONSOLEUI:?set CONSOLEUI}"
+  export PICOLIBC_SRC WIN16_SDK CONSOLEUI MSDOS_LD=${MSDOS_LD:-$BIN/jwlink}
   sh "$sdk/scripts/build-sysroot.sh"
   ;;
 i386-msdos)

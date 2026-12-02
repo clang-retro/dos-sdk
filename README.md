@@ -9,8 +9,9 @@ This repository builds the DOS sysroot for the `i8086-pc-msdos` and
 `i386-pc-msdos` targets of the
 [clang-retro LLVM toolchain](https://github.com/clang-retro/llvm). The
 sysroot has picolibc, compiler-rt and libc++ for all memory models, from
-tiny `.COM` files to huge programs. The repository also has DOS graphics
-and text-mode libraries, and it makes the clang-retro toolchain packages.
+tiny `.COM` files to huge programs. The repository also makes the
+clang-retro toolchain packages, with the DOS graphics and text-mode
+libraries of [consoleui](https://github.com/clang-retro/consoleui).
 A package has all of the clang-retro targets in one download.
 
 ## Quick start
@@ -28,7 +29,7 @@ clang --config=dos.cfg -mcmodel=tiny hello.c -o hello.com
 - [Choosing a memory model](docs/memory-models.md)
 - [DOS programs](docs/dos/index.md)
 - [32-bit DOS programs](docs/dos32.md)
-- [Graphics, console and windows](docs/graphics-and-tui.md)
+- [Console and full-screen libraries](docs/graphics-and-tui.md)
 - [Building a sysroot](docs/dev/sysroot.md) and [tests](docs/dev/tests.md)
 - [Documentation site](https://clang-retro.github.io/dos-sdk/)
 

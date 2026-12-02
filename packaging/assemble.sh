@@ -26,6 +26,8 @@
 #   AIX_SDK       clang-retro/aix-sdk checkout (aixrun, examples, README);
 #                 optional, with the powerpc-ibm-aix and i386-ibm-aixps2
 #                 sysroots
+#   CONSOLEUI     clang-retro/consoleui checkout (the <graph.h> test for
+#                 the smoke test); optional
 #   BRANCHES      optional: BRANCHES.txt to include
 set -e
 host=${1:?usage: assemble.sh linux|windows OUTDIR} out=${2:?}
@@ -230,10 +232,13 @@ mkdir -p "$out/share/clang-retro/dos32-tests"
 cp "$sdk"/tests/dos32/* "$out/share/clang-retro/dos32-tests/"
 # The tests of the DOS headers of the old compilers: <process.h>, <dir.h>,
 # <bios.h>, the DOS calls and the library extensions in emu2, and <graph.h>
-# in DOSBox.
+# (from consoleui) in DOSBox.
 mkdir -p "$out/share/clang-retro/dos-tests"
 cp "$sdk/tests/libc/dosapi.c" "$sdk/tests/libc/dosext.c" "$sdk/tests/libc/libext.c" \
-  "$sdk/tests/dos/msgraph.c" "$sdk/tests/dos/memext.c" "$out/share/clang-retro/dos-tests/"
+  "$sdk/tests/dos/memext.c" "$out/share/clang-retro/dos-tests/"
+if [ -n "${CONSOLEUI:-}" ]; then
+  cp "$CONSOLEUI/tests/msgraph.c" "$out/share/clang-retro/dos-tests/"
+fi
 # Sets the extended memory limit of DOS/32A in a 32-bit program, so that
 # the program can use <xms.h> and <ems.h>.
 cp "$sdk/tools/dos32a-extmem.py" "$out/share/clang-retro/"

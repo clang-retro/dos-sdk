@@ -74,19 +74,12 @@ it in emu2:
   `<alloc.h>` (check, fill, walk, shrink, `_expand` and the based
   heap), the extensions of `<string.h>` and `<stdlib.h>`, `<float.h>`,
   `cabs`, `lfind`, `lsearch` and `onexit`.
-- `tests/dos/msgraph.c`: `<graph.h>`. It sets VGA modes, draws pixels,
-  lines, shapes, fills, images and text, and reads the pixels back. Then
-  it writes text in a text mode and reads the video memory back. It needs
-  a VGA, so it runs in DOSBox (through `packaging/dosbox-run.sh`) when
-  `DOSBOX` is set. Else the script only builds it.
-- `tests/dos/cwin.c`: `<cwin.h>` windows, messages, controls, menus,
-  painting into video memory, and a modal dialog and a message box
-  driven by keys (in small at `-Os` and in the far-code models). The graphics and window
-  examples in `examples/dos` are built but not run, as they need a
-  display; [tests/dos/README.md](../../tests/dos/README.md) shows how to run
-  them in DOSBox. `NO_DOSLIBS=1` skips them.
 - `tests/builtins/rtt.c`: 32 and 64-bit integer and soft float builtins
   against results computed on the host by `tests/builtins/gen.py`.
+
+The tests of the graphics and text-mode libraries (`<graph.h>`, curses,
+cwin, CXL, tui and Turbo Vision) are in
+[clang-retro/consoleui](https://github.com/clang-retro/consoleui).
 
 The resident program test runs in DOSBox, which keeps programs resident
 as DOS does (emu2 does not):
