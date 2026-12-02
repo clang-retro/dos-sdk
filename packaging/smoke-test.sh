@@ -130,6 +130,10 @@ for m in tiny small large huge; do
   build "dos-$m-msgraph" "dos-$m-msgraph.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
     "$tools/dos-tests/msgraph.c" -lgraph &&
     rundos32 "dos-$m-msgraph" "ALL PASSED" "dos-$m-msgraph.$e"
+  # <xms.h> and <ems.h>: DOSBox has an XMS driver and an EMS manager.
+  build "dos-$m-memext" "dos-$m-memext.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
+    "$tools/dos-tests/memext.c" &&
+    rundos32 "dos-$m-memext" "PASS memext" "dos-$m-memext.$e"
   # The DOS calls (dosext) and the library extensions (libext): in emu2,
   # and dosext also in DOSBox, which has more of the DOS calls.
   for t in dosext libext; do
@@ -171,6 +175,11 @@ for t in libc:c hw:c cxx:cpp threads:cpp; do
   build "dos32-$tn" "dos32-$tn.exe" $cc --config=dos32.cfg -O2 "$tools/dos32-tests/$tn.$e" &&
     rundos32 "dos32-$tn" "PASS dos32 $tn" "dos32-$tn.exe"
 done
+# <xms.h> and <ems.h>. DOS/32A takes all extended memory unless the
+# program has a limit, which dos32a-extmem.py sets.
+build "dos32-memext" dos32-memext.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/memext.c" &&
+  check "dos32a-extmem" "4096 KiB" $PY "$tools/dos32a-extmem.py" dos32-memext.exe 4096 &&
+  rundos32 "dos32-memext" "PASS memext" dos32-memext.exe
 
 echo "== 16-bit Windows (i8086-win16)"
 for v in win16 win31 win30 win2 win1; do

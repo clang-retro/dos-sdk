@@ -11,6 +11,12 @@ scrolling window and overlapping panels and checks what `refresh` put in
 video memory, in every model but tiny, which has too little memory left
 for the curses screens.
 
+`memext.c` tests `<xms.h>` and `<ems.h>`: it allocates, copies, locks,
+resizes and frees XMS blocks, and maps and reads EMS pages. emu2 has no
+XMS driver and no EMS manager, so `packaging/smoke-test.sh` runs it in
+DOSBox, in the 16-bit models and as a 32-bit program. The 32-bit program
+needs an extended memory limit for DOS/32A (`tools/dos32a-extmem.py`).
+
 The graphics and window libraries need a real display adapter, so
 `run-tests.sh` only builds their examples (`examples/dos/bgidemo.c`,
 `fgdemo.c`, `cursdemo.c`, `cwdemo.c` and `tuidemo.cpp`; `NO_DOSLIBS=1`
