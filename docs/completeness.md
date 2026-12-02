@@ -3,8 +3,8 @@
 This page gives the completeness of the DOS SDK. Completeness is the
 percentage of a reference API that the `i8086-msdos` sysroot supplies.
 
-**Completeness: 99%** (676 of 677 entries, small memory model, a
-sysroot built from picolibc and dos-sdk of 2026-12-01).
+**Completeness: 100%** (677 of 677 entries, small memory model, a
+sysroot built from picolibc and dos-sdk of 2026-12-02).
 
 ## Reference API
 
@@ -85,19 +85,16 @@ When the result changes, update this page and the line in
 | Directories and drives (direct.h, dir.h) | 20 | 20 | 100% |
 | Processes (process.h) | 23 | 23 | 100% |
 | Memory and heaps (malloc.h, alloc.h, mem.h, memory.h) | 88 | 88 | 100% |
-| String, number and math extensions (string.h, stdlib.h, float.h, math.h, time.h, search.h) | 78 | 79 | 98% |
+| String, number and math extensions (string.h, stdlib.h, float.h, math.h, time.h, search.h) | 79 | 79 | 100% |
 | Microsoft graphics (graph.h) | 65 | 65 | 100% |
 | Borland graphics (graphics.h) | 81 | 81 | 100% |
-| **All areas** | **676** | **677** | **99%** |
+| **All areas** | **677** | **677** | **100%** |
 
 ## Entries that are not present
 
-The one entry that is not present is `matherr`. In Microsoft C and
-Turbo C, the math functions call `matherr` when an error occurs. A
-program can replace `matherr` to change the result. The math functions
-of picolibc do not call `matherr`. They set `errno` and the floating
-point status. Thus the library does not declare `matherr`.
+All of the entries are present.
 
-### String, number and math extensions (string.h, stdlib.h, float.h, math.h, time.h, search.h)
-
-- `<math.h>`, not declared: `matherr`
+The math functions of picolibc do not call `matherr`. They set `errno`
+and the floating point status. The library supplies `matherr` and
+`struct exception` so that the programs of the DOS compilers compile and
+link. The default `matherr` returns 0.

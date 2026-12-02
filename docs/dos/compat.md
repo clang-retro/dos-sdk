@@ -183,5 +183,7 @@ to `int86`, `intdos` and the pointer macros.
 - `<time.h>`: `stime` sets the DOS date and time.
 - `<stdio.h>`: `gets`.
 
-The library does not have `matherr`. The math functions of picolibc do
-not call it.
+`<math.h>` declares `matherr`, `_matherr` and `struct exception`
+(`struct _exception` in C++). The library has a default `matherr` that
+returns 0. The math functions of picolibc do not call `matherr`. They set
+`errno` and the floating point status.
