@@ -196,6 +196,18 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
       echo "FAIL dosapi-$m-$o (build)"
       sed 's/^/    /' "dosapi-$m-$o.log" | head -20
     fi
+    # The DOS calls (<dos.h>, <io.h>) and the library extensions (the heap
+    # checks, the based heaps, the string, path, <float.h> and <search.h>
+    # extensions) of the old compilers.
+    for t in dosext libext; do
+      if $cc "$tests/libc/$t.c" -o "$t-$m-$o.$ext" >"$t-$m-$o.log" 2>&1; then
+        check "$t-$m-$o" "ALL PASSED" sh -c "timeout 30 script -qc '$EMU2 $t-$m-$o.$ext' /dev/null </dev/null"
+      else
+        fail=$((fail + 1))
+        echo "FAIL $t-$m-$o (build)"
+        sed 's/^/    /' "$t-$m-$o.log" | head -20
+      fi
+    done
     # PDCurses, run like conio. Its screens take about 20 KiB of heap,
     # which a tiny model program does not have left.
     if [ -z "$NO_DOSLIBS" ] && [ "$m" != tiny ]; then
