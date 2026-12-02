@@ -34,6 +34,7 @@ clang++ --config=dos32.cfg -O2 app.cpp -o app.exe
 | `<i86.h>` | `union REGS`, `struct SREGS`, `int386`, `int386x`, `intdos`, `intdosx`, `segread`. `int86` is the same as `int386`. |
 | `<dos.h>` | Port I/O (`inportb`, `outportb`, `inportl`, `outportl` and others), `peek`, `poke`, `delay`, `sound`, `_psp`. |
 | `<conio.h>` | The console functions of the 16-bit target. |
+| `<xms.h>`, `<ems.h>` | XMS and EMS memory. See [XMS and EMS memory](dos/memory.md). |
 
 `int386` does a protected-mode interrupt. DOS/32A gives the interrupt to
 the real-mode handler. It translates the pointers of most INT 21h

@@ -233,7 +233,11 @@ cp "$sdk"/tests/dos32/* "$out/share/clang-retro/dos32-tests/"
 # in DOSBox.
 mkdir -p "$out/share/clang-retro/dos-tests"
 cp "$sdk/tests/libc/dosapi.c" "$sdk/tests/libc/dosext.c" "$sdk/tests/libc/libext.c" \
-  "$sdk/tests/dos/msgraph.c" "$out/share/clang-retro/dos-tests/"
+  "$sdk/tests/dos/msgraph.c" "$sdk/tests/dos/memext.c" "$out/share/clang-retro/dos-tests/"
+# Sets the extended memory limit of DOS/32A in a 32-bit program, so that
+# the program can use <xms.h> and <ems.h>.
+cp "$sdk/tools/dos32a-extmem.py" "$out/share/clang-retro/"
+cp "$sdk/docs/dos/memory.md" "$out/share/clang-retro/docs/dos-memory.md"
 cp "$sdk/docs/dos32.md" "$out/share/clang-retro/docs/"
 if [ -n "${BRANCHES:-}" ]; then cp "$BRANCHES" "$out/BRANCHES.txt"; fi
 

@@ -49,6 +49,11 @@ against `-lcxl`, a new implementation of their API; see
 `<tvision/tv.h>` and `-ltvision` in the models with far code (medium,
 large, huge and huge16): see [tvision/README.md](../../tvision/README.md).
 
+## XMS and EMS memory
+
+`<xms.h>` and `<ems.h>` give extended memory (XMS) and expanded memory
+(EMS) to DOS programs. See [XMS and EMS memory](memory.md).
+
 ## 16-bit Windows
 
 `--target=i8086-pc-win16` makes Windows 1.x, 2.x and 3.x programs and DLLs
