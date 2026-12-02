@@ -11,13 +11,16 @@
 #include <dpmi.h>
 #include <dos.h>
 #include <i86.h>
+#include <process.h>
 
 /* Checks the C library of 32-bit DOS: the command line, the
- * environment, a large malloc, files, seeks, stat, directories, the clock
- * and int386. Writes "PASS dos32 libc" when all checks pass, and gives
+ * environment, a large malloc, files, seeks, stat, directories, the clock,
+ * int386, and the start of other programs (spawnl, system). With the
+ * argument "child", the program only exits with code 7. Writes "PASS dos32 libc" when all checks pass, and gives
  * the number of failed checks. */
 int main(int argc, char **argv) {
   int bad = 0;
+  if (argc > 1 && !strcmp(argv[1], "child")) return 7;
   printf("argc=%d argv0=%s argv1=%s\n", argc, argv[0], argc > 1 ? argv[1] : "-");
   printf("PATH=%s\n", getenv("PATH") ? getenv("PATH") : "(none)");
   char *big = malloc(8u << 20);
@@ -47,6 +50,12 @@ int main(int argc, char **argv) {
   printf("dpmi version=%x psp=%x\n", __dpmi_get_version(), _psp);
   union REGS r; r.w.ax = 0x3000; int386(0x21, &r, &r); printf("dos version %d.%d\n", r.h.al, r.h.ah);
   unsigned short ticks = peek(0x40, 0x6c); printf("ticks=%u\n", ticks);
+  /* The program starts itself as the child, and the command processor. */
+  int code = spawnl(P_WAIT, argv[0], argv[0], "child", NULL);
+  printf("spawnl=%d\n", code);
+  if (code != 7) { printf("FAIL spawnl\n"); bad++; }
+  if (system("echo x>T2.DAT") != 0 || access("T2.DAT", F_OK) != 0) { printf("FAIL system\n"); bad++; }
+  unlink("T2.DAT");
   printf(bad ? "FAIL\n" : "PASS dos32 libc\n");
   return bad;
 }
