@@ -186,6 +186,24 @@ into `DIR/macosx10.4`. Compile with
 To make a fat program, link it once for each processor and join the two
 programs with `powerpc-apple-darwin8-lipo -create`.
 
+## The macos11 sysroot
+
+The `macos11` sysroot is for 64-bit macOS 11 and later, on x86_64 and
+arm64. It has one folder, `MacOSX11.sdk`. The
+`tools/make-macos11.py` script of
+[clang-retro/macosx-sdk](https://github.com/clang-retro/macosx-sdk)
+makes it from the 10.5 sysroot. It has headers, the libc++ headers and
+text stub libraries (`.tbd`). No file in it comes from Apple's SDKs.
+
+Use it with clang 18 or later and ld64.lld. For example, on Ubuntu:
+
+    packaging/get-toolchain.sh -s macos11 ~/retro
+    clang++-18 --target=arm64-apple-macos11 -isysroot ~/retro/macos11/MacOSX11.sdk \
+      -fuse-ld=lld -std=c++17 hello.cpp -o hello-arm64
+
+The CI of other repositories uses this sysroot to compile and link for
+macOS on Linux runners. Linux cannot run the programs.
+
 ## The macosx10.0 sysroot
 
 A program built for 10.0 runs on Mac OS X 10.0 to 10.5 on PowerPC. CI
