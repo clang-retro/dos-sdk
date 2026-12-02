@@ -37,6 +37,14 @@
 #                                   libc++abi, libunwind and the builtins
 #                                   built against it. No closed-source file
 #                                   from Apple is in it.
+#                   macos11         macOS 11 and later, x86_64 and arm64:
+#                                   the clean-room SDK that macosx-sdk's
+#                                   tools/make-macos11.py makes from its
+#                                   10.5 sysroot (MacOSX11.sdk: headers,
+#                                   libc++ headers and .tbd stubs). Use it
+#                                   with clang 18 or later and ld64.lld.
+#                                   No closed-source file from Apple is in
+#                                   it.
 #                   macos-classic   classic Mac OS, System 6 to Mac OS 9,
 #                                   68k and PowerPC: the sysroot of mac-sdk
 #                                   (Toolbox headers, picolibc and the Mac
@@ -66,7 +74,8 @@
 #   GCC_SRC         unpacked GCC release (optional; the Windows sysroots and
 #                   macos-classic get libstdc++ from it, see win32-sdk's docs/libstdcxx.md)
 #   LIBUNICOWS_SRC  unpacked libunicows-1.1.2-src.tar.gz (win9x-msvcrt)
-#   MACOSX_SDK      clang-retro/macosx-sdk checkout (macosx10.4, macosx10.0),
+#   MACOSX_SDK      clang-retro/macosx-sdk checkout (macosx10.4, macosx10.0,
+#                   macos11),
 #                   with the cctools of scripts/build-cctools-ppc.sh on PATH.
 #                   macosx10.0 also needs PICOLIBC_SRC (for libc99).
 #   MAC_SDK         clang-retro/mac-sdk checkout (macos-classic); GCC_SRC
@@ -187,6 +196,17 @@ macosx10.0)
   SDK=$WORK/macosx-sdk/macosx10.0 PREFIX=$SYSROOT OSX_VERSION=10.0 \
     sh "$sdk/scripts/build-runtime-macosx.sh"
   cp -R "$WORK/macosx-sdk/macosx10.0" "$SYSROOT/MacOSX10.0.sdk"
+  ;;
+macos11)
+  # The 10.5 sysroot of macosx-sdk, then the macOS 11 sysroot that
+  # make-macos11.py makes from its headers. The script gets the libc++
+  # headers of LLVM 18.1.8 with git.
+  : "${MACOSX_SDK:?set MACOSX_SDK}"
+  OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.5
+  python3 "$MACOSX_SDK/tools/make-macos11.py" "$WORK/macosx-sdk/macosx10.5" "$SYSROOT/MacOSX11.sdk"
+  # make-macos11.py copies only the files with a dot in the name. The
+  # licenses go with the sysroot, LICENSE also.
+  cp -R "$WORK/macosx-sdk/macosx10.5/usr/share/licenses/." "$SYSROOT/MacOSX11.sdk/usr/share/licenses/"
   ;;
 macos-classic)
   # mac-sdk builds the libraries and copies them, the headers and its

@@ -409,9 +409,10 @@ jobs:
             winsdk: win32-sdk
           # The Mac OS X 10.4 and 10.0 SDKs of macosx-sdk, and libc++ and the
           # builtins built against them: for 10.4, PowerPC and Intel; for
-          # 10.0, PowerPC, with libc99 from picolibc.
+          # 10.0, PowerPC, with libc99 from picolibc. Also the macOS 11
+          # SDK (x86_64 and arm64) of macosx-sdk's tools/make-macos11.py.
           - group: macosx
-            names: macosx10.4 macosx10.0
+            names: macosx10.4 macosx10.0 macos11
             source: macosx
             picolibc: true
           # Classic Mac OS (68k and PowerPC) from mac-sdk: its headers,
