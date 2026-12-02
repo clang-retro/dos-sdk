@@ -8,7 +8,7 @@ hide:
 C and C++ for MS-DOS, 16-bit Windows and the rest of the retro family,
 with a modern clang. This repository builds the DOS sysroot (picolibc,
 compiler-rt and libc++ for every memory model, from tiny `.COM` files to
-huge), the DOS graphics and text-mode libraries, and the clang-retro
+huge) and the clang-retro
 toolchain packages that bundle every clang-retro target in one download.
 
 ```sh
@@ -46,8 +46,8 @@ clang++ --config=dos.cfg -mcmodel=large -Os app.cpp -o app.exe
 
     ---
 
-    BGI graphics, Fastgraph, conio, curses, a text-mode Windows API, CXL
-    and Turbo Vision: [graphics, console and windows](graphics-and-tui.md).
+    conio, and the BGI graphics, Fastgraph, curses, text-mode windows, CXL
+    and Turbo Vision of [consoleui](graphics-and-tui.md).
 
 -   :material-microsoft-windows: **Windows, Amiga, Atari, Mac, OS/2**
 

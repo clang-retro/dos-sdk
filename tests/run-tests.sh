@@ -6,13 +6,13 @@
 #   SYSROOT  sysroot from scripts/build-sysroot.sh
 #   LD       wlink or JWlink (default: found by clang on its own path)
 #   EMU2     emu2 (default: emu2 on PATH)
-#   DOSBOX   DOSBox, for the <graph.h> test (default: build it only)
 #   MODELS   memory models (default: tiny small medium compact large huge
 #            huge16)
 #   OPTS     optimization levels (default: O0 Os O2)
 #   NO_CXX   set to skip the C++ tests (for a sysroot without libc++)
-#   NO_DOSLIBS  set to skip the graphics, curses, cwin, tui and cxl examples
-#               and tests
+#
+# The tests of the graphics and text-mode libraries are in
+# clang-retro/consoleui (its tests/run-tests.sh).
 : "${BIN:?set BIN}" "${SYSROOT:?set SYSROOT}"
 EMU2=${EMU2:-emu2}
 tests=$(cd "$(dirname "$0")" && pwd)
@@ -208,116 +208,6 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
         sed 's/^/    /' "$t-$m-$o.log" | head -20
       fi
     done
-    # PDCurses, run like conio. Its screens take about 20 KiB of heap,
-    # which a tiny model program does not have left.
-    if [ -z "$NO_DOSLIBS" ] && [ "$m" != tiny ]; then
-      if $cc "$tests/dos/curses.c" -lcurses -o "curses-$m-$o.$ext" >"curses-$m-$o.log" 2>&1; then
-        check "curses-$m-$o" "ALL.*PASSED" sh -c "timeout 30 script -qc '$EMU2 curses-$m-$o.$ext' /dev/null </dev/null"
-      else
-        fail=$((fail + 1))
-        echo "FAIL curses-$m-$o (build)"
-        sed 's/^/    /' "curses-$m-$o.log" | head -20
-      fi
-      if $cc "$tests/../examples/dos/cursdemo.c" -lcurses -o "cursdemo-$m-$o.$ext" >"cursdemo-$m-$o.log" 2>&1; then
-        pass=$((pass + 1))
-      else
-        fail=$((fail + 1))
-        echo "FAIL cursdemo-$m-$o (build)"
-        sed 's/^/    /' "cursdemo-$m-$o.log" | head -20
-      fi
-    fi
-    # The graphics and window libraries need a display, so the examples
-    # are only built (see tests/dos/README.md for running them).
-    if [ -z "$NO_DOSLIBS" ]; then
-      # <graph.h> draws in VGA modes and reads the pixels back: it runs
-      # in DOSBox when DOSBOX is set, else it is only built.
-      if $cc "$tests/dos/msgraph.c" -lgraph -o "msgraph-$m-$o.$ext" >"msgraph-$m-$o.log" 2>&1; then
-        if [ -n "${DOSBOX:-}" ]; then
-          check "msgraph-$m-$o" "ALL PASSED" env DOSBOX="$DOSBOX" sh "$tests/../packaging/dosbox-run.sh" "msgraph-$m-$o.$ext"
-        else
-          pass=$((pass + 1))
-        fi
-      else
-        fail=$((fail + 1))
-        echo "FAIL msgraph-$m-$o (build)"
-        sed 's/^/    /' "msgraph-$m-$o.log" | head -20
-      fi
-      for t in bgidemo fgdemo; do
-        if $cc "$tests/../examples/dos/$t.c" -lgraph -o "$t-$m-$o.$ext" >"$t-$m-$o.log" 2>&1; then
-          pass=$((pass + 1))
-        else
-          fail=$((fail + 1))
-          echo "FAIL $t-$m-$o (build)"
-          sed 's/^/    /' "$t-$m-$o.log" | head -20
-        fi
-      done
-      # The CXL demo's code is over 64 KB with far data pointers, so it
-      # needs near data with near code (small) or far code.
-      case $m in
-        tiny | compact) ;;
-        *)
-          if $cc "$tests/../examples/dos/cxldemo.c" -lcxl -o "cxldemo-$m-$o.$ext" >"cxldemo-$m-$o.log" 2>&1; then
-            pass=$((pass + 1))
-          else
-            fail=$((fail + 1))
-            echo "FAIL cxldemo-$m-$o (build)"
-            sed 's/^/    /' "cxldemo-$m-$o.log" | head -20
-          fi
-          ;;
-      esac
-      # The CXL self-test stuffs its own keys and reads the screen back,
-      # so it runs in emu2 like the conio test.
-      if $cc "$tests/dos/cxl.c" -lcxl -o "cxl-$m-$o.$ext" >"cxl-$m-$o.log" 2>&1; then
-        check "cxl-$m-$o" "PASSED" sh -c "timeout 30 script -qc '$EMU2 cxl-$m-$o.$ext' /dev/null </dev/null"
-      else
-        fail=$((fail + 1))
-        echo "FAIL cxl-$m-$o (build)"
-        sed 's/^/    /' "cxl-$m-$o.log" | head -20
-      fi
-      if [ -z "$NO_CXX" ]; then
-        if $cxx "$tests/../examples/dos/tuidemo.cpp" -ltui -o "tuidemo-$m-$o.$ext" >"tuidemo-$m-$o.log" 2>&1; then
-          pass=$((pass + 1))
-        else
-          fail=$((fail + 1))
-          echo "FAIL tuidemo-$m-$o (build)"
-          sed 's/^/    /' "tuidemo-$m-$o.log" | head -20
-        fi
-        # Turbo Vision is only in the models with far code.
-        case $m in medium|large|huge*) tv=1 ;; *) tv= ;; esac
-        if [ -n "$tv" ] && [ -f "$SYSROOT/lib/$m/libtvision.a" ]; then
-          if $cxx "$tests/../packaging/examples/tvhello.cpp" -ltvision -o "tvhello-$m-$o.$ext" >"tvhello-$m-$o.log" 2>&1; then
-            pass=$((pass + 1))
-          else
-            fail=$((fail + 1))
-            echo "FAIL tvhello-$m-$o (build)"
-            sed 's/^/    /' "tvhello-$m-$o.log" | head -20
-          fi
-        fi
-      fi
-    fi
-    # The character window system is about 40K of code: it fits with a
-    # program in a near-code model only in small, with optimization, and
-    # in the far-code models everywhere. Its test runs like conio's.
-    if [ -z "$NO_DOSLIBS" ]; then
-      case $m-$o in
-      small-Os | medium-* | large-* | huge-* | huge16-*)
-        if $cc "$tests/dos/cwin.c" -lcwin -o "cwin-$m-$o.$ext" >"cwin-$m-$o.log" 2>&1; then
-          check "cwin-$m-$o" "ALL PASSED" sh -c "timeout 60 script -qc '$EMU2 cwin-$m-$o.$ext' /dev/null </dev/null"
-        else
-          fail=$((fail + 1))
-          echo "FAIL cwin-$m-$o (build)"
-          sed 's/^/    /' "cwin-$m-$o.log" | head -20
-        fi
-        if $cc "$tests/../examples/dos/cwdemo.c" -lcwin -o "cwdemo-$m-$o.$ext" >"cwdemo-$m-$o.log" 2>&1; then
-          pass=$((pass + 1))
-        else
-          fail=$((fail + 1))
-          echo "FAIL cwdemo-$m-$o (build)"
-          sed 's/^/    /' "cwdemo-$m-$o.log" | head -20
-        fi
-        ;;
-      esac
-    fi
     if $cc -I"$tests/builtins" "$tests/builtins/rtt.c" -o "rtt-$m-$o.$ext" >"rtt-$m-$o.log" 2>&1; then
       check "builtins-$m-$o" "ALL PASSED" timeout 60 "$EMU2" "rtt-$m-$o.$ext"
     else

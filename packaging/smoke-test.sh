@@ -127,9 +127,12 @@ for m in tiny small large huge; do
   else
     skip=$((skip + 1))
   fi
-  build "dos-$m-msgraph" "dos-$m-msgraph.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
-    "$tools/dos-tests/msgraph.c" -lgraph &&
-    rundos32 "dos-$m-msgraph" "ALL PASSED" "dos-$m-msgraph.$e"
+  # The package has msgraph.c when it was assembled with CONSOLEUI.
+  if [ -f "$tools/dos-tests/msgraph.c" ]; then
+    build "dos-$m-msgraph" "dos-$m-msgraph.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
+      "$tools/dos-tests/msgraph.c" -lgraph &&
+      rundos32 "dos-$m-msgraph" "ALL PASSED" "dos-$m-msgraph.$e"
+  fi
   # <xms.h> and <ems.h>: DOSBox has an XMS driver and an EMS manager.
   build "dos-$m-memext" "dos-$m-memext.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
     "$tools/dos-tests/memext.c" &&
