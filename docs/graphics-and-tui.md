@@ -15,7 +15,7 @@ DOS sysroot of the toolchain package has them:
 | `<graph.h>` | `-lgraph` | The graphics and text functions of Microsoft C 6.0 |
 | `<fastgraf.h>` | `-lgraph` | The `fg_` functions of the Fastgraph library |
 | `<curses.h>`, `<panel.h>` | `-lcurses` | PDCurses 3.9 |
-| `<cwin.h>` | `-lcwin` | The Windows 3.x programming interface in text mode |
+| `<cwin.h>` | `-lcwin` | Character Windows (CW, also named Character Oriented Windows or COW), the window system of the character-mode Microsoft applications |
 | `<tui.h>` | `-ltui` | A C++ text-mode window toolkit |
 | `<cxlwin.h>`, `<tcxl.h>`, ... | `-lcxl` | The CXL 5.2 and TCXL 5.5 text-mode libraries |
 | `<tvision/tv.h>` | `-ltvision` | Borland's Turbo Vision 2.0 |
