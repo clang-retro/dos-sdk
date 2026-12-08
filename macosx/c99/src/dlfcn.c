@@ -2,6 +2,16 @@
  * include/dlfcn.h). They use the functions of dyld that 10.0 has: bundles
  * load with NSLinkModule, libraries with NSAddLibrary, and symbols are
  * looked up in the module or in the whole program. */
+
+/* The headers come from the 10.4 SDK, which marks NSAddLibrary,
+ * NSIsSymbolNameDefined and NSLookupAndBindSymbol as new in 10.1. The
+ * sysroot of 10.0 sets MAC_OS_X_VERSION_MAX_ALLOWED to 10.0, so these
+ * declarations are unavailable there. The dyld of 10.0 exports all three
+ * (see exports/10.0 in clang-retro/macosx-sdk), so this file allows the
+ * 10.4 interfaces. */
+#ifndef MAC_OS_X_VERSION_MAX_ALLOWED
+#define MAC_OS_X_VERSION_MAX_ALLOWED 1040
+#endif
 #include <dlfcn.h>
 
 #ifndef HAVE_dlopen
