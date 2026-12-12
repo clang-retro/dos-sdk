@@ -51,6 +51,7 @@ triple, the sysroot and the linker. Pass it with `--config=NAME.cfg`:
 | Windows 10 and 11 | `win10.cfg`, `win10-x64.cfg` | `i686`/`x86_64-pc-windows10.0-gnu` | PE, msvcrt.dll, libc++ |
 | AmigaOS 1.3 to 3.x | `amiga.cfg` | `m68k-amigaos` | hunk executable |
 | Atari ST, STe, TT, Falcon | `atari.cfg` | `m68k-atari-tos` | GEMDOS PRG |
+| Philips CD-i (CD-RTOS, OS-9/68K) | `cdi.cfg` | `m68k-cdi` | OS-9 program module, picolibc |
 | SGI IRIX 5.3 and 6.x, o32 | `irix.cfg` | `mips-sgi-irix6.5` | ELF, static, picolibc |
 | SGI IRIX 6.x, n32 | `irixn32.cfg` | `mips64-sgi-irix6.5 -mabi=n32` | ELF, static, picolibc |
 | SGI IRIX 6.x, 64-bit | `irix64.cfg` | `mips64-sgi-irix6.5 -mabi=64` | ELF, static, picolibc |
@@ -271,6 +272,26 @@ clang --config=atari.cfg -mcpu=68030 -O2 share/clang-retro/atari-examples/gemhel
   STe, TT and Falcon there; details are in
   `share/clang-retro/docs/atari-README.md`.
 
+## Philips CD-i (CD-RTOS)
+
+```sh
+clang --config=cdi.cfg -O2 hello.c -o hello       # 68000 code, for the SCC68070 of the CD-i
+python3 share/clang-retro/os9run.py hello         # run the module on the host
+```
+
+- The sysroot is `m68k-cdi/`: picolibc with an OS-9 layer (I/O paths,
+  `F$SRqMem` heap, `F$Exit`), the compiler-rt builtins, and cdi-sdk's
+  clean-room OS-9 headers (`os9.h`, `os9calls.h`) with `libcdi.a`. Nothing
+  in it comes from Philips or Microware.
+- `ld.lld` links and `llvm-elf2os9` writes the OS-9 program module (a
+  reentrant module with a CRC). The code is position-independent. Globals
+  are in the data area, which register A6 points to.
+- `share/clang-retro/os9run.py` runs a module on an emulated 68000 (the
+  unicorn Python package). It does the OS-9 system calls of the C library.
+  It is not a CD-i emulator: it has no CD-RTOS, video or disc. No CD-i ROM
+  is used. Programs are not yet tested on a CD-i player. Details are in
+  `share/clang-retro/docs/cdi-README.md` and `share/clang-retro/docs/cdi/`.
+
 ## SGI IRIX
 
 ```sh
@@ -411,7 +432,8 @@ clang --config=aixps2.cfg -march=i486 -O2 hello.c -o hello  # i486 and later
 results with `ne-check.py` and `check-imports.py`. With
 [emu2](https://github.com/dmsc/emu2), Wine and vamos (`pip install amitools
 machine68k==0.3.0`) on `PATH` (or `EMU2=`, `WINE=` and `VAMOS=`), and
-Hatari with `EMUTOS_DIR` set, and qemu-irix (with qemu-solaris and qemu-solarisx86) in `QEMU_IRIX_DIR`, and bsdrun, scorun, aixrun and aixps2run in `BSDRUN`, `SCORUN`, `AIXRUN` and `AIXPS2RUN`, it runs
+Hatari with `EMUTOS_DIR` set, the unicorn Python package (for
+`os9run.py`), and qemu-irix (with qemu-solaris and qemu-solarisx86) in `QEMU_IRIX_DIR`, and bsdrun, scorun, aixrun and aixps2run in `BSDRUN`, `SCORUN`, `AIXRUN` and `AIXPS2RUN`, it runs
 them too:
 
 ```sh
@@ -420,14 +442,14 @@ HOSTRUN=wine sh smoke-test.sh             # Windows package, from Linux with Win
 ```
 
 Every program is tested only in emu2, Wine, Amiga emulators, Hatari,
-qemu-irix, bsdrun, scorun, aixrun and aixps2run; none has run on real DOS, Windows
-1.x-3.x, Win32s, NT 3.x, 9x, 2000, XP, later Windows, Amiga, Atari, SGI,
+os9run, qemu-irix, bsdrun, scorun, aixrun and aixps2run; none has run on real DOS, Windows
+1.x-3.x, Win32s, NT 3.x, 9x, 2000, XP, later Windows, Amiga, Atari, CD-i, SGI,
 Sun, FreeBSD, NetBSD, SCO or AIX machines yet.
 
 ## Contents
 
 ```
-bin/               clang, clang++, lld, llvm-ar/nm/objdump/rc/dlltool/elf2hunk/elf2tos/elf2coff/..., jwlink,
+bin/               clang, clang++, lld, llvm-ar/nm/objdump/rc/dlltool/elf2hunk/elf2tos/elf2os9/elf2coff/..., jwlink,
                    midl and widl (IDL and ODL files, type libraries), tlbimport
                    (#import of type libraries), *.cfg
 lib/clang/         clang's own headers
@@ -440,6 +462,7 @@ sysroots/win-vista/     mingw-w64 for Vista to 11, 32-bit, with libc++
 sysroots/win-vista-x64/ the same, 64-bit
 m68k-amigaos/      AmigaOS sysroot: picolibc, builtins, AmigaOS headers, libamiga.a
 m68k-atari-tos/    Atari TOS sysroot: picolibc, builtins, TOS/GEM headers, libgem
+m68k-cdi/          CD-i sysroot: picolibc, builtins, OS-9 headers, libcdi
 mips-sgi-irix/     SGI IRIX sysroot: picolibc and builtins for o32, n32 and 64
 sparc-sun-solaris/ Solaris sysroot: picolibc and builtins for 32-bit SPARC (V8)
 i386-pc-solaris/   Solaris sysroot: picolibc and builtins for 32-bit x86 (i486)
@@ -450,7 +473,8 @@ powerpc-ibm-aix/      AIX sysroot: picolibc and builtins for 32-bit PowerPC (601
 i386-ibm-aixps2/      AIX PS/2 sysroot: picolibc and builtins for 32-bit x86 (i386)
 share/clang-retro/   ne-check.py, check-imports.py, win16-imports.py, build-modern-sysroot.sh,
                    amiga-ndk.py (with lha.py, fd2stub.py), amiga-examples/,
-                   hatari-run.sh, atari-examples/, build-qemu-irix.sh,
+                   hatari-run.sh, atari-examples/, os9run.py,
+                   cdi-examples/, build-qemu-irix.sh,
                    import-irix.sh, irix-examples/, solaris-examples/,
                    bsdrun.c, bsd-examples/, scorun.c, sco-examples/,
                    aixrun.c, aixps2run.c, aix-examples/, docs/
