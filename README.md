@@ -16,15 +16,27 @@ A package has all of the clang-retro targets in one download.
 
 ## Quick start
 
-Get the toolchain package. Then compile a program:
+Install the compiler and the DOS sysroots with one command
+(Linux x86_64):
 
 ```sh
+curl -fsSL https://clang-retro.github.io/install.sh | sh -s -- dos
+export PATH="$HOME/.local/opt/clang-retro/bin:$PATH"
 clang --config=dos.cfg -Os hello.c -o hello.exe
-clang --config=dos.cfg -mcmodel=tiny hello.c -o hello.com
 ```
+
+Or use the Docker image (any host that runs Docker):
+
+```sh
+docker run --rm -v "$PWD:/src" ghcr.io/clang-retro/dos clang -Os hello.c -o hello.exe
+```
+
+Refer to [Installing](docs/install.md) for all of the options, and to
+[Building](docs/dev/sysroot.md) to build the sysroot yourself.
 
 ## Documentation
 
+- [Installing](docs/install.md)
 - [The toolchain package](packaging/README.md)
 - [Choosing a memory model](docs/memory-models.md)
 - [DOS programs](docs/dos/index.md)

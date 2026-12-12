@@ -14,6 +14,9 @@ There are two packages with the same contents and layout:
   runs on 64-bit Windows 10 or later. It needs no other software
   (everything is statically linked); the `.py` checkers need Python 3.
 
+To install only the sysroots that you need, or to use a Docker image,
+refer to [Installing](../docs/install.md).
+
 Unpack anywhere and put `bin` on `PATH`, or call `bin/clang` by its full
 path. The examples below are written for a Linux shell; on Windows use
 `clang.exe` the same way from `cmd` or PowerShell.

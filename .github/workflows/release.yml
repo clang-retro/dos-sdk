@@ -142,13 +142,29 @@ jobs:
           merge-multiple: true
       - name: Sysroot archives
         run: |
+          names=
           for t in sysroots/sysroot-*.tar; do
             n=${t#sysroots/sysroot-}; n=${n%.tar}
+            names="$names $n"
             mkdir -p "x/$n" && tar -C "x/$n" --strip-components=1 -xf "$t"
             tar -C x -cf - "$n" | xz -T0 -9 > "dist/clang-retro-sysroot-$n.tar.xz"
             rm -rf "x/$n" "$t"
           done
+          echo "$names" > sysroot-names
           ls -l dist
+      # The Linux package without its sysroots, for packaging/install.sh,
+      # which adds only the sysroots that the user names.
+      - name: Compiler-only archive
+        run: |
+          mkdir c && tar -C c -xJf dist/clang-retro-linux-x86_64.tar.xz
+          mv c/clang-retro-linux-x86_64 c/clang-retro-core-linux-x86_64
+          for n in $(cat sysroot-names); do
+            rm -rf "c/clang-retro-core-linux-x86_64/$n" "c/clang-retro-core-linux-x86_64/sysroots/$n"
+          done
+          rmdir c/clang-retro-core-linux-x86_64/sysroots 2>/dev/null || true
+          tar -C c -cf - clang-retro-core-linux-x86_64 | xz -T0 -9 > dist/clang-retro-core-linux-x86_64.tar.xz
+          rm -rf c
+          ls -l dist/clang-retro-core-linux-x86_64.tar.xz
       # The project was called clang-dos before. Until the users of the old
       # file names have moved, publish the Linux package and the sysroot
       # archives under those names too. The Windows packages are left out,
@@ -176,6 +192,7 @@ jobs:
             fi
             echo
             echo "- \`clang-retro-linux-x86_64.tar.xz\`: Linux x86_64 host (Ubuntu 24.04, Debian 13, Fedora 39 or newer)"
+            echo "- \`clang-retro-core-linux-x86_64.tar.xz\`: the Linux package without its sysroots, for \`packaging/install.sh\`"
             echo "- \`clang-retro-windows-x86_64.zip\` or \`.7z\` (same contents): Windows 10 or later, x86_64 host"
             echo "- \`clang-retro-sysroot-NAME.tar.xz\`: each sysroot of the packages alone (i8086-msdos, m68k-amigaos, m68k-atari-tos, mips-sgi-irix, sparc-sun-solaris, i386-pc-solaris, i386-unknown-freebsd, i386-unknown-netbsd, i386-pc-sco, powerpc-ibm-aix, i386-ibm-aixps2, the Windows ones, and macosx10.4: the Mac OS X 10.4 SDK of clang-retro/macosx-sdk with libc++ and the builtins for PowerPC and Intel, macosx10.0: the same for Mac OS X 10.0 and later on PowerPC, with libc99, macos11: the clean-room macOS 11 SDK of clang-retro/macosx-sdk for x86_64 and arm64, and macos-classic: classic Mac OS for 68k and PowerPC from clang-retro/mac-sdk, with picolibc, libstdc++ and macapp.py), for \`packaging/get-toolchain.sh -s NAME\`"
             echo "- \`clang-retro-win16-sdk.tar.xz\`, \`clang-retro-win32-sdk.tar.xz\`: the Windows SDKs alone (headers, import lists, libraries, config files and licences), to unpack over a package; every file in them can be passed on (see NOTICE.md in share/licenses)"
@@ -218,3 +235,68 @@ jobs:
             gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
               --title "clang-retro $TAG" --notes-file notes.md
           fi
+
+  # One Docker image for each target of packaging/install.sh, and
+  # ghcr.io/clang-retro/toolchain with all of them, made from the files of
+  # the release that the publish job made.
+  docker:
+    name: Docker image ${{ matrix.target }}
+    needs: [check, publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [all, dos, win16, win32, amiga, atari, cdi, irix, solaris, bsd, sco, aix, macos, macosx]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the release has the sysroots
+        id: have
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          T: ${{ matrix.target }}
+        run: |
+          curl -fsSL --retry 5 -o sums "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SHA256SUMS"
+          ok=true
+          if [ "$T" != all ]; then
+            for s in $(sh packaging/install.sh -l | awk -v t="$T" '$1 == t { $1 = ""; print }'); do
+              grep -q " \*\{0,1\}clang-retro-sysroot-$s\.tar\.xz\$" sums || { echo "::notice::$TAG has no $s, so there is no $T image"; ok=false; }
+            done
+          fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        if: steps.have.outputs.ok == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push
+        if: steps.have.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          T: ${{ matrix.target }}
+        run: |
+          if [ "$T" = all ]; then name=toolchain; else name=$T; fi
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
+          img=ghcr.io/$owner/$name
+          tags="-t $img:$TAG"
+          # "latest" is the newest numbered release. Until there is one, it
+          # is the nightly.
+          case $TAG in
+          v*) tags="$tags -t $img:latest" ;;
+          *) gh release list -R "$GITHUB_REPOSITORY" --json tagName -q '.[].tagName' | grep -q '^v' ||
+               tags="$tags -t $img:latest" ;;
+          esac
+          # An image of one target compiles for it with no --config option.
+          case $T in dos|amiga|atari|cdi|sco) cfg=$T ;; *) cfg= ;; esac
+          docker build --build-arg TAG="$TAG" --build-arg TARGETS="$T" --build-arg CONFIG="$cfg" \
+            $tags -f packaging/docker/Dockerfile packaging
+          printf '#include <stdio.h>\nint main(void) { puts("hello"); return 0; }\n' > hello.c
+          if [ -n "$cfg" ]; then
+            docker run --rm -v "$PWD:/src" "$img:$TAG" clang -O2 hello.c -o hello.out
+            ls -l hello.out
+          fi
+          docker push --all-tags "$img"
