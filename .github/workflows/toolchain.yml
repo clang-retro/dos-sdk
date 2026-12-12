@@ -858,9 +858,10 @@ jobs:
           done
           echo "EMUTOS_DIR=$RUNNER_TEMP/emutos" >> "$GITHUB_ENV"
       # os9run (cdi-sdk's) runs the CD-i program modules on unicorn; no
-      # CD-i ROM is used.
+      # CD-i ROM is used. python3 is the amitools virtualenv here (it is on
+      # PATH), which refuses --user, so unicorn goes into it.
       - name: Install unicorn
-        run: python3 -m pip install --user --break-system-packages unicorn
+        run: python3 -m pip install -q unicorn
       # qemu-irix runs the IRIX programs; no IRIX system is used.
       - name: Get qemu-irix
         id: qemu-irix
