@@ -13,7 +13,12 @@ runs it:
 - `.github/workflows/release.yml` publishes them: a tag `v*` pushed here
   makes a release of that name, and the `nightly` pre-release is rebuilt
   every night when any of the eight repositories has changed. Besides the
-  packages it has each sysroot alone (`clang-retro-sysroot-NAME.tar.xz`).
+  packages it has each sysroot alone (`clang-retro-sysroot-NAME.tar.xz`)
+  and the Linux package without its sysroots
+  (`clang-retro-core-linux-x86_64.tar.xz`, for `packaging/install.sh`).
+  Then the `docker` job makes one image for each target of
+  `packaging/install.sh` and pushes it to `ghcr.io/clang-retro/TARGET`
+  (refer to [Installing](../install.md)).
 
 ## Using the nightly instead of building
 
