@@ -15,6 +15,8 @@
 #                   win-vista-x64   the same, 64-bit
 #                   m68k-amigaos    AmigaOS 1.3 to 3.x, every 68k CPU
 #                   m68k-atari-tos  Atari ST, STe, TT and Falcon (TOS, GEM)
+#                   m68k-cdi        Philips CD-i (CD-RTOS, OS-9/68K) program
+#                                   modules
 #                   mips-sgi-irix   SGI IRIX 5.3 and 6.x, static programs, in
 #                                   the o32, n32 and 64 ABIs
 #                   sparc-sun-solaris  Solaris 2.5 to 11.4, 32-bit SPARC
@@ -56,10 +58,11 @@
 #   LLVM_SRC        clang-retro/llvm checkout
 #   DOS32A_ZIP      dos32a-735-bin.zip, the DOS/32A extender (i386-msdos)
 #   PICOLIBC_SRC    clang-retro/picolibc checkout (i8086-msdos, m68k-amigaos,
-#                   m68k-atari-tos, macos-classic, mips-sgi-irix, the Solaris ones,
+#                   m68k-atari-tos, m68k-cdi, macos-classic, mips-sgi-irix, the Solaris ones,
 #                   win32-picolibc)
 #   AMIGA_SDK       clang-retro/amiga-sdk checkout (m68k-amigaos)
 #   ATARI_SDK       clang-retro/atari-sdk checkout (m68k-atari-tos)
+#   CDI_SDK         clang-retro/cdi-sdk checkout (m68k-cdi)
 #   UNIX_SDK        clang-retro/unix-sdk checkout (mips-sgi-irix, Solaris,
 #                   FreeBSD, NetBSD)
 #   SCO_SDK         clang-retro/sco-sdk checkout (i386-pc-sco)
@@ -123,6 +126,13 @@ m68k-atari-tos)
   : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${ATARI_SDK:?set ATARI_SDK}"
   export PICOLIBC_SRC
   sh "$ATARI_SDK/build-sysroot.sh" "$SYSROOT"
+  ;;
+m68k-cdi)
+  # picolibc with its OS-9 layer, the builtins, and cdi-sdk's clean-room
+  # OS-9 headers and libcdi. Nothing from Philips or Microware is in it.
+  : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${CDI_SDK:?set CDI_SDK}"
+  export PICOLIBC_SRC
+  sh "$CDI_SDK/build-sysroot.sh" "$SYSROOT"
   ;;
 mips-sgi-irix)
   # picolibc with its IRIX layer and the builtins, for each ABI, from

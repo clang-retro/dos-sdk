@@ -18,6 +18,8 @@
 #   WIN32_SDK     clang-retro/win32-sdk checkout (config files, tools, README)
 #   AMIGA_SDK     clang-retro/amiga-sdk checkout (NDK installer, examples, README)
 #   ATARI_SDK     clang-retro/atari-sdk checkout (Hatari runner, examples, README)
+#   CDI_SDK       clang-retro/cdi-sdk checkout (os9run, examples, README);
+#                 optional, with the m68k-cdi sysroot
 #   UNIX_SDK      clang-retro/unix-sdk checkout (IRIX examples, qemu-irix and
 #                 import scripts, README); optional, with the mips-sgi-irix
 #                 sysroot
@@ -46,7 +48,7 @@ keep="clang clang++ clang-cpp clang-cl clang-format clang-scan-deps lld ld.lld
  lld-link llvm-ar llvm-ranlib llvm-nm llvm-objcopy llvm-objdump llvm-strip
  llvm-size llvm-readobj llvm-readelf llvm-rc llvm-windres llvm-dlltool llvm-lib
  llvm-cxxfilt llvm-strings llvm-symbolizer llvm-ml llvm-elf2hunk
- llvm-elf2tos llvm-elf2coff llvm-exe2cmd llvm-mlb xcoff-ld"
+ llvm-elf2tos llvm-elf2os9 llvm-elf2coff llvm-exe2cmd llvm-mlb xcoff-ld"
 for t in $keep; do
   if [ -e "$inst/bin/$t$x" ] || [ -L "$inst/bin/$t$x" ]; then
     if [ -n "$x" ]; then
@@ -85,6 +87,10 @@ cp "$SYSROOTS/i386-msdos/share/licenses/DOS32A-license.txt" "$out/share/licenses
 # The driver looks for the AmigaOS sysroot next to bin, as for DOS.
 cp -R "$SYSROOTS/m68k-amigaos" "$out/m68k-amigaos"
 cp -R "$SYSROOTS/m68k-atari-tos" "$out/m68k-atari-tos"
+# The driver looks for the CD-i sysroot next to bin too.
+cdi=
+if [ -n "${CDI_SDK:-}" ] && [ -d "$SYSROOTS/m68k-cdi" ]; then cdi=1; fi
+if [ -n "$cdi" ]; then cp -R "$SYSROOTS/m68k-cdi" "$out/m68k-cdi"; fi
 irix=
 if [ -n "${UNIX_SDK:-}" ] && [ -d "$SYSROOTS/mips-sgi-irix" ]; then irix=1; fi
 if [ -n "$irix" ]; then cp -R "$SYSROOTS/mips-sgi-irix" "$out/mips-sgi-irix"; fi
@@ -194,6 +200,13 @@ if [ -n "$bsd" ]; then
   cp "$UNIX_SDK/bsd/tools/bsdrun.c" "$out/share/clang-retro/"
   cp "$UNIX_SDK/bsd/README.md" "$out/share/clang-retro/docs/bsd-README.md"
 fi
+if [ -n "$cdi" ]; then
+  mkdir -p "$out/share/clang-retro/cdi-examples"
+  cp "$CDI_SDK"/examples/*.c "$out/share/clang-retro/cdi-examples/"
+  cp "$CDI_SDK/tools/os9run.py" "$out/share/clang-retro/"
+  cp "$CDI_SDK/README.md" "$out/share/clang-retro/docs/cdi-README.md"
+  copy_docs cdi "$CDI_SDK"
+fi
 if [ -n "$sco" ]; then
   mkdir -p "$out/share/clang-retro/sco-examples"
   cp "$SCO_SDK"/examples/*.c "$out/share/clang-retro/sco-examples/"
@@ -217,7 +230,7 @@ if [ -n "$aixps2" ]; then
     copy_docs aix "$AIX_SDK"
   fi
 fi
-for os in msdos amigaos tos irix solaris bsd sco aix aixps2; do
+for os in msdos amigaos tos os9 irix solaris bsd sco aix aixps2; do
   if [ -f "$PICOLIBC_SRC/libos/$os/README.md" ]; then
     cp "$PICOLIBC_SRC/libos/$os/README.md" \
       "$out/share/clang-retro/docs/picolibc-$os-README.md"
@@ -258,6 +271,7 @@ for s in win16-sdk:$WIN16_SDK win32-sdk:$WIN32_SDK; do
 done
 cp "$ATARI_SDK/LICENSE" "$out/share/licenses/atari-sdk-LICENSE"
 if [ -n "$irix$solaris$bsd" ]; then cp "$UNIX_SDK/LICENSE" "$out/share/licenses/unix-sdk-LICENSE"; fi
+if [ -n "$cdi" ]; then cp "$CDI_SDK/LICENSE" "$out/share/licenses/cdi-sdk-LICENSE"; fi
 if [ -n "$sco" ]; then cp "$SCO_SDK/LICENSE" "$out/share/licenses/sco-sdk-LICENSE"; fi
 if [ -n "$aix$aixps2" ]; then cp "$AIX_SDK/LICENSE" "$out/share/licenses/aix-sdk-LICENSE"; fi
 cp "$LLVM_SRC/llvm/LICENSE.TXT" "$out/share/licenses/LLVM-LICENSE.TXT"

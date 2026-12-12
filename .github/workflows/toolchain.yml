@@ -49,6 +49,9 @@ on:
       atari_sdk_ref:
         description: clang-retro/atari-sdk branch, tag or commit
         default: main
+      cdi_sdk_ref:
+        description: clang-retro/cdi-sdk branch, tag or commit
+        default: main
       unix_sdk_ref:
         description: clang-retro/unix-sdk branch, tag or commit
         default: main
@@ -92,6 +95,9 @@ on:
         type: string
         default: main
       atari_sdk_ref:
+        type: string
+        default: main
+      cdi_sdk_ref:
         type: string
         default: main
       unix_sdk_ref:
@@ -175,6 +181,7 @@ jobs:
       amiga: ${{ steps.refs.outputs.amiga }}
       consoleui: ${{ steps.refs.outputs.consoleui }}
       atari: ${{ steps.refs.outputs.atari }}
+      cdi: ${{ steps.refs.outputs.cdi }}
       unix: ${{ steps.refs.outputs.unix }}
       sco: ${{ steps.refs.outputs.sco }}
       aix: ${{ steps.refs.outputs.aix }}
@@ -196,6 +203,7 @@ jobs:
           AMIGA_REF: ${{ inputs.amiga_sdk_ref || 'main' }}
           CONSOLEUI_REF: ${{ inputs.consoleui_ref || 'main' }}
           ATARI_REF: ${{ inputs.atari_sdk_ref || 'main' }}
+          CDI_REF: ${{ inputs.cdi_sdk_ref || 'main' }}
           UNIX_REF: ${{ inputs.unix_sdk_ref || 'main' }}
           SCO_REF: ${{ inputs.sco_sdk_ref || 'main' }}
           AIX_REF: ${{ inputs.aix_sdk_ref || 'main' }}
@@ -223,6 +231,7 @@ jobs:
           amiga=$(resolve clang-retro/amiga-sdk "$AMIGA_REF")
           consoleui=$(resolve clang-retro/consoleui "$CONSOLEUI_REF")
           atari=$(resolve clang-retro/atari-sdk "$ATARI_REF")
+          cdi=$(resolve clang-retro/cdi-sdk "$CDI_REF")
           unix=$(resolve clang-retro/unix-sdk "$UNIX_REF")
           sco=$(resolve clang-retro/sco-sdk "$SCO_REF")
           aix=$(resolve clang-retro/aix-sdk "$AIX_REF")
@@ -240,12 +249,13 @@ jobs:
             echo "amiga=$amiga"
             echo "consoleui=$consoleui"
             echo "atari=$atari"
+            echo "cdi=$cdi"
             echo "unix=$unix"
             echo "sco=$sco"
             echo "aix=$aix"
             echo "macosx=$macosx"
             echo "mac=$mac"
-            echo "sources=llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac consoleui $consoleui"
+            echo "sources=llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari cdi-sdk $cdi unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac consoleui $consoleui"
             echo "hosts=$hosts"
           } | tee -a "$GITHUB_OUTPUT"
           {
@@ -262,6 +272,7 @@ jobs:
             echo "clang-retro/win32-sdk $win32  ($WIN32_REF)"
             echo "clang-retro/amiga-sdk $amiga  ($AMIGA_REF)"
             echo "clang-retro/atari-sdk $atari  ($ATARI_REF)"
+            echo "clang-retro/cdi-sdk $cdi  ($CDI_REF)"
             echo "clang-retro/unix-sdk $unix  ($UNIX_REF)"
             echo "clang-retro/sco-sdk $sco  ($SCO_REF)"
             echo "clang-retro/aix-sdk $aix  ($AIX_REF)"
@@ -279,7 +290,8 @@ jobs:
             echo "the AmigaOS one from amiga-sdk, whose AmigaOS headers are built"
             echo "from AROS at the commit in its tools/fetch-aros.sh. No NDK file"
             echo "is included. The Atari TOS sysroot comes from atari-sdk; no Atari"
-            echo "ROM is included. The SGI IRIX sysroot comes from unix-sdk"
+            echo "ROM is included. The CD-i sysroot comes from cdi-sdk; nothing"
+            echo "from Philips or Microware is included. The SGI IRIX sysroot comes from unix-sdk"
             echo "(picolibc for static programs); nothing from IRIX is included."
             echo "The SCO sysroot comes from sco-sdk; nothing from SCO is included."
             echo "The AIX sysroot comes from aix-sdk; nothing from IBM is included."
@@ -430,6 +442,12 @@ jobs:
             names: macos-classic
             source: macsdk
             picolibc: true
+          # The Philips CD-i (OS-9/68K) from cdi-sdk: its headers, libcdi
+          # and picolibc with its OS-9 layer.
+          - group: cdi
+            names: m68k-cdi
+            source: cdisdk
+            picolibc: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -497,6 +515,13 @@ jobs:
           path: macosx-sdk
           persist-credentials: false
       - uses: actions/checkout@v4
+        if: matrix.source == 'cdisdk'
+        with:
+          repository: clang-retro/cdi-sdk
+          ref: ${{ needs.setup.outputs.cdi }}
+          path: cdi-sdk
+          persist-credentials: false
+      - uses: actions/checkout@v4
         if: matrix.source == 'macsdk'
         with:
           repository: clang-retro/mac-sdk
@@ -508,7 +533,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: sysroot-*.tar
-          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, needs.setup.outputs.consoleui, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/packaging/build-sysroot.sh') }}
+          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, needs.setup.outputs.consoleui, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'cdisdk' && needs.setup.outputs.cdi || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION)))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/packaging/build-sysroot.sh') }}
       - name: Install build tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -599,7 +624,7 @@ jobs:
             BIN=$PWD/tools/bin LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc CONSOLEUI=$PWD/consoleui \
             MINGW_SRC=$PWD/mingw-w64 LIBUNICOWS_SRC=$PWD/libunicows WORK=$PWD/work-$name \
             GCC_SRC=$([ -d gcc ] && echo "$PWD/gcc") \
-            WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk \
+            WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk CDI_SDK=$PWD/cdi-sdk \
             UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk MACOSX_SDK=$PWD/macosx-sdk MAC_SDK=$PWD/mac-sdk DOS32A_ZIP=$PWD/dos32a-735-bin.zip \
               sh sdk/packaging/build-sysroot.sh "$name" "sysroot-$name/sysroot"
             tar -cf "sysroot-$name.tar" -C "sysroot-$name" sysroot
@@ -650,6 +675,7 @@ jobs:
             libos/msdos/README.md
             libos/amigaos/README.md
             libos/tos/README.md
+            libos/os9/README.md
             libos/irix/README.md
             libos/solaris/README.md
             libos/bsd/README.md
@@ -686,6 +712,12 @@ jobs:
           repository: clang-retro/atari-sdk
           ref: ${{ needs.setup.outputs.atari }}
           path: atari-sdk
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clang-retro/cdi-sdk
+          ref: ${{ needs.setup.outputs.cdi }}
+          path: cdi-sdk
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -746,7 +778,7 @@ jobs:
           LLVM_PREFIX=$PWD/llvm-install JWLINK=$PWD/$jw SYSROOTS=$PWD/sysroots \
           WIDL_DIR=$PWD/widl-bin/${{ matrix.host }} \
           LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc JWLINK_SRC=$PWD/jwlink \
-          WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk \
+          WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk CDI_SDK=$PWD/cdi-sdk \
           UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk CONSOLEUI=$PWD/consoleui BRANCHES=$PWD/BRANCHES.txt \
             sh sdk/packaging/assemble.sh ${{ matrix.host }} "dist/$name"
       # The headers of win16-sdk against Wine's .spec files and mingw-w64,
@@ -825,6 +857,10 @@ jobs:
             unzip -q -j "$f" '*/etos*us.img'
           done
           echo "EMUTOS_DIR=$RUNNER_TEMP/emutos" >> "$GITHUB_ENV"
+      # os9run (cdi-sdk's) runs the CD-i program modules on unicorn; no
+      # CD-i ROM is used.
+      - name: Install unicorn
+        run: python3 -m pip install --user --break-system-packages unicorn
       # qemu-irix runs the IRIX programs; no IRIX system is used.
       - name: Get qemu-irix
         id: qemu-irix

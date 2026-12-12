@@ -2,7 +2,8 @@
 # Smoke test for a clang-retro package: builds hello world (and C++ where the
 # target has it) for every target, checks the outputs with the package's
 # checkers, and runs them in emu2 (DOS), Wine (Windows), vamos (AmigaOS)
-# Hatari with EmuTOS (Atari) and qemu-irix (IRIX) when available.
+# Hatari with EmuTOS (Atari), os9run (CD-i, with the unicorn Python
+# package) and qemu-irix (IRIX) when available.
 #
 #   sh smoke-test.sh                 test the package this script is in
 #   PKG=/path/to/package sh smoke-test.sh
@@ -66,6 +67,18 @@ runatari() {
   else
     skip=$((skip + 1))
   fi
+}
+# os9run (cdi-sdk's) runs OS-9 program modules on unicorn; no CD-i ROM is used.
+runcdi() {
+  if [ -f "$tools/os9run.py" ] && "$PY" -c 'import unicorn' 2>/dev/null; then
+    check "run $1" "$2" "$PY" "$tools/os9run.py" $4 "$3" smoke
+  else
+    skip=$((skip + 1))
+  fi
+}
+# modcheck NAME FILE: an OS-9 module starts with the sync code 0x4AFC
+modcheck() {
+  if [ "$(od -An -tx1 -N2 "$2" | tr -d ' ')" = 4afc ]; then ok "module $1"; else bad "module $1" /dev/null; fi
 }
 # prgcheck NAME FILE: a GEMDOS executable starts with 0x601A
 prgcheck() {
@@ -363,6 +376,17 @@ done
 build "atari-gem" atari-gem.prg $CC --config=atari.cfg -O2 "$tools/atari-examples/gemhello.c" -lgem &&
   prgcheck "atari-gem" atari-gem.prg
 
+if [ -d "$PKG/m68k-cdi" ]; then
+  echo "== Philips CD-i (m68k-cdi)"
+  for cpu in 68000 68020; do
+    build "cdi-$cpu" "cdi-$cpu" $CC --config=cdi.cfg -mcpu=$cpu -O2 hello.c &&
+      modcheck "cdi-$cpu" "cdi-$cpu" &&
+      runcdi "cdi-$cpu" "Hello, world from smoke! 42 123456789 3.25" "cdi-$cpu" "--cpu $cpu"
+  done
+  build "cdi-sysinfo" cdi-sysinfo $CC --config=cdi.cfg -O2 "$tools/cdi-examples/sysinfo.c" &&
+    modcheck "cdi-sysinfo" cdi-sysinfo
+fi
+
 if [ -d "$PKG/mips-sgi-irix" ]; then
   echo "== SGI IRIX (mips-sgi-irix, mips64-sgi-irix)"
   for a in o32:irix.cfg:qemu-irix n32:irixn32.cfg:qemu-irixn32 64:irix64.cfg:qemu-irix64; do
@@ -481,5 +505,5 @@ else
   skip=$((skip + 1))
 fi
 
-echo "== $pass passed, $fail failed, $skip runs skipped (no emu2, DOSBox, Wine, vamos, Hatari or qemu-irix)"
+echo "== $pass passed, $fail failed, $skip runs skipped (no emu2, DOSBox, Wine, vamos, Hatari, unicorn or qemu-irix)"
 [ "$fail" = 0 ]

@@ -54,6 +54,11 @@ fi
 if [ -d "$LLVM_SRC/llvm/tools/llvm-elf2coff" ]; then
   components="$components;llvm-elf2coff"
 fi
+# OS-9/68K and the CD-i: the driver turns lld's ELF output into an OS-9
+# program module with it.
+if [ -d "$LLVM_SRC/llvm/tools/llvm-elf2os9" ]; then
+  components="$components;llvm-elf2os9"
+fi
 # CP/M-86: the driver turns the linked .COM or .EXE file into a CMD file.
 if [ -d "$LLVM_SRC/llvm/tools/llvm-exe2cmd" ]; then
   components="$components;llvm-exe2cmd"
