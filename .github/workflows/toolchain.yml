@@ -305,20 +305,20 @@ jobs:
             echo "Windows host: mingw-w64 GCC (posix threads), linked statically."
           } > BRANCHES.txt
           cat BRANCHES.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           name: branches
           path: BRANCHES.txt
       # JWlink takes half a minute, so it is built here rather than in a job
       # of its own that would wait for a runner.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/dos-sdk
           ref: ${{ steps.refs.outputs.sdk }}
           path: sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/jwlink
           ref: ${{ steps.refs.outputs.jwlink }}
@@ -331,13 +331,13 @@ jobs:
           JWLINK_SRC=$PWD/jwlink sh sdk/packaging/build-jwlink.sh windows out/jwlink.exe
           file out/*
           test -x out/jwlink && test -f out/jwlink.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           name: jwlink
           path: out/
       # widl, Wine's IDL compiler, from mingw-w64, and win32-sdk's midl.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/win32-sdk
           ref: ${{ steps.refs.outputs.win32 }}
@@ -357,7 +357,7 @@ jobs:
           file widl/*/*
           test -x widl/linux/widl && test -x widl/linux/midl
           test -f widl/windows/widl.exe && test -f widl/windows/midl.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           name: widl
@@ -371,7 +371,7 @@ jobs:
     outputs:
       key: ${{ steps.llvm.outputs.key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
@@ -390,7 +390,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
@@ -449,7 +449,7 @@ jobs:
             source: cdisdk
             picolibc: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
@@ -457,7 +457,7 @@ jobs:
           persist-credentials: false
       # win16-sdk for the DOS sysroot (its Windows 1.x-3.x libraries),
       # win32-sdk for the Windows ones.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.winsdk
         with:
           repository: clang-retro/${{ matrix.winsdk }}
@@ -465,63 +465,63 @@ jobs:
           path: ${{ matrix.winsdk }}
           persist-credentials: false
       # consoleui for the DOS sysroot (its graphics and text-mode libraries).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.group == 'dos'
         with:
           repository: clang-retro/consoleui
           ref: ${{ needs.setup.outputs.consoleui }}
           path: consoleui
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.group == 'dos'
         with:
           repository: clang-retro/amiga-sdk
           ref: ${{ needs.setup.outputs.amiga }}
           path: amiga-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.group == 'dos'
         with:
           repository: clang-retro/atari-sdk
           ref: ${{ needs.setup.outputs.atari }}
           path: atari-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.group == 'dos'
         with:
           repository: clang-retro/unix-sdk
           ref: ${{ needs.setup.outputs.unix }}
           path: unix-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.group == 'dos'
         with:
           repository: clang-retro/sco-sdk
           ref: ${{ needs.setup.outputs.sco }}
           path: sco-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.group == 'dos'
         with:
           repository: clang-retro/aix-sdk
           ref: ${{ needs.setup.outputs.aix }}
           path: aix-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.source == 'macosx'
         with:
           repository: clang-retro/macosx-sdk
           ref: ${{ needs.setup.outputs.macosx }}
           path: macosx-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.source == 'cdisdk'
         with:
           repository: clang-retro/cdi-sdk
           ref: ${{ needs.setup.outputs.cdi }}
           path: cdi-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.source == 'macsdk'
         with:
           repository: clang-retro/mac-sdk
@@ -530,7 +530,7 @@ jobs:
           persist-credentials: false
       - name: Look for these sysroots in the cache
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: sysroot-*.tar
           key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, needs.setup.outputs.consoleui, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'cdisdk' && needs.setup.outputs.cdi || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION)))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/packaging/build-sysroot.sh') }}
@@ -542,11 +542,11 @@ jobs:
       - name: Install unicorn
         if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'macsdk'
         run: python3 -m pip install --user --break-system-packages unicorn
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.cache.outputs.cache-hit != 'true'
         with:
           name: llvm-linux
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.cache.outputs.cache-hit != 'true'
         with:
           name: jwlink
@@ -558,7 +558,7 @@ jobs:
           install -m 755 jwlink-bin/jwlink tools/bin/jwlink
       # Only the runtimes' sources: the whole of llvm takes a minute to check out.
       # libc++ uses LLVM libc's shared headers (libc/shared) for charconv.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.cache.outputs.cache-hit != 'true'
         with:
           repository: clang-retro/llvm
@@ -577,7 +577,7 @@ jobs:
             runtimes
             third-party
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.cache.outputs.cache-hit != 'true' && (matrix.source == 'picolibc' || matrix.picolibc)
         with:
           repository: clang-retro/picolibc
@@ -631,7 +631,7 @@ jobs:
             rm -rf "work-$name" "sysroot-$name"
             echo "::endgroup::"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           name: sysroots-${{ matrix.group }}
@@ -650,13 +650,13 @@ jobs:
       matrix:
         host: ${{ fromJSON(needs.setup.outputs.hosts) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/dos-sdk
           ref: ${{ needs.setup.outputs.sdk }}
           path: sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/llvm
           ref: ${{ needs.setup.outputs.llvm }}
@@ -665,7 +665,7 @@ jobs:
           sparse-checkout: llvm/LICENSE.TXT
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/picolibc
           ref: ${{ needs.setup.outputs.picolibc }}
@@ -682,63 +682,63 @@ jobs:
             libos/sco/README.md
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/jwlink
           ref: ${{ needs.setup.outputs.jwlink }}
           path: jwlink
           sparse-checkout: Ver
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/win16-sdk
           ref: ${{ needs.setup.outputs.win16 }}
           path: win16-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/win32-sdk
           ref: ${{ needs.setup.outputs.win32 }}
           path: win32-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/amiga-sdk
           ref: ${{ needs.setup.outputs.amiga }}
           path: amiga-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/atari-sdk
           ref: ${{ needs.setup.outputs.atari }}
           path: atari-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/cdi-sdk
           ref: ${{ needs.setup.outputs.cdi }}
           path: cdi-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/unix-sdk
           ref: ${{ needs.setup.outputs.unix }}
           path: unix-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/sco-sdk
           ref: ${{ needs.setup.outputs.sco }}
           path: sco-sdk
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/aix-sdk
           ref: ${{ needs.setup.outputs.aix }}
           path: aix-sdk
           persist-credentials: false
       # consoleui's <graph.h> test, for the smoke test.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: clang-retro/consoleui
           ref: ${{ needs.setup.outputs.consoleui }}
@@ -746,22 +746,22 @@ jobs:
           sparse-checkout: tests/msgraph.c
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: llvm-${{ matrix.host }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sysroots-*
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: jwlink
           path: jwlink-bin
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: widl
           path: widl-bin
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: branches
       - name: Assemble
@@ -806,7 +806,7 @@ jobs:
             fi
           done
           ls -l sdk-dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.host == 'linux'
         with:
           if-no-files-found: ignore
@@ -826,7 +826,7 @@ jobs:
           fi
           rm -rf "$name"
           ls -l
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           name: clang-retro-${{ matrix.host }}-x86_64
@@ -865,7 +865,7 @@ jobs:
       # qemu-irix runs the IRIX programs; no IRIX system is used.
       - name: Get qemu-irix
         id: qemu-irix
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: qemu-irix
           key: qemu-irix-${{ hashFiles('unix-sdk/irix/tools/build-qemu-irix.sh') }}
@@ -876,7 +876,7 @@ jobs:
           WORK=$RUNNER_TEMP/build-qemu-irix sh unix-sdk/irix/tools/build-qemu-irix.sh qemu-irix
       - name: Get emu2
         id: emu2
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: emu2/emu2
           key: emu2-${{ env.EMU2_SHA }}
@@ -913,7 +913,7 @@ jobs:
           cc -O2 -o aixps2run aix-sdk/tools/aixps2run.c
           HOSTRUN=$hostrun EMU2=$PWD/emu2/emu2 DOSBOX=dosbox WINE=wine VAMOS=vamos QEMU_IRIX_DIR=$PWD/qemu-irix BSDRUN=$PWD/bsdrun SCORUN=$PWD/scorun AIXRUN=$PWD/aixrun AIXPS2RUN=$PWD/aixps2run OUT=$PWD/smoke-out \
             xvfb-run -a sh "$pkg/smoke-test.sh" 2>&1 | tee smoke.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: smoke-out-${{ matrix.host }}

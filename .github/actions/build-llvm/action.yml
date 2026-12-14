@@ -38,7 +38,7 @@ runs:
 
     - name: Look for this LLVM in the cache
       id: install
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: llvm-install
         key: llvm-${{ inputs.host }}-${{ inputs.llvm-sha }}-${{ hashFiles(format('{0}/packaging/build-llvm.sh', inputs.sdk-path)) }}
@@ -83,7 +83,7 @@ runs:
 
     - name: Check out clang-retro/llvm
       if: steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         repository: clang-retro/llvm
         ref: ${{ inputs.llvm-sha }}
@@ -93,7 +93,7 @@ runs:
 
     - name: Restore the compiler cache
       if: steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: .ccache
         key: ccache-llvm-${{ inputs.host }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -117,14 +117,14 @@ runs:
 
     - name: Save the compiler cache
       if: always() && steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: .ccache
         key: ccache-llvm-${{ inputs.host }}-${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: Save this LLVM in the cache
       if: steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: llvm-install
         key: ${{ steps.install.outputs.cache-primary-key }}
@@ -136,7 +136,7 @@ runs:
         tar -C llvm-install -cf llvm-${{ inputs.host }}.tar .
         ls -l llvm-${{ inputs.host }}.tar
 
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         if-no-files-found: error
         name: llvm-${{ inputs.host }}
