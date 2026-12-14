@@ -247,17 +247,36 @@ for v in win32s nt31 nt35 nt351 nt4 win95 win95-crtdll win98 winme win2000 winxp
     { check "check-imports $v-threads" "" $PY "$tools/check-imports.py" $chk "$v-threads.exe"; runwin "$v-threads" "threads total 10000 OK" "$v-threads.exe"; }
 done
 
+# Windows XP x64 and Server 2003 x64 (winxp-x64.cfg), C and C++ (libc++):
+# the imports must be in NT 5.2.
+if [ -f "$PKG/bin/winxp-x64.cfg" ] && [ -d "$PKG/sysroots/winxp-x64" ]; then
+  echo "== Windows XP x64 and Server 2003 x64"
+  v=winxp-x64
+  build "$v" "$v.exe" $CC --config=$v.cfg -O2 hello.c &&
+    { check "check-imports $v" "" $PY "$tools/check-imports.py" --nt 5.2 "$v.exe"; runwin "$v" "Hello, world from smoke! 42 123456789 3.25" "$v.exe"; }
+  for p in hello.cpp:"Hello, world from smoke! 42" \
+      except.cpp:"caught boom, 1 destructor ran" \
+      threads.cpp:"threads total 10000 OK"; do
+    src=${p%%:*} want=${p#*:} t=$v-${src%.cpp}
+    build "$t" "$t.exe" $CXX --config=$v.cfg -O2 "$src" || continue
+    check "check-imports $t" "" $PY "$tools/check-imports.py" --nt 5.2 "$t.exe"
+    runwin "$t" "$want" "$t.exe"
+  done
+fi
+
 # The same with libstdc++ (GCC's C++ library), on every 32 and 64-bit
 # Windows, when the package's sysroots have it.
 if ls "$PKG"/sysroots/win2k-xp/lib/gcc/mingw32/*/libstdc++.a >/dev/null 2>&1; then
   for v in win32s nt31 nt35 nt351 nt4 win95 win95-crtdll win98 winme win2000 winxp \
-      vista win7 win10 win10-x64; do
+      vista win7 win10 win10-x64 winxp-x64; do
+    [ -f "$PKG/bin/$v.cfg" ] || continue
     case $v in
     win32s | nt31) chk="--nt 3.10" ;;
     nt35) chk="--nt 3.50" ;;
     nt351) chk="--nt 3.51" ;;
     win2000) chk="--nt 5.0" ;;
     winxp) chk="--nt 5.1" ;;
+    winxp-x64) chk="--nt 5.2" ;;
     *) chk="" ;;
     esac
     for p in hello.cpp:"Hello, world from smoke! 42" \
@@ -265,7 +284,7 @@ if ls "$PKG"/sysroots/win2k-xp/lib/gcc/mingw32/*/libstdc++.a >/dev/null 2>&1; th
         threads.cpp:"threads total 10000 OK"; do
       src=${p%%:*} want=${p#*:} t=$v-gnu-${src%.cpp}
       build "$t" "$t.exe" $CXX --config=$v.cfg -stdlib=libstdc++ -O2 "$src" || continue
-      # check-imports.py is for 32-bit Windows before Vista.
+      # check-imports.py is for Windows before Vista.
       case $v in
       vista | win7 | win10 | win10-x64) ;;
       *) check "check-imports $t" "" $PY "$tools/check-imports.py" $chk "$t.exe" ;;
