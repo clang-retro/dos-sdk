@@ -124,18 +124,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: clang-retro-*
           path: dist
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: branches
           path: dist
       # Each sysroot alone, as in the packages, for builds that need only
       # one (packaging/get-toolchain.sh -s NAME).
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sysroots-*
           path: sysroots
@@ -251,7 +251,7 @@ jobs:
       matrix:
         target: [all, dos, win16, win32, amiga, atari, cdi, irix, solaris, bsd, sco, aix, macos, macosx]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check that the release has the sysroots
         id: have
         env:
@@ -266,7 +266,7 @@ jobs:
             done
           fi
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: steps.have.outputs.ok == 'true'
         with:
           registry: ghcr.io
