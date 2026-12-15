@@ -2,7 +2,7 @@
 #
 # - Pushing a tag v* here makes a release of that name, built from this
 #   commit and the default branches of llvm, picolibc and JWlink.
-# - Every night, when any of the seven repositories has changed, the
+# - Every night, when any source repository has changed, the
 #   "nightly" pre-release is rebuilt from the default branches.
 # - Run it by hand (Actions > Release > Run workflow) for a nightly now, or
 #   with a tag name for a release from chosen branches.
@@ -72,7 +72,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             # Skip the nightly when no repository has moved since the last one.
             head() { git ls-remote "https://github.com/clang-retro/$1" "refs/heads/$2" | cut -f1; }
-            now="llvm $(head llvm main) picolibc $(head picolibc main) jwlink $(head JWlink master) dos-sdk $GITHUB_SHA win16-sdk $(head win16-sdk main) win32-sdk $(head win32-sdk main) amiga-sdk $(head amiga-sdk main) atari-sdk $(head atari-sdk main) cdi-sdk $(head cdi-sdk main) unix-sdk $(head unix-sdk main) sco-sdk $(head sco-sdk main) aix-sdk $(head aix-sdk main)"
+            now="llvm $(head llvm main) picolibc $(head picolibc main) jwlink $(head JWlink master) dos-sdk $GITHUB_SHA win16-sdk $(head win16-sdk main) win32-sdk $(head win32-sdk main) amiga-sdk $(head amiga-sdk main) atari-sdk $(head atari-sdk main) cdi-sdk $(head cdi-sdk main) unix-sdk $(head unix-sdk main) sco-sdk $(head sco-sdk main) aix-sdk $(head aix-sdk main) macosx-sdk $(head macosx-sdk main) mac-sdk $(head mac-sdk main) consoleui $(head consoleui main)"
             # No nightly yet (or an unreadable one) means build it.
             body=$(gh release view nightly --json body -q .body 2>/dev/null || true)
             last=$(printf '%s\n' "$body" | sed -n 's/^<!-- sources: \(.*\) -->$/\1/p')
@@ -124,18 +124,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: clang-retro-*
           path: dist
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: branches
           path: dist
       # Each sysroot alone, as in the packages, for builds that need only
       # one (packaging/get-toolchain.sh -s NAME).
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sysroots-*
           path: sysroots
@@ -251,7 +251,7 @@ jobs:
       matrix:
         target: [all, dos, win16, win32, amiga, atari, cdi, irix, solaris, bsd, sco, aix, macos, macosx]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check that the release has the sysroots
         id: have
         env:
@@ -266,7 +266,7 @@ jobs:
             done
           fi
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: steps.have.outputs.ok == 'true'
         with:
           registry: ghcr.io

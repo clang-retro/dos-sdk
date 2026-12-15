@@ -9,6 +9,7 @@
 #   PKG=/path/to/package sh smoke-test.sh
 #   HOSTRUN=wine sh smoke-test.sh    test a Windows-hosted package under Wine
 #   EMU2=/path/to/emu2 WINE=wine VAMOS=vamos
+#   WINE_ARM64=cmd WINE_ARM=cmd      Wine for ARM64 and ARM32 programs
 #   EMUTOS_DIR=dir (with hatari on PATH)
 #   QEMU_IRIX_DIR=dir (qemu-irix, qemu-irixn32, qemu-irix64, qemu-solaris,
 #   qemu-solarisx86)
@@ -36,8 +37,10 @@ cp "$tools"/amiga-examples/window.c "$tools"/amiga-examples/alibtest.c "$OUT/"
 cd "$OUT" || exit 1
 if [ -n "$HOSTRUN" ]; then
   CC="$HOSTRUN $PKG/bin/clang.exe" CXX="$HOSTRUN $PKG/bin/clang++.exe"
+  READOBJ="$HOSTRUN $PKG/bin/llvm-readobj.exe"
 else
   CC="$PKG/bin/clang" CXX="$PKG/bin/clang++"
+  READOBJ="$PKG/bin/llvm-readobj"
 fi
 pass=0 fail=0 skip=0
 ok() { pass=$((pass + 1)); echo "PASS $1"; }
@@ -351,7 +354,7 @@ done
 if [ -f "$PKG/bin/win32-picolibc-emutls.cfg" ]; then
   if build win32-picolibc-tlsdll tlsdll.dll $CXX --config=win32-picolibc-emutls.cfg -O2 -shared tlsdll.cpp; then
     nocrt win32-picolibc-tlsdll tlsdll.dll
-    if "$PKG/bin/llvm-readobj" --coff-tls-directory tlsdll.dll | grep -q AddressOfCallBacks; then
+    if $READOBJ --coff-tls-directory tlsdll.dll | grep -q AddressOfCallBacks; then
       bad "no TLS directory win32-picolibc-tlsdll" /dev/null
     else
       ok "no TLS directory win32-picolibc-tlsdll"
@@ -374,6 +377,38 @@ for v in win7 win10-x64; do
   build "$v-threads" "$v-threads.exe" $CXX --config=$v.cfg -O2 threads.cpp &&
     runwin "$v-threads" "threads total 10000 OK" "$v-threads.exe"
 done
+
+echo "== Windows on ARM (ARM64 and ARMv7)"
+# pemachine NAME FILE MACHINE: the PE file is for MACHINE (llvm-readobj's
+# name, such as IMAGE_FILE_MACHINE_ARM64)
+pemachine() {
+  if $READOBJ --file-headers "$2" | grep -q "Machine: $3 "; then
+    ok "machine $1"; else bad "machine $1" /dev/null; fi
+}
+# Wine for ARM64 or ARM32 Linux runs these programs (WINE_ARM64, WINE_ARM:
+# for example a script that runs wine in an ARM chroot with qemu-user).
+runwinarm() {
+  if [ -n "$1" ]; then check "run $2" "$3" $1 "$4" smoke; else skip=$((skip + 1)); fi
+}
+if [ -d "$PKG/sysroots/win-arm64" ]; then
+  for v in win10-arm64:ARM64 win8-arm:ARMNT win81-arm:ARMNT win10-arm:ARMNT; do
+    m=${v#*:} v=${v%%:*}
+    if [ $m = ARM64 ]; then w=${WINE_ARM64:-}; else w=${WINE_ARM:-}; fi
+    for p in hello.c:"Hello, world from smoke! 42 123456789 3.25" \
+        hello.cpp:"Hello, world from smoke! 42" \
+        except.cpp:"caught boom, 1 destructor ran" \
+        threads.cpp:"threads total 10000 OK"; do
+      src=${p%%:*} want=${p#*:} t=$v-${src%.*}-${src##*.}
+      case $src in *.cpp) cc=$CXX ;; *) cc=$CC ;; esac
+      build "$t" "$t.exe" $cc --config=$v.cfg -O2 "$src" || continue
+      pemachine "$t" "$t.exe" IMAGE_FILE_MACHINE_$m
+      runwinarm "$w" "$t" "$want" "$t.exe"
+    done
+  done
+else
+  echo "SKIP Windows on ARM (no win-arm64 sysroot)"
+  skip=$((skip + 1))
+fi
 
 echo "== AmigaOS (m68k-amigaos)"
 for cpu in 68000 68020 68040; do

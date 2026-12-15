@@ -12,8 +12,10 @@ runs it:
   other branches; the packages are the run's artifacts.
 - `.github/workflows/release.yml` publishes them: a tag `v*` pushed here
   makes a release of that name, and the `nightly` pre-release is rebuilt
-  every night when any of the eight repositories has changed. Besides the
-  packages it has each sysroot alone (`clang-retro-sysroot-NAME.tar.xz`)
+  every night when a source repository has changed. The source
+  repositories are the repositories of the `sources` line in the release
+  notes. Besides the packages it has each sysroot alone
+  (`clang-retro-sysroot-NAME.tar.xz`)
   and the Linux package without its sysroots
   (`clang-retro-core-linux-x86_64.tar.xz`, for `packaging/install.sh`).
   Then the `docker` job makes one image for each target of

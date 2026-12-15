@@ -53,6 +53,8 @@ triple, the sysroot and the linker. Pass it with `--config=NAME.cfg`:
 | Windows 8 | `win8.cfg`, `win8-x64.cfg` | `i686`/`x86_64-pc-windows6.2-gnu` | PE, msvcrt.dll, libc++ |
 | Windows 8.1 | `win81.cfg`, `win81-x64.cfg` | `i686`/`x86_64-pc-windows6.3-gnu` | PE, msvcrt.dll, libc++ |
 | Windows 10 and 11 | `win10.cfg`, `win10-x64.cfg` | `i686`/`x86_64-pc-windows10.0-gnu` | PE, msvcrt.dll, libc++ |
+| Windows 10 and 11 on ARM | `win10-arm64.cfg` | `aarch64-pc-windows10.0-gnu` | PE (ARM64), msvcrt.dll, libc++ |
+| Windows RT 8.0, 8.1, Windows 10 ARM32 | `win8-arm.cfg`, `win81-arm.cfg`, `win10-arm.cfg` | `armv7-pc-windows6.2`/`6.3`/`10.0-gnu` | PE (ARMNT), msvcrt.dll, libc++ |
 | AmigaOS 1.3 to 3.x | `amiga.cfg` | `m68k-amigaos` | hunk executable |
 | Atari ST, STe, TT, Falcon | `atari.cfg` | `m68k-atari-tos` | GEMDOS PRG |
 | Philips CD-i (CD-RTOS, OS-9/68K) | `cdi.cfg` | `m68k-cdi` | OS-9 program module, picolibc |
@@ -480,6 +482,8 @@ sysroots/win32-picolibc/ mingw-w64 API headers with picolibc and libc++, every 3
 sysroots/win-vista/     mingw-w64 for Vista to 11, 32-bit, with libc++
 sysroots/win-vista-x64/ the same, 64-bit
 sysroots/winxp-x64/     mingw-w64 for XP x64 and Server 2003 x64, with libc++
+sysroots/win-arm64/     mingw-w64 for Windows 10 and 11 on ARM (ARM64), with libc++
+sysroots/win-armv7/     mingw-w64 for Windows RT and Windows 10 ARM32 (ARMv7), with libc++
 m68k-amigaos/      AmigaOS sysroot: picolibc, builtins, AmigaOS headers, libamiga.a
 m68k-atari-tos/    Atari TOS sysroot: picolibc, builtins, TOS/GEM headers, libgem
 m68k-cdi/          CD-i sysroot: picolibc, builtins, OS-9 headers, libcdi

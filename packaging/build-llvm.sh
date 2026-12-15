@@ -8,8 +8,9 @@
 #   LLVM_SRC  clang-retro/llvm checkout
 #   PREFIX    install directory
 #   WORK      build directory (default: ./build-llvm-HOST)
-#   TARGETS   LLVM_TARGETS_TO_BUILD (default: X86;PowerPC;Mips;Sparc, Mips
-#             for SGI IRIX, Sparc for Solaris)
+#   TARGETS   LLVM_TARGETS_TO_BUILD (default: X86;PowerPC;Mips;Sparc;ARM;AArch64,
+#             Mips for SGI IRIX, Sparc for Solaris, ARM and AArch64 for
+#             Windows on ARM)
 #   EXPERIMENTAL_TARGETS
 #             LLVM_EXPERIMENTAL_TARGETS_TO_BUILD (default: M68k, for AmigaOS,
 #             and Z80, for CP/M-80, and MOS, for 6502 systems, when the
@@ -25,7 +26,7 @@ set -e
 host=${1:?usage: build-llvm.sh linux|windows}
 : "${LLVM_SRC:?set LLVM_SRC}" "${PREFIX:?set PREFIX}"
 WORK=${WORK:-$PWD/build-llvm-$host}
-TARGETS=${TARGETS:-X86;PowerPC;Mips;Sparc}
+TARGETS=${TARGETS:-X86;PowerPC;Mips;Sparc;ARM;AArch64}
 if [ -z "${EXPERIMENTAL_TARGETS+x}" ]; then
   EXPERIMENTAL_TARGETS=M68k
   if [ -d "$LLVM_SRC/llvm/lib/Target/Z80" ]; then

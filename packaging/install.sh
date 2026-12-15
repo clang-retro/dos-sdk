@@ -33,7 +33,7 @@ sysroots_of() {
   case $1 in
   dos)       echo i8086-msdos i386-msdos ;;
   win16)     echo i8086-msdos ;;
-  win32)     echo win9x-msvcrt win9x-crtdll win2k-xp win32-picolibc win-vista win-vista-x64 winxp-x64 ;;
+  win32)     echo win9x-msvcrt win9x-crtdll win2k-xp win32-picolibc win-vista win-vista-x64 winxp-x64 win-arm64 win-armv7 ;;
   amiga)     echo m68k-amigaos ;;
   atari)     echo m68k-atari-tos ;;
   cdi)       echo m68k-cdi ;;

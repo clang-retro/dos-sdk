@@ -118,7 +118,8 @@ if [ -n "${UNIX_SDK:-}" ]; then
     if [ -d "$SYSROOTS/$t" ]; then solaris=1; cp -R "$SYSROOTS/$t" "$out/$t"; fi
   done
 fi
-for s in win9x-msvcrt win9x-crtdll win2k-xp win32-picolibc win-vista win-vista-x64 winxp-x64; do
+for s in win9x-msvcrt win9x-crtdll win2k-xp win32-picolibc win-vista win-vista-x64 winxp-x64 \
+    win-arm64 win-armv7; do
   cp -R "$SYSROOTS/$s" "$out/sysroots/"
 done
 
