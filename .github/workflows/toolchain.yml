@@ -422,6 +422,12 @@ jobs:
             names: win9x-msvcrt win9x-crtdll win2k-xp win-vista win-vista-x64
             source: mingw
             winsdk: win32-sdk
+          # Windows on ARM: ARM64 (Windows 10 and 11) and ARMv7 (Windows
+          # RT and Windows 10 ARM32), on mingw-w64's C runtime.
+          - group: windows-arm
+            names: win-arm64 win-armv7
+            source: mingw
+            winsdk: win32-sdk
           # mingw-w64's Windows API headers and import libraries with picolibc.
           - group: win32-picolibc
             names: win32-picolibc
