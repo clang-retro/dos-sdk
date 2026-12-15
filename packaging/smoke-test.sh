@@ -37,8 +37,10 @@ cp "$tools"/amiga-examples/window.c "$tools"/amiga-examples/alibtest.c "$OUT/"
 cd "$OUT" || exit 1
 if [ -n "$HOSTRUN" ]; then
   CC="$HOSTRUN $PKG/bin/clang.exe" CXX="$HOSTRUN $PKG/bin/clang++.exe"
+  READOBJ="$HOSTRUN $PKG/bin/llvm-readobj.exe"
 else
   CC="$PKG/bin/clang" CXX="$PKG/bin/clang++"
+  READOBJ="$PKG/bin/llvm-readobj"
 fi
 pass=0 fail=0 skip=0
 ok() { pass=$((pass + 1)); echo "PASS $1"; }
@@ -333,7 +335,7 @@ done
 if [ -f "$PKG/bin/win32-picolibc-emutls.cfg" ]; then
   if build win32-picolibc-tlsdll tlsdll.dll $CXX --config=win32-picolibc-emutls.cfg -O2 -shared tlsdll.cpp; then
     nocrt win32-picolibc-tlsdll tlsdll.dll
-    if "$PKG/bin/llvm-readobj" --coff-tls-directory tlsdll.dll | grep -q AddressOfCallBacks; then
+    if $READOBJ --coff-tls-directory tlsdll.dll | grep -q AddressOfCallBacks; then
       bad "no TLS directory win32-picolibc-tlsdll" /dev/null
     else
       ok "no TLS directory win32-picolibc-tlsdll"
@@ -361,7 +363,7 @@ echo "== Windows on ARM (ARM64 and ARMv7)"
 # pemachine NAME FILE MACHINE: the PE file is for MACHINE (llvm-readobj's
 # name, such as IMAGE_FILE_MACHINE_ARM64)
 pemachine() {
-  if "$PKG/bin/llvm-readobj" --file-headers "$2" | grep -q "Machine: $3 "; then
+  if $READOBJ --file-headers "$2" | grep -q "Machine: $3 "; then
     ok "machine $1"; else bad "machine $1" /dev/null; fi
 }
 # Wine for ARM64 or ARM32 Linux runs these programs (WINE_ARM64, WINE_ARM:
