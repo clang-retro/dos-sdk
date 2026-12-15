@@ -13,6 +13,7 @@
 #                                   library (no C runtime DLL), libc++
 #                   win-vista       Vista to 11, 32-bit, with libc++
 #                   win-vista-x64   the same, 64-bit
+#                   winxp-x64       XP x64 and Server 2003 x64, with libc++
 #                   win-arm64       Windows 10 and 11 on ARM (ARM64)
 #                   win-armv7       Windows RT and Windows 10 ARM32 (ARMv7)
 #                   m68k-amigaos    AmigaOS 1.3 to 3.x, every 68k CPU
@@ -110,7 +111,7 @@ i386-msdos)
   export PICOLIBC_SRC DOS32A_ZIP SYSROOT
   sh "$sdk/scripts/build-sysroot-dos32.sh"
   ;;
-win9x-msvcrt|win9x-crtdll|win2k-xp|win32-picolibc|win-vista|win-vista-x64|win-arm64|win-armv7)
+win9x-msvcrt|win9x-crtdll|win2k-xp|win32-picolibc|win-vista|win-vista-x64|winxp-x64|win-arm64|win-armv7)
   : "${WIN32_SDK:?set WIN32_SDK}" "${MINGW_SRC:?set MINGW_SRC}"
   export MINGW_SRC LIBUNICOWS_SRC PICOLIBC_SRC
   sh "$WIN32_SDK/build-sysroot.sh" "$name" "$SYSROOT"

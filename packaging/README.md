@@ -45,6 +45,7 @@ triple, the sysroot and the linker. Pass it with `--config=NAME.cfg`:
 | Windows ME | `winme.cfg` | `i586-pc-windows4.90-gnu` | PE, msvcrt.dll, libc++ |
 | Windows 2000 | `win2000.cfg` | `i586-pc-windows5.0-gnu` | PE, msvcrt.dll, libc++ |
 | Windows XP | `winxp.cfg` | `i586-pc-windows5.1-gnu` | PE, msvcrt.dll, libc++ |
+| Windows XP x64, Server 2003 x64 | `winxp-x64.cfg` | `x86_64-pc-windows5.2-gnu` | PE32+, msvcrt.dll, libc++ |
 | 95, 98, ME, NT 4.0 and later, no C runtime DLL | `win32-picolibc.cfg` | `i386-pc-windows4.0-gnu` | PE, picolibc, libc++ |
 | NT 3.x and later, no C runtime DLL | `nt31-picolibc.cfg` | `i386-pc-windows3.10-gnu` | PE, picolibc, libc++ |
 | Windows Vista | `vista.cfg`, `vista-x64.cfg` | `i686`/`x86_64-pc-windows6.0-gnu` | PE, msvcrt.dll, libc++ |
@@ -195,6 +196,21 @@ python3 share/clang-retro/check-imports.py --nt 5.0 threads.exe
   on both; add `-D_WIN32_WINNT=0x0501` for XP-only APIs.
 - `__thread`/`thread_local` use emulated TLS (also in DLLs loaded with
   `LoadLibrary`).
+
+## Windows XP x64 and Server 2003 x64 (C and C++)
+
+```sh
+clang   --config=winxp-x64.cfg -O2 hello.c -o hello.exe
+clang++ --config=winxp-x64.cfg -O2 threads.cpp -o threads.exe
+python3 share/clang-retro/check-imports.py --nt 5.2 threads.exe
+```
+
+- `sysroots/winxp-x64` is a 64-bit mingw-w64 sysroot with headers that
+  default to `_WIN32_WINNT=0x0502`. Its libc++, libc++abi, libunwind and
+  libstdc++ are static and use no Vista APIs, as in `win2k-xp`.
+- `__thread`/`thread_local` use emulated TLS.
+- Do not use `vista-x64.cfg` for XP x64: its libraries import Vista
+  functions (SRW locks, `InitOnce`, `Fls*`).
 
 ## Any 32-bit Windows without a C runtime DLL (picolibc)
 
@@ -465,6 +481,7 @@ sysroots/win2k-xp/      mingw-w64 for 2000/XP with libc++, libc++abi, libunwind
 sysroots/win32-picolibc/ mingw-w64 API headers with picolibc and libc++, every 32-bit Windows
 sysroots/win-vista/     mingw-w64 for Vista to 11, 32-bit, with libc++
 sysroots/win-vista-x64/ the same, 64-bit
+sysroots/winxp-x64/     mingw-w64 for XP x64 and Server 2003 x64, with libc++
 sysroots/win-arm64/     mingw-w64 for Windows 10 and 11 on ARM (ARM64), with libc++
 sysroots/win-armv7/     mingw-w64 for Windows RT and Windows 10 ARM32 (ARMv7), with libc++
 m68k-amigaos/      AmigaOS sysroot: picolibc, builtins, AmigaOS headers, libamiga.a

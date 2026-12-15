@@ -402,7 +402,7 @@ jobs:
           llvm-sha: ${{ needs.setup.outputs.llvm }}
 
   # Three jobs: DOS (picolibc, every memory model) with AmigaOS and Atari TOS
-  # (picolibc for the 68000, a few minutes each), the five Windows sysroots on
+  # (picolibc for the 68000, a few minutes each), the six Windows sysroots on
   # mingw-w64's C runtime one after another, which together take about as
   # long, and the Windows sysroot with picolibc as the C library.
   sysroot:
@@ -419,7 +419,7 @@ jobs:
             source: picolibc
             winsdk: win16-sdk
           - group: windows
-            names: win9x-msvcrt win9x-crtdll win2k-xp win-vista win-vista-x64
+            names: win9x-msvcrt win9x-crtdll win2k-xp win-vista win-vista-x64 winxp-x64
             source: mingw
             winsdk: win32-sdk
           # Windows on ARM: ARM64 (Windows 10 and 11) and ARMv7 (Windows
