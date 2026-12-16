@@ -13,8 +13,8 @@
 #             Windows on ARM)
 #   EXPERIMENTAL_TARGETS
 #             LLVM_EXPERIMENTAL_TARGETS_TO_BUILD (default: M68k, for AmigaOS,
-#             and Z80, for CP/M-80, and MOS, for 6502 systems, when the
-#             checkout has them)
+#             and Z80, for CP/M-80, MOS, for 6502 systems, and IA64, for
+#             Itanium, when the checkout has them)
 #   LAUNCHER  compiler launcher, such as ccache (default: ccache if found)
 #   JOBS      parallel jobs (default: nproc)
 #
@@ -34,6 +34,9 @@ if [ -z "${EXPERIMENTAL_TARGETS+x}" ]; then
   fi
   if [ -d "$LLVM_SRC/llvm/lib/Target/MOS" ]; then
     EXPERIMENTAL_TARGETS="$EXPERIMENTAL_TARGETS;MOS"
+  fi
+  if [ -d "$LLVM_SRC/llvm/lib/Target/IA64" ]; then
+    EXPERIMENTAL_TARGETS="$EXPERIMENTAL_TARGETS;IA64"
   fi
 fi
 JOBS=${JOBS:-$(nproc)}
