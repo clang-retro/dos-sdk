@@ -54,6 +54,8 @@ triple, the sysroot and the linker. Pass it with `--config=NAME.cfg`:
 | Windows 8.1 | `win81.cfg`, `win81-x64.cfg` | `i686`/`x86_64-pc-windows6.3-gnu` | PE, msvcrt.dll, libc++ |
 | Windows 10 and 11 | `win10.cfg`, `win10-x64.cfg` | `i686`/`x86_64-pc-windows10.0-gnu` | PE, msvcrt.dll, libc++ |
 | Windows 10 and 11 on ARM | `win10-arm64.cfg` | `aarch64-pc-windows10.0-gnu` | PE (ARM64), msvcrt.dll, libc++ |
+| Windows 11 on ARM, ARM64EC | `win11-arm64ec.cfg` | `arm64ec-pc-windows10.0-gnu` | PE (ARM64EC), msvcrt.dll, libc++ |
+| Windows 11 on ARM, ARM64X | `win11-arm64x.cfg` | `aarch64-pc-windows10.0-gnu -marm64x` | PE (ARM64X), msvcrt.dll, libc++ |
 | Windows RT 8.0, 8.1, Windows 10 ARM32 | `win8-arm.cfg`, `win81-arm.cfg`, `win10-arm.cfg` | `armv7-pc-windows6.2`/`6.3`/`10.0-gnu` | PE (ARMNT), msvcrt.dll, libc++ |
 | AmigaOS 1.3 to 3.x | `amiga.cfg` | `m68k-amigaos` | hunk executable |
 | Atari ST, STe, TT, Falcon | `atari.cfg` | `m68k-atari-tos` | GEMDOS PRG |

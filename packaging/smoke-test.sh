@@ -9,7 +9,8 @@
 #   PKG=/path/to/package sh smoke-test.sh
 #   HOSTRUN=wine sh smoke-test.sh    test a Windows-hosted package under Wine
 #   EMU2=/path/to/emu2 WINE=wine VAMOS=vamos
-#   WINE_ARM64=cmd WINE_ARM=cmd      Wine for ARM64 and ARM32 programs
+#   WINE_ARM64=cmd WINE_ARM=cmd      Wine for ARM64 (and ARM64X) and ARM32 programs
+#   WINE_ARM64EC=cmd                 Wine built for ARM64EC, for ARM64EC programs
 #   EMUTOS_DIR=dir (with hatari on PATH)
 #   QEMU_IRIX_DIR=dir (qemu-irix, qemu-irixn32, qemu-irix64, qemu-solaris,
 #   qemu-solarisx86)
@@ -378,7 +379,7 @@ for v in win7 win10-x64; do
     runwin "$v-threads" "threads total 10000 OK" "$v-threads.exe"
 done
 
-echo "== Windows on ARM (ARM64 and ARMv7)"
+echo "== Windows on ARM (ARM64, ARM64EC, ARM64X and ARMv7)"
 # pemachine NAME FILE MACHINE: the PE file is for MACHINE (llvm-readobj's
 # name, such as IMAGE_FILE_MACHINE_ARM64)
 pemachine() {
@@ -391,9 +392,17 @@ runwinarm() {
   if [ -n "$1" ]; then check "run $2" "$3" $1 "$4" smoke; else skip=$((skip + 1)); fi
 }
 if [ -d "$PKG/sysroots/win-arm64" ]; then
-  for v in win10-arm64:ARM64 win8-arm:ARMNT win81-arm:ARMNT win10-arm:ARMNT; do
+  # ARM64X files run as ARM64 in an ARM64 process. Wine for ARM64 runs
+  # ARM64EC code only when it is built for ARM64EC, thus WINE_ARM64EC.
+  for v in win10-arm64:ARM64 win11-arm64ec:ARM64EC win11-arm64x:ARM64X \
+      win8-arm:ARMNT win81-arm:ARMNT win10-arm:ARMNT; do
     m=${v#*:} v=${v%%:*}
-    if [ $m = ARM64 ]; then w=${WINE_ARM64:-}; else w=${WINE_ARM:-}; fi
+    [ -f "$PKG/bin/$v.cfg" ] || continue
+    case $m in
+    ARM64|ARM64X) w=${WINE_ARM64:-} ;;
+    ARM64EC) w=${WINE_ARM64EC:-} ;;
+    *) w=${WINE_ARM:-} ;;
+    esac
     for p in hello.c:"Hello, world from smoke! 42 123456789 3.25" \
         hello.cpp:"Hello, world from smoke! 42" \
         except.cpp:"caught boom, 1 destructor ran" \
