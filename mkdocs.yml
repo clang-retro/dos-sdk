@@ -51,6 +51,7 @@ nav:
   - Macintosh:
       - Classic Mac OS: mac/classic.md
       - Mac OS X on PowerPC: mac/macosx.md
+      - macOS 11 and later: mac/macos11.md
   - Development:
       - What you need: dev/requirements.md
       - Building a sysroot: dev/sysroot.md

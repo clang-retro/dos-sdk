@@ -46,8 +46,10 @@
 #                                   the clean-room SDK that macosx-sdk's
 #                                   tools/make-macos11.py makes from its
 #                                   10.5 sysroot (MacOSX11.sdk: headers,
-#                                   libc++ headers and .tbd stubs). Use it
-#                                   with clang 18 or later and ld64.lld.
+#                                   libc++ headers and .tbd stubs), and the
+#                                   builtins (lib/darwin, x86_64 and arm64).
+#                                   Use it with macos11*.cfg, or with clang
+#                                   18 or later and ld64.lld.
 #                                   No closed-source file from Apple is in
 #                                   it.
 #                   macos-classic   classic Mac OS, System 6 to Mac OS 9,
@@ -222,6 +224,11 @@ macos11)
   # make-macos11.py copies only the files with a dot in the name. The
   # licenses go with the sysroot, LICENSE also.
   cp -R "$WORK/macosx-sdk/macosx10.5/usr/share/licenses/." "$SYSROOT/MacOSX11.sdk/usr/share/licenses/"
+  # The builtins that libSystem does not have (@available and the atomic
+  # library functions), for x86_64 and arm64. The macos11*.cfg files link
+  # lib/darwin/libclang_rt.osx.a.
+  ARCH=macos11 SDK=$SYSROOT/MacOSX11.sdk WORK=$WORK/builtins DEST=$SYSROOT/lib/darwin \
+    sh "$sdk/scripts/build-builtins-macosx.sh"
   ;;
 macos-classic)
   # mac-sdk builds the libraries and copies them, the headers and its

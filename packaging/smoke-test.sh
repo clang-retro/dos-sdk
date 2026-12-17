@@ -541,6 +541,45 @@ if [ -d "$PKG/i386-ibm-aixps2" ]; then
   done
 fi
 
+# macOS 11 and later (macos11*.cfg, sysroots/macos11): C, C++ and
+# Objective-C for arm64, x86_64 and both (universal). No emulator here
+# runs macOS programs, thus the test only examines the Mach-O files.
+if [ -d "$PKG/sysroots/macos11" ] && [ -f "$PKG/bin/macos11.cfg" ]; then
+  echo "== macOS 11 and later (sysroots/macos11)"
+  if [ -n "$HOSTRUN" ]; then
+    LIPO="$HOSTRUN $PKG/bin/llvm-lipo.exe" OBJDUMP="$HOSTRUN $PKG/bin/llvm-objdump.exe"
+  else
+    LIPO="$PKG/bin/llvm-lipo" OBJDUMP="$PKG/bin/llvm-objdump"
+  fi
+  for v in macos11-arm64:arm64 macos11-x86_64:x86_64 "macos11:x86_64 arm64"; do
+    archs=${v#*:} v=${v%%:*}
+    for src in hello.c hello.cpp except.cpp threads.cpp macos.m; do
+      t=$v-${src%.*}-${src##*.}
+      case $src in
+      *.cpp) set -- $CXX -std=c++17 ;;
+      *.m) set -- $CC -fobjc-arc -framework Foundation ;;
+      *) set -- $CC ;;
+      esac
+      build "$t" "$t" "$@" --config=$v.cfg -O2 "$src" || continue
+      # The processors of the file (both, in a universal file), and the
+      # ad hoc signature that macOS requires on arm64.
+      # llvm-lipo puts a space after the last name; echo removes it.
+      # shellcheck disable=SC2046 # the word splitting is intended
+      if [ "$(echo $($LIPO -archs "$t" 2>&1 | tr -d '\r'))" = "$archs" ]; then
+        ok "archs $t"; else bad "archs $t" /dev/null; fi
+      case $archs in
+      *arm64*)
+        if $OBJDUMP --macho --arch=arm64 --private-headers "$t" | grep -q LC_CODE_SIGNATURE; then
+          ok "signature $t"; else bad "signature $t" /dev/null; fi
+        ;;
+      esac
+    done
+  done
+else
+  echo "SKIP macOS 11 (no sysroots/macos11)"
+  skip=$((skip + 1))
+fi
+
 echo "== Windows kernel-mode drivers and VxDs"
 # The test driver with every *-ddk.cfg, checked and (in a 32-bit and the
 # default 64-bit Wine prefix) loaded; the test VxD, checked (no emulator
