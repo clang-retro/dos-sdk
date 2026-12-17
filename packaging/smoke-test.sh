@@ -433,6 +433,18 @@ else
   skip=$((skip + 1))
 fi
 
+# Windows NT 4.0 on PowerPC: build only (no emulator runs these programs).
+if [ -d "$PKG/sysroots/win-ppc" ] && [ -f "$PKG/bin/nt4-ppc.cfg" ]; then
+  echo "== Windows NT 4.0 on PowerPC (win-ppc)"
+  if build nt4-ppc nt4-ppc.exe $CC --config=nt4-ppc.cfg -O2 hello.c; then
+    pemachine nt4-ppc nt4-ppc.exe IMAGE_FILE_MACHINE_POWERPC
+    check "check-imports nt4-ppc" "" $PY "$tools/check-imports.py" --nt 4.0 nt4-ppc.exe
+  fi
+else
+  echo "SKIP Windows NT on PowerPC (no win-ppc sysroot)"
+  skip=$((skip + 1))
+fi
+
 echo "== AmigaOS (m68k-amigaos)"
 for cpu in 68000 68020 68040; do
   build "amiga-$cpu" "amiga-$cpu" $CC --config=amiga.cfg -mcpu=$cpu -O2 hello.c &&
