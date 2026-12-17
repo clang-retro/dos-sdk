@@ -73,7 +73,7 @@ them.
 
 ## Limits
 
-The SDK has the interfaces of Mac OS X 10.5 with the 64-bit changes and
-the additions of macOS 11 that
+The SDK has the interfaces of Mac OS X 10.5 to 10.8 with the 64-bit
+changes, the libraries of 10.14, and the additions of macOS 11 that
 [docs/macos11.md of macosx-sdk](https://github.com/clang-retro/macosx-sdk/blob/main/docs/macos11.md)
 lists. Interfaces that only later releases have are not in it.

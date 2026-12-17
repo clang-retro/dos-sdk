@@ -46,7 +46,7 @@
 #                   macos11         macOS 11 and later, x86_64 and arm64:
 #                                   the clean-room SDK that macosx-sdk's
 #                                   tools/make-macos11.py makes from its
-#                                   10.5 sysroot (MacOSX11.sdk: headers,
+#                                   10.5 and 10.8 sysroots (MacOSX11.sdk: headers,
 #                                   libc++ headers and .tbd stubs), and the
 #                                   builtins (lib/darwin, x86_64 and arm64).
 #                                   Use it with macos11*.cfg, or with clang
@@ -216,12 +216,14 @@ macosx10.0)
   cp -R "$WORK/macosx-sdk/macosx10.0" "$SYSROOT/MacOSX10.0.sdk"
   ;;
 macos11)
-  # The 10.5 sysroot of macosx-sdk, then the macOS 11 sysroot that
-  # make-macos11.py makes from its headers. The script gets the libc++
-  # headers of LLVM 18.1.8 with git.
+  # The 10.5 and 10.8 sysroots of macosx-sdk, then the macOS 11 sysroot
+  # that make-macos11.py makes from their headers. From 10.8 it takes
+  # the frameworks of 10.6 to 10.8 (AVFoundation and others). The script
+  # gets the libc++ headers of LLVM 18.1.8 with git.
   : "${MACOSX_SDK:?set MACOSX_SDK}"
-  OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.5
-  python3 "$MACOSX_SDK/tools/make-macos11.py" "$WORK/macosx-sdk/macosx10.5" "$SYSROOT/MacOSX11.sdk"
+  OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.5 10.8
+  python3 "$MACOSX_SDK/tools/make-macos11.py" "$WORK/macosx-sdk/macosx10.5" "$SYSROOT/MacOSX11.sdk" \
+    "$WORK/macosx-sdk/macosx10.8"
   # make-macos11.py copies only the files with a dot in the name. The
   # licenses go with the sysroot, LICENSE also.
   cp -R "$WORK/macosx-sdk/macosx10.5/usr/share/licenses/." "$SYSROOT/MacOSX11.sdk/usr/share/licenses/"
