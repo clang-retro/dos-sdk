@@ -419,6 +419,20 @@ else
   skip=$((skip + 1))
 fi
 
+echo "== Windows NT on MIPS (win-mips)"
+# There is no MIPS Wine: the test builds the program, checks the machine
+# and checks the imports for Windows NT 4.0.
+if [ -d "$PKG/sysroots/win-mips" ] && [ -f "$PKG/bin/nt4-mips.cfg" ]; then
+  if build nt4-mips nt4-mips.exe $CC --config=nt4-mips.cfg -O2 hello.c; then
+    pemachine nt4-mips nt4-mips.exe IMAGE_FILE_MACHINE_R4000
+    check "check-imports nt4-mips" "" $PY "$tools/check-imports.py" --nt 4.0 \
+      nt4-mips.exe
+  fi
+else
+  echo "SKIP Windows NT on MIPS (no win-mips sysroot)"
+  skip=$((skip + 1))
+fi
+
 echo "== AmigaOS (m68k-amigaos)"
 for cpu in 68000 68020 68040; do
   build "amiga-$cpu" "amiga-$cpu" $CC --config=amiga.cfg -mcpu=$cpu -O2 hello.c &&

@@ -423,9 +423,10 @@ jobs:
             source: mingw
             winsdk: win32-sdk
           # Windows on ARM: ARM64 (Windows 10 and 11) and ARMv7 (Windows
-          # RT and Windows 10 ARM32), on mingw-w64's C runtime.
+          # RT and Windows 10 ARM32), and Windows NT 4.0 on MIPS (C only),
+          # on mingw-w64's C runtime.
           - group: windows-arm
-            names: win-arm64 win-armv7
+            names: win-arm64 win-armv7 win-mips
             source: mingw
             winsdk: win32-sdk
           # mingw-w64's Windows API headers and import libraries with picolibc.
