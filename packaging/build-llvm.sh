@@ -47,6 +47,9 @@ components="$components;llvm-ar;llvm-ranlib;llvm-lib;llvm-dlltool;llvm-nm"
 components="$components;llvm-objcopy;llvm-strip;llvm-objdump;llvm-size"
 components="$components;llvm-readobj;llvm-readelf;llvm-rc;llvm-windres"
 components="$components;llvm-cxxfilt;llvm-strings;llvm-symbolizer;llvm-ml"
+# macOS 11 and later: llvm-lipo joins the arm64 and x86_64 parts of a
+# universal program (-fuse-lipo=llvm-lipo in macos11.cfg).
+components="$components;llvm-lipo;llvm-install-name-tool;llvm-otool"
 # AmigaOS: the driver turns lld's ELF output into a hunk executable with it.
 components="$components;llvm-elf2hunk;llvm-elf2tos"
 # 6502: the NES and PC Engine drivers run it after linking to write Mesen's

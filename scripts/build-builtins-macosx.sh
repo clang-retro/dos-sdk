@@ -3,7 +3,9 @@
 # <clang resource dir>/lib/darwin/libclang_rt.ppc_osx.a, which clang links
 # in place of Apple's libcc_dynamic.a (10.0 to 10.3) and after
 # libgcc_s.1.dylib (10.4 and 10.5). With ARCH=i386, build the builtins of
-# Intel Mac OS X 10.4 into libclang_rt.osx.a.
+# Intel Mac OS X 10.4 into libclang_rt.osx.a. With ARCH=macos11, build the
+# builtins of 64-bit macOS 11 and later (x86_64 and arm64) into
+# libclang_rt.osx.a.
 #
 #   LLVM_SRC  llvm-project checkout     BIN  directory with clang and llvm-ar
 #   WORK      build directory (default: ./build-builtins-macosx)
@@ -21,6 +23,15 @@
 #             the atomic library functions and __eprintf: libgcc_s.1.dylib
 #             of the system has the other helpers. i386 needs SDK (the
 #             macosx10.4 sysroot of clang-retro/macosx-sdk, or MacOSX10.4u.sdk).
+#             For macos11 (64-bit macOS 11 and later), the library is
+#             libclang_rt.osx.a with an x86_64 and an arm64 part (joined
+#             with llvm-lipo from BIN). It has only the functions that
+#             libSystem does not have: __isPlatformVersionAtLeast and
+#             the other version checks of @available (os_version_check.c)
+#             and the atomic library functions (atomic.c). macos11 needs
+#             SDK (the MacOSX11.sdk of macosx-sdk's tools/make-macos11.py).
+#             This library and the i386 library have the same name. To
+#             use the two, join them (docs/mac/macos11.md tells how).
 #
 # The generic helpers use only clang's own headers. The archive
 # is made with Apple's libtool because llvm-ar writes the BSD symbol table
@@ -37,6 +48,28 @@ WORK=${WORK:-$PWD/build-builtins-macosx}
 DEST=${DEST:-$("$BIN/clang" -print-resource-dir)/lib/darwin}
 src=$LLVM_SRC/compiler-rt/lib/builtins
 
+if [ "${ARCH:-ppc}" = macos11 ]; then
+  : "${SDK:?set SDK to the macOS 11 SDK}"
+  mkdir -p "$DEST"
+  slices=
+  for arch in x86_64 arm64; do
+    objs=$WORK/objs-$arch
+    rm -rf "$objs"
+    mkdir -p "$objs"
+    for f in os_version_check atomic; do
+      "$BIN/clang" --target=$arch-apple-macos11 -isysroot "$SDK" -O2 \
+        -c "$src/$f.c" -o "$objs/$f.o"
+    done
+    rm -f "$WORK/libclang_rt.osx-$arch.a"
+    "$BIN/llvm-ar" rcs --format=darwin "$WORK/libclang_rt.osx-$arch.a" "$objs"/*.o
+    slices="$slices $WORK/libclang_rt.osx-$arch.a"
+  done
+  rm -f "$DEST/libclang_rt.osx.a"
+  # shellcheck disable=SC2086 # $slices is a list of paths
+  "$BIN/llvm-lipo" -create $slices -output "$DEST/libclang_rt.osx.a"
+  echo "installed $DEST/libclang_rt.osx.a"
+  exit 0
+fi
 if [ "${ARCH:-ppc}" = i386 ]; then
   : "${SDK:?set SDK to the 10.4 SDK for i386}"
   objs=$WORK/objs-i386

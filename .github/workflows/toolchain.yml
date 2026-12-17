@@ -907,6 +907,12 @@ jobs:
           else
             unzip -q ../dist/clang-retro-windows-x86_64.zip
           fi
+          # The macOS 11 sysroot is not in the package (the install script
+          # gets it alone). The smoke test builds with it in the package's
+          # sysroots folder, where macos11*.cfg look for it.
+          if [ -d ../sysroots/macos11 ]; then
+            cp -R ../sysroots/macos11 clang-retro-${{ matrix.host }}-x86_64/sysroots/
+          fi
       - name: Start Wine
         run: |
           export WINEDEBUG=-all

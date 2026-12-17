@@ -104,7 +104,7 @@ The install script and the Docker images know these targets:
 | `sco` | i386-pc-sco | SCO UnixWare and OpenServer | yes |
 | `aix` | powerpc-ibm-aix, i386-ibm-aixps2 | AIX and AIX PS/2 | no |
 | `macos` | sysroots/macos-classic | Classic Mac OS, 68k and PowerPC | no |
-| `macosx` | sysroots/macosx10.0, macosx10.4, macos11 | Mac OS X and macOS | no |
+| `macosx` | sysroots/macosx10.0, macosx10.4, macos11 | Mac OS X and macOS, also macOS 11 and later on Apple silicon ([macOS 11](mac/macos11.md)) | no |
 
 The image of a target has the name `ghcr.io/clang-retro/TARGET`.
 You can also give the name of one sysroot to the install script,
