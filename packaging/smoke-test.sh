@@ -426,6 +426,15 @@ if [ -d "$PKG/sysroots/win-ppc" ] && [ -f "$PKG/bin/nt4-ppc.cfg" ]; then
     pemachine nt4-ppc nt4-ppc.exe IMAGE_FILE_MACHINE_POWERPC
     check "check-imports nt4-ppc" "" $PY "$tools/check-imports.py" --nt 4.0 nt4-ppc.exe
   fi
+  # C++ (libc++, exceptions, std::thread), when the sysroot has libc++.
+  if [ -f "$PKG/sysroots/win-ppc/lib/libc++.a" ]; then
+    for src in hello.cpp except.cpp threads.cpp; do
+      t=nt4-ppc-${src%.*}
+      build "$t" "$t.exe" $CXX --config=nt4-ppc.cfg -O2 "$src" || continue
+      pemachine "$t" "$t.exe" IMAGE_FILE_MACHINE_POWERPC
+      check "check-imports $t" "" $PY "$tools/check-imports.py" --nt 4.0 "$t.exe"
+    done
+  fi
 else
   echo "SKIP Windows NT on PowerPC (no win-ppc sysroot)"
   skip=$((skip + 1))
