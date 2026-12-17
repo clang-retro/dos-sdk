@@ -445,6 +445,21 @@ else
   skip=$((skip + 1))
 fi
 
+# Windows NT on the Alpha: build only. The es40 emulator needs Windows media
+# that the CI cannot have (win32-sdk's tools/es40-test.py runs the tests
+# locally).
+if [ -d "$PKG/sysroots/win-alpha" ] && [ -f "$PKG/bin/nt4-alpha.cfg" ]; then
+  echo "== Windows NT on the Alpha (win-alpha)"
+  if build nt4-alpha nt4-alpha.exe $CC --config=nt4-alpha.cfg -O2 hello.c; then
+    pemachine nt4-alpha nt4-alpha.exe IMAGE_FILE_MACHINE_ALPHA
+    check "check-imports nt4-alpha" "" $PY "$tools/check-imports.py" --nt 4.0 \
+      nt4-alpha.exe
+  fi
+else
+  echo "SKIP Windows NT on the Alpha (no win-alpha sysroot)"
+  skip=$((skip + 1))
+fi
+
 echo "== AmigaOS (m68k-amigaos)"
 for cpu in 68000 68020 68040; do
   build "amiga-$cpu" "amiga-$cpu" $CC --config=amiga.cfg -mcpu=$cpu -O2 hello.c &&

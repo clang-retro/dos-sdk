@@ -18,6 +18,7 @@
 #                   win-armv7       Windows RT and Windows 10 ARM32 (ARMv7)
 #                   win-mips        Windows NT 3.1 to 4.0 on MIPS (C only)
 #                   win-ppc         Windows NT 4.0 on PowerPC (C only)
+#                   win-alpha       Windows NT 3.1 to 4.0 on the Alpha (C only)
 #                   m68k-amigaos    AmigaOS 1.3 to 3.x, every 68k CPU
 #                   m68k-atari-tos  Atari ST, STe, TT and Falcon (TOS, GEM)
 #                   m68k-cdi        Philips CD-i (CD-RTOS, OS-9/68K) program
@@ -115,7 +116,7 @@ i386-msdos)
   export PICOLIBC_SRC DOS32A_ZIP SYSROOT
   sh "$sdk/scripts/build-sysroot-dos32.sh"
   ;;
-win9x-msvcrt|win9x-crtdll|win2k-xp|win32-picolibc|win-vista|win-vista-x64|winxp-x64|win-arm64|win-armv7|win-mips|win-ppc)
+win9x-msvcrt|win9x-crtdll|win2k-xp|win32-picolibc|win-vista|win-vista-x64|winxp-x64|win-arm64|win-armv7|win-mips|win-ppc|win-alpha)
   : "${WIN32_SDK:?set WIN32_SDK}" "${MINGW_SRC:?set MINGW_SRC}"
   export MINGW_SRC LIBUNICOWS_SRC PICOLIBC_SRC
   sh "$WIN32_SDK/build-sysroot.sh" "$name" "$SYSROOT"
