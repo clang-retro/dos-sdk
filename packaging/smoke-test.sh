@@ -419,6 +419,20 @@ else
   skip=$((skip + 1))
 fi
 
+echo "== Windows NT on MIPS (win-mips)"
+# There is no MIPS Wine: the test builds the program, checks the machine
+# and checks the imports for Windows NT 4.0.
+if [ -d "$PKG/sysroots/win-mips" ] && [ -f "$PKG/bin/nt4-mips.cfg" ]; then
+  if build nt4-mips nt4-mips.exe $CC --config=nt4-mips.cfg -O2 hello.c; then
+    pemachine nt4-mips nt4-mips.exe IMAGE_FILE_MACHINE_R4000
+    check "check-imports nt4-mips" "" $PY "$tools/check-imports.py" --nt 4.0 \
+      nt4-mips.exe
+  fi
+else
+  echo "SKIP Windows NT on MIPS (no win-mips sysroot)"
+  skip=$((skip + 1))
+fi
+
 # Windows NT 4.0 on PowerPC: build only (no emulator runs these programs).
 if [ -d "$PKG/sysroots/win-ppc" ] && [ -f "$PKG/bin/nt4-ppc.cfg" ]; then
   echo "== Windows NT 4.0 on PowerPC (win-ppc)"
