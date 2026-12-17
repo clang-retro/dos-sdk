@@ -428,6 +428,12 @@ jobs:
             names: win-arm64 win-armv7
             source: mingw
             winsdk: win32-sdk
+          # Windows NT 4.0 on PowerPC (C only), on mingw-w64's C runtime
+          # and the msvcrt.dll of Windows NT 4.0.
+          - group: windows-risc
+            names: win-ppc
+            source: mingw
+            winsdk: win32-sdk
           # mingw-w64's Windows API headers and import libraries with picolibc.
           - group: win32-picolibc
             names: win32-picolibc

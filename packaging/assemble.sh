@@ -122,6 +122,8 @@ for s in win9x-msvcrt win9x-crtdll win2k-xp win32-picolibc win-vista win-vista-x
     win-arm64 win-armv7; do
   cp -R "$SYSROOTS/$s" "$out/sysroots/"
 done
+# Windows NT on PowerPC, when the sysroot was built.
+if [ -d "$SYSROOTS/win-ppc" ]; then cp -R "$SYSROOTS/win-ppc" "$out/sysroots/"; fi
 
 cp "$WIN16_SDK/tools/ne-check.py" "$WIN16_SDK/tools/win16-imports.py" \
   "$WIN32_SDK/tools/check-imports.py" "$WIN32_SDK/tools/msvcrt-versions.txt" \
