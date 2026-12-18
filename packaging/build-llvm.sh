@@ -14,8 +14,8 @@
 #   EXPERIMENTAL_TARGETS
 #             LLVM_EXPERIMENTAL_TARGETS_TO_BUILD (default: M68k, for AmigaOS,
 #             and Z80, for CP/M-80, MOS, for 6502 systems, IA64, for
-#             Itanium, and SuperH, for SH-3/SH-4 systems, when the checkout
-#             has them)
+#             Itanium, SuperH, for SH-3/SH-4 systems, and Alpha, for Windows
+#             NT on the Alpha, when the checkout has them)
 #   LAUNCHER  compiler launcher, such as ccache (default: ccache if found)
 #   JOBS      parallel jobs (default: nproc)
 #
@@ -41,6 +41,9 @@ if [ -z "${EXPERIMENTAL_TARGETS+x}" ]; then
   fi
   if [ -d "$LLVM_SRC/llvm/lib/Target/SuperH" ]; then
     EXPERIMENTAL_TARGETS="$EXPERIMENTAL_TARGETS;SuperH"
+  fi
+  if [ -d "$LLVM_SRC/llvm/lib/Target/Alpha" ]; then
+    EXPERIMENTAL_TARGETS="$EXPERIMENTAL_TARGETS;Alpha"
   fi
 fi
 JOBS=${JOBS:-$(nproc)}
