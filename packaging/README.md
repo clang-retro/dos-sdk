@@ -486,6 +486,7 @@ sysroots/win-vista-x64/ the same, 64-bit
 sysroots/winxp-x64/     mingw-w64 for XP x64 and Server 2003 x64, with libc++
 sysroots/win-arm64/     mingw-w64 for Windows 10 and 11 on ARM (ARM64), with libc++
 sysroots/win-armv7/     mingw-w64 for Windows RT and Windows 10 ARM32 (ARMv7), with libc++
+sysroots/win-mips/      mingw-w64 for Windows NT 3.1 to 4.0 on MIPS (msvcrt.dll), C only
 sysroots/win-ppc/       mingw-w64 for Windows NT 4.0 on PowerPC (msvcrt.dll, libc++)
 m68k-amigaos/      AmigaOS sysroot: picolibc, builtins, AmigaOS headers, libamiga.a
 m68k-atari-tos/    Atari TOS sysroot: picolibc, builtins, TOS/GEM headers, libgem

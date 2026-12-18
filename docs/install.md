@@ -94,7 +94,7 @@ The install script and the Docker images know these targets:
 | --- | --- | --- | --- |
 | `dos` | i8086-msdos, i386-msdos | MS-DOS, 16-bit and 32-bit | yes |
 | `win16` | i8086-msdos | Windows 1.x, 2.x and 3.x | no |
-| `win32` | sysroots/win9x-msvcrt, win9x-crtdll, win2k-xp, win32-picolibc, win-vista, win-vista-x64, winxp-x64, win-arm64, win-armv7 | Win32s, Windows NT 3.1 to 11, XP x64, Server 2003 x64 and 95, 98, ME, Windows on ARM | no |
+| `win32` | sysroots/win9x-msvcrt, win9x-crtdll, win2k-xp, win32-picolibc, win-vista, win-vista-x64, winxp-x64, win-arm64, win-armv7, win-mips | Win32s, Windows NT 3.1 to 11, XP x64, Server 2003 x64 and 95, 98, ME, Windows on ARM | no |
 | `amiga` | m68k-amigaos | AmigaOS 1.3 to 3.x | yes |
 | `atari` | m68k-atari-tos | Atari ST, STe, TT and Falcon | yes |
 | `cdi` | m68k-cdi | Philips CD-i | yes |
@@ -104,7 +104,7 @@ The install script and the Docker images know these targets:
 | `sco` | i386-pc-sco | SCO UnixWare and OpenServer | yes |
 | `aix` | powerpc-ibm-aix, i386-ibm-aixps2 | AIX and AIX PS/2 | no |
 | `macos` | sysroots/macos-classic | Classic Mac OS, 68k and PowerPC | no |
-| `macosx` | sysroots/macosx10.0, macosx10.4, macos11 | Mac OS X and macOS | no |
+| `macosx` | sysroots/macosx10.0, macosx10.4, macos11 | Mac OS X and macOS, also macOS 11 and later on Apple silicon ([macOS 11](mac/macos11.md)) | no |
 
 The image of a target has the name `ghcr.io/clang-retro/TARGET`.
 You can also give the name of one sysroot to the install script,

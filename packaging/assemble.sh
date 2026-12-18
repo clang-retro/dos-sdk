@@ -45,7 +45,7 @@ mkdir -p "$out/bin" "$out/lib" "$out/sysroots" "$out/share/clang-retro/docs" \
   "$out/share/licenses"
 
 keep="clang clang++ clang-cpp clang-cl clang-format clang-scan-deps lld ld.lld
- lld-link llvm-ar llvm-ranlib llvm-nm llvm-objcopy llvm-objdump llvm-strip
+ lld-link ld64.lld llvm-lipo llvm-install-name-tool llvm-otool llvm-ar llvm-ranlib llvm-nm llvm-objcopy llvm-objdump llvm-strip
  llvm-size llvm-readobj llvm-readelf llvm-rc llvm-windres llvm-dlltool llvm-lib
  llvm-cxxfilt llvm-strings llvm-symbolizer llvm-ml llvm-elf2hunk
  llvm-elf2tos llvm-elf2os9 llvm-elf2coff llvm-exe2cmd llvm-mlb xcoff-ld"
@@ -122,6 +122,12 @@ for s in win9x-msvcrt win9x-crtdll win2k-xp win32-picolibc win-vista win-vista-x
     win-arm64 win-armv7; do
   cp -R "$SYSROOTS/$s" "$out/sysroots/"
 done
+# Windows NT on MIPS (C only), when win32-sdk has it.
+if [ -d "$SYSROOTS/win-mips" ]; then
+  cp -R "$SYSROOTS/win-mips" "$out/sysroots/"
+else
+  rm -f "$out/bin/nt4-mips.cfg"
+fi
 # Windows NT on PowerPC, when the sysroot was built.
 if [ -d "$SYSROOTS/win-ppc" ]; then cp -R "$SYSROOTS/win-ppc" "$out/sysroots/"; fi
 

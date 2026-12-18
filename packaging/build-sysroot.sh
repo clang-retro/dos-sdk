@@ -16,6 +16,7 @@
 #                   winxp-x64       XP x64 and Server 2003 x64, with libc++
 #                   win-arm64       Windows 10 and 11 on ARM (ARM64)
 #                   win-armv7       Windows RT and Windows 10 ARM32 (ARMv7)
+#                   win-mips        Windows NT 3.1 to 4.0 on MIPS (C only)
 #                   win-ppc         Windows NT 4.0 on PowerPC (C only)
 #                   m68k-amigaos    AmigaOS 1.3 to 3.x, every 68k CPU
 #                   m68k-atari-tos  Atari ST, STe, TT and Falcon (TOS, GEM)
@@ -46,9 +47,11 @@
 #                   macos11         macOS 11 and later, x86_64 and arm64:
 #                                   the clean-room SDK that macosx-sdk's
 #                                   tools/make-macos11.py makes from its
-#                                   10.5 sysroot (MacOSX11.sdk: headers,
-#                                   libc++ headers and .tbd stubs). Use it
-#                                   with clang 18 or later and ld64.lld.
+#                                   10.5 and 10.8 sysroots (MacOSX11.sdk: headers,
+#                                   libc++ headers and .tbd stubs), and the
+#                                   builtins (lib/darwin, x86_64 and arm64).
+#                                   Use it with macos11*.cfg, or with clang
+#                                   18 or later and ld64.lld.
 #                                   No closed-source file from Apple is in
 #                                   it.
 #                   macos-classic   classic Mac OS, System 6 to Mac OS 9,
@@ -112,7 +115,7 @@ i386-msdos)
   export PICOLIBC_SRC DOS32A_ZIP SYSROOT
   sh "$sdk/scripts/build-sysroot-dos32.sh"
   ;;
-win9x-msvcrt|win9x-crtdll|win2k-xp|win32-picolibc|win-vista|win-vista-x64|winxp-x64|win-arm64|win-armv7|win-ppc)
+win9x-msvcrt|win9x-crtdll|win2k-xp|win32-picolibc|win-vista|win-vista-x64|winxp-x64|win-arm64|win-armv7|win-mips|win-ppc)
   : "${WIN32_SDK:?set WIN32_SDK}" "${MINGW_SRC:?set MINGW_SRC}"
   export MINGW_SRC LIBUNICOWS_SRC PICOLIBC_SRC
   sh "$WIN32_SDK/build-sysroot.sh" "$name" "$SYSROOT"
@@ -214,15 +217,22 @@ macosx10.0)
   cp -R "$WORK/macosx-sdk/macosx10.0" "$SYSROOT/MacOSX10.0.sdk"
   ;;
 macos11)
-  # The 10.5 sysroot of macosx-sdk, then the macOS 11 sysroot that
-  # make-macos11.py makes from its headers. The script gets the libc++
-  # headers of LLVM 18.1.8 with git.
+  # The 10.5 and 10.8 sysroots of macosx-sdk, then the macOS 11 sysroot
+  # that make-macos11.py makes from their headers. From 10.8 it takes
+  # the frameworks of 10.6 to 10.8 (AVFoundation and others). The script
+  # gets the libc++ headers of LLVM 18.1.8 with git.
   : "${MACOSX_SDK:?set MACOSX_SDK}"
-  OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.5
-  python3 "$MACOSX_SDK/tools/make-macos11.py" "$WORK/macosx-sdk/macosx10.5" "$SYSROOT/MacOSX11.sdk"
+  OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.5 10.8
+  python3 "$MACOSX_SDK/tools/make-macos11.py" "$WORK/macosx-sdk/macosx10.5" "$SYSROOT/MacOSX11.sdk" \
+    "$WORK/macosx-sdk/macosx10.8"
   # make-macos11.py copies only the files with a dot in the name. The
   # licenses go with the sysroot, LICENSE also.
   cp -R "$WORK/macosx-sdk/macosx10.5/usr/share/licenses/." "$SYSROOT/MacOSX11.sdk/usr/share/licenses/"
+  # The builtins that libSystem does not have (@available and the atomic
+  # library functions), for x86_64 and arm64. The macos11*.cfg files link
+  # lib/darwin/libclang_rt.osx.a.
+  ARCH=macos11 SDK=$SYSROOT/MacOSX11.sdk WORK=$WORK/builtins DEST=$SYSROOT/lib/darwin \
+    sh "$sdk/scripts/build-builtins-macosx.sh"
   ;;
 macos-classic)
   # mac-sdk builds the libraries and copies them, the headers and its

@@ -423,9 +423,10 @@ jobs:
             source: mingw
             winsdk: win32-sdk
           # Windows on ARM: ARM64 (Windows 10 and 11) and ARMv7 (Windows
-          # RT and Windows 10 ARM32), on mingw-w64's C runtime.
+          # RT and Windows 10 ARM32), and Windows NT 4.0 on MIPS (C only),
+          # on mingw-w64's C runtime.
           - group: windows-arm
-            names: win-arm64 win-armv7
+            names: win-arm64 win-armv7 win-mips
             source: mingw
             winsdk: win32-sdk
           # Windows NT 4.0 on PowerPC (C only), on mingw-w64's C runtime
@@ -906,6 +907,12 @@ jobs:
             tar -xJf ../dist/clang-retro-linux-x86_64.tar.xz
           else
             unzip -q ../dist/clang-retro-windows-x86_64.zip
+          fi
+          # The macOS 11 sysroot is not in the package (the install script
+          # gets it alone). The smoke test builds with it in the package's
+          # sysroots folder, where macos11*.cfg look for it.
+          if [ -d ../sysroots/macos11 ]; then
+            cp -R ../sysroots/macos11 clang-retro-${{ matrix.host }}-x86_64/sysroots/
           fi
       - name: Start Wine
         run: |

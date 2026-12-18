@@ -13,8 +13,9 @@
 #             Windows on ARM)
 #   EXPERIMENTAL_TARGETS
 #             LLVM_EXPERIMENTAL_TARGETS_TO_BUILD (default: M68k, for AmigaOS,
-#             and Z80, for CP/M-80, MOS, for 6502 systems, and IA64, for
-#             Itanium, when the checkout has them)
+#             and Z80, for CP/M-80, MOS, for 6502 systems, IA64, for
+#             Itanium, and SuperH, for SH-3/SH-4 systems, when the checkout
+#             has them)
 #   LAUNCHER  compiler launcher, such as ccache (default: ccache if found)
 #   JOBS      parallel jobs (default: nproc)
 #
@@ -38,6 +39,9 @@ if [ -z "${EXPERIMENTAL_TARGETS+x}" ]; then
   if [ -d "$LLVM_SRC/llvm/lib/Target/IA64" ]; then
     EXPERIMENTAL_TARGETS="$EXPERIMENTAL_TARGETS;IA64"
   fi
+  if [ -d "$LLVM_SRC/llvm/lib/Target/SuperH" ]; then
+    EXPERIMENTAL_TARGETS="$EXPERIMENTAL_TARGETS;SuperH"
+  fi
 fi
 JOBS=${JOBS:-$(nproc)}
 if [ -z "${LAUNCHER+x}" ]; then LAUNCHER=$(command -v ccache || true); fi
@@ -47,6 +51,9 @@ components="$components;llvm-ar;llvm-ranlib;llvm-lib;llvm-dlltool;llvm-nm"
 components="$components;llvm-objcopy;llvm-strip;llvm-objdump;llvm-size"
 components="$components;llvm-readobj;llvm-readelf;llvm-rc;llvm-windres"
 components="$components;llvm-cxxfilt;llvm-strings;llvm-symbolizer;llvm-ml"
+# macOS 11 and later: llvm-lipo joins the arm64 and x86_64 parts of a
+# universal program (-fuse-lipo=llvm-lipo in macos11.cfg).
+components="$components;llvm-lipo;llvm-install-name-tool;llvm-otool"
 # AmigaOS: the driver turns lld's ELF output into a hunk executable with it.
 components="$components;llvm-elf2hunk;llvm-elf2tos"
 # 6502: the NES and PC Engine drivers run it after linking to write Mesen's
