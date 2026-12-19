@@ -18,6 +18,7 @@
 #include <poll.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
@@ -82,19 +83,34 @@ static void reset(ws *s, int type, dataHandler_t handler) {
   s->myaddr = my_ip_addr;
 }
 
+int _watt_do_exit = 1;
+
 int sock_init(void) {
   dosnet_config_hook = usr_init;
   int r = dosnet_init();
   my_ip_addr = ntohl(dosnet_ipaddr());
   sin_mask = ntohl(dosnet_netmask());
-  return r == 0 ? 0 : dosnet_error;
+  if (r == 0) return 0;
+  if (_watt_do_exit) {
+    static const char *const why[] = {"", "No packet driver found", "DHCP gave no address",
+                                      "Bad value in WATTCP.CFG"};
+    fprintf(stderr, "sock_init: %s\n",
+            dosnet_error > 0 && dosnet_error < 4 ? why[dosnet_error] : "error");
+    exit(3);
+  }
+  return dosnet_error;
 }
 
 int watt_sock_init(size_t tcp_size, size_t udp_size, size_t time_size) {
   (void)tcp_size;
   (void)udp_size;
   (void)time_size;
-  return sock_init();
+  /* Watt-32: watt_sock_init gives the error and does not exit. */
+  int keep = _watt_do_exit;
+  _watt_do_exit = 0;
+  int r = sock_init();
+  _watt_do_exit = keep;
+  return r;
 }
 
 /* The library ends the network at exit; nothing to do here. */
@@ -386,8 +402,8 @@ int sock_read(void *vs, void *buf, int len) {
   return got;
 }
 
-int sock_fastwrite(void *vs, const void *buf, int len) {
-  ws *s = vs;
+/* Sends up to LEN bytes at once; gives the number that the stack took. */
+static int put(ws *s, const void *buf, int len) {
   if (s->_fd < 0 || len <= 0) return 0;
   ssize_t n;
   if (s->_state == _WATT_UDP) {
@@ -402,6 +418,39 @@ int sock_fastwrite(void *vs, const void *buf, int len) {
     return 0;
   }
   return (int)n;
+}
+
+/* Sends the writes that sock_noflush kept; waits until the stack took
+ * them, or the connection ends. */
+static void send_held(ws *s) {
+  while (s->_txlen > 0) {
+    int n = put(s, s->_tx, s->_txlen);
+    s->_txlen -= n;
+    memmove(s->_tx, s->_tx + n, (size_t)s->_txlen);
+    if (n == 0) {
+      if (!tcp_tick(s) || s->err_msg) {
+        s->_txlen = 0;
+        break;
+      }
+      dosnet_idle();
+    }
+  }
+}
+
+int sock_fastwrite(void *vs, const void *buf, int len) {
+  ws *s = vs;
+  if (s->_fd < 0 || len <= 0) return 0;
+  if (s->_state != _WATT_UDP && s->_hold && !s->_flushnext) {
+    /* sock_noflush: keep the data, as much as _tx holds. */
+    if (s->_txlen + len > (int)sizeof(s->_tx)) send_held(s);
+    if (len > (int)sizeof(s->_tx)) return put(s, buf, len);
+    memcpy(s->_tx + s->_txlen, buf, (size_t)len);
+    s->_txlen += len;
+    return len;
+  }
+  if (s->_flushnext) s->_hold = s->_flushnext = 0;
+  send_held(s);
+  return put(s, buf, len);
 }
 
 int sock_write(void *vs, const void *buf, int len) {
@@ -477,15 +526,20 @@ int sock_printf(void *vs, const char *fmt, ...) {
  * network. */
 void sock_flush(void *vs) {
   ws *s = vs;
+  s->_hold = s->_flushnext = 0;
+  send_held(s);
   tcp_tick(s);
 }
+
 void sock_noflush(void *vs) {
   ws *s = vs;
-  (void)s;
+  s->_hold = 1;
+  s->_flushnext = 0;
 }
+
 void sock_flushnext(void *vs) {
   ws *s = vs;
-  (void)s;
+  s->_flushnext = 1;
 }
 
 int sock_setbuf(void *vs, byte *buf, unsigned len) {
@@ -514,6 +568,7 @@ int sock_rbsize(void *vs) {
 
 int sock_close(void *vs) {
   ws *s = vs;
+  if (s->_state == _WATT_ESTABLISHED) send_held(s);
   if (s->_lfd >= 0) close(s->_lfd);
   if (s->_fd >= 0) close(s->_fd);
   s->_fd = s->_lfd = -1;
@@ -613,15 +668,15 @@ longword _inet_addr(const char *s) {
 
 /* The BIOS clock ticks since the start, from the library clock (one tick
  * is 54.925 ms). */
-static longword ticks(void) { return (longword)(((uint64_t)sys_now() * 1000u) / 54925u); }
+longword __watt_ticks(void) { return (longword)(((uint64_t)sys_now() * 1000u) / 54925u); }
 
 longword set_timeout(unsigned seconds) {
   /* 0 is "no time-out", thus a time-out is never 0. */
-  longword t = ticks() + ((longword)seconds * 1165u) / 64u;
+  longword t = __watt_ticks() + ((longword)seconds * 1165u) / 64u;
   return t ? t : 1;
 }
 
-int chk_timeout(longword value) { return value && (int32_t)(ticks() - value) >= 0; }
+int chk_timeout(longword value) { return value && (int32_t)(__watt_ticks() - value) >= 0; }
 
 void ip_timer_init(void *vs, unsigned seconds) {
   ws *s = vs;

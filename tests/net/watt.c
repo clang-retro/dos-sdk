@@ -39,7 +39,7 @@ static void test_tcp(void) {
   char line[64];
   static char out[3000], in[3000];
   static byte big[4096];
-  char peek[4];
+  char peek[4], four[4];
   longword lo = resolve("127.0.0.1");
   CHECK(lo == 0x7f000001UL);
   CHECK(tcp_listen(&server, 2000, 0, 0, NULL, 0) == 1);
@@ -72,6 +72,22 @@ static void test_tcp(void) {
   CHECK(sock_write(&server, out, sizeof(out)) == (int)sizeof(out));
   CHECK(sock_read(&client, in, sizeof(in)) == (int)sizeof(in));
   CHECK(memcmp(in, out, sizeof(in)) == 0);
+
+  /* sock_noflush keeps writes until sock_flush. */
+  sock_noflush(&client);
+  CHECK(sock_write(&client, "held", 4) == 4);
+  TICK_UNTIL(0);
+  CHECK(sock_dataready(&server) == 0);
+  sock_flush(&client);
+  TICK_UNTIL(sock_dataready(&server) >= 4);
+  CHECK(sock_fastread(&server, peek, 4) == 4 && memcmp(peek, "held", 4) == 0);
+  /* sock_flushnext: the next write sends the kept data with it. */
+  sock_noflush(&client);
+  sock_write(&client, "ab", 2);
+  sock_flushnext(&client);
+  sock_write(&client, "cd", 2);
+  TICK_UNTIL(sock_dataready(&server) >= 4);
+  CHECK(sock_fastread(&server, four, 4) == 4 && memcmp(four, "abcd", 4) == 0);
 
   CHECK(sock_putc(&client, 'Z') == 'Z');
   CHECK(sock_getc(&server) == 'Z');
@@ -154,6 +170,7 @@ int main(void) {
     fclose(f);
   }
   usr_init = my_init;
+  _watt_do_exit = 0; /* no packet driver: sock_init must not end the test */
   sock_init();
   if (own_cfg) {
     remove("WATTCP.CFG");
@@ -174,6 +191,12 @@ int main(void) {
   longword t = set_timeout(0);
   CHECK(chk_timeout(t));
   CHECK(!chk_timeout(set_timeout(100)));
+  /* ICMP echo on the loopback interface. */
+  longword num = 0, rtt = 0xffffffffUL;
+  CHECK(_ping(0x7f000001UL, 7) == 1);
+  t = set_timeout(5);
+  while ((rtt = _chk_ping(0x7f000001UL, &num)) == 0xffffffffUL && !chk_timeout(t)) tcp_tick(NULL);
+  CHECK(rtt != 0xffffffffUL && num == 7);
   test_tcp();
   test_udp();
   test_refused();

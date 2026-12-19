@@ -29,7 +29,9 @@ The library reads `WATTCP.CFG`, as WATTCP does. Refer to
 | Mode | `sock_mode` (`TCP_MODE_ASCII`, `TCP_MODE_BINARY`, `TCP_MODE_NONAGLE`) |
 | Close | `sock_close`, `sock_abort` |
 | Wait | `sock_wait_established`, `sock_wait_input`, `sock_wait_closed`, `sock_tick`, `sock_yield` |
-| Names | `resolve`, `_inet_ntoa`, `_inet_addr` |
+| Names | `resolve`, `inet_ntoa`, `_inet_ntoa`, `_inet_addr`, `aton`, `isaddr` |
+| Ping | `_ping`, `_chk_ping` |
+| Datagrams | `sock_recv_init`, `sock_recv`, `sock_recv_from` |
 | Time | `set_timeout`, `chk_timeout`, `ip_timer_init`, `ip_timer_expired` |
 | Buffers | `sock_setbuf`, `sock_rbused`, `sock_rbleft`, `sock_rbsize`, `sock_flush`, `sock_noflush`, `sock_flushnext` |
 
@@ -65,13 +67,9 @@ without changes:
 - `sock_recv_init`, `sock_recv` and `sock_recv_from` give UDP datagrams
   one at a time.
 
-## Differences from WATTCP
-
-- The library sends data at once. `sock_flush`, `sock_noflush` and
-  `sock_flushnext` do not change this.
-- `tcp_listen` accepts one connection. Then it closes the listening
-  socket, as WATTCP does. Other programs can listen on the same port only
-  after that.
-- There is no ICMP echo (`_ping` and `_chk_ping`).
-- `sock_init` gives an error code and does not stop the program.
-  Watt-32 does the same.
+- `sock_noflush` keeps the next writes (up to 512 bytes) until
+  `sock_flush`, a write after `sock_flushnext`, or `sock_close`.
+- `sock_init` writes the reason and ends the program when the network
+  does not start, as WATTCP does. Set `_watt_do_exit` to 0 to get the
+  error code. `watt_sock_init` always gives the error code, as in
+  Watt-32.

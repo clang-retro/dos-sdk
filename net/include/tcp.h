@@ -31,6 +31,8 @@ typedef uint32_t DWORD;
  * sock_setbuf gives a socket a buffer of the program. */
 #define tcp_MaxBufSize 2048
 #define _WATT_BUFSIZE tcp_MaxBufSize
+/* The writes that sock_noflush keeps, at most. */
+#define _WATT_TXSIZE 512
 
 /* A data handler: the library gives it the data that came in, in place
  * of the receive buffer. It gives the number of bytes that it used. As
@@ -60,7 +62,11 @@ struct _watt_socket {
   word _state;            /* the state */
   longword _timeout;      /* the time-out (set_timeout), or 0 */
   dataHandler_t dataHandler;
+  byte _hold;             /* sock_noflush: keep writes in _tx */
+  byte _flushnext;        /* sock_flushnext: the next write sends _tx */
+  int _txlen;             /* bytes in _tx */
   byte _rx[_WATT_BUFSIZE]; /* the receive buffer, if not sock_setbuf */
+  byte _tx[_WATT_TXSIZE];  /* the writes that sock_noflush keeps */
 };
 
 typedef struct _watt_socket tcp_Socket;
@@ -96,7 +102,12 @@ extern int debug_on;
  * library does not use (NAME in upper case), as in WATTCP. */
 extern void (*usr_init)(char *name, char *value);
 
-/* Starts the network. Gives 0, or an error code (see dosnet_error). */
+/* 1 (the default): sock_init writes the reason and ends the program
+ * when the network does not start, as WATTCP does. 0: sock_init gives
+ * the error code. */
+extern int _watt_do_exit;
+/* Starts the network. Gives 0, or an error code (see dosnet_error) when
+ * _watt_do_exit is 0. */
 int sock_init(void);
 /* Starts the network. Gives 0, or an error code; does not end the
  * program. Watt-32 name. */
@@ -152,9 +163,14 @@ int sock_gets(void *s, void *buf, int n);
 int sock_puts(void *s, const void *str);
 /* Writes formatted text, as printf. */
 int sock_printf(void *s, const char *fmt, ...);
-/* Sends the data that waits (the library sends at once). */
+/* Sends the writes that sock_noflush kept, and sends later writes at
+ * once. */
 void sock_flush(void *s);
+/* Keeps the next writes (up to 512 bytes) until sock_flush, a write
+ * after sock_flushnext, or sock_close. */
 void sock_noflush(void *s);
+/* The next write sends the kept writes with it, and later writes go at
+ * once. */
 void sock_flushnext(void *s);
 /* Gives the socket the receive buffer BUF of LEN bytes (it must stay
  * valid while the socket is open). Gives LEN, or 0. */
@@ -194,6 +210,13 @@ longword aton(const char *s);
 /* Gives the address of dotted text, in host order, or 0 when S is not
  * dotted text. */
 longword isaddr(const char *s);
+/* Sends an ICMP echo request with the number COUNTNUM to HOST (host
+ * order). Gives 1, or 0. */
+int _ping(longword host, longword countnum);
+/* Gives the ticks from the request to the reply of HOST and the number
+ * of the request in *PTR, or 0xffffffff when no reply came. */
+longword _chk_ping(longword host, longword *ptr);
+
 /* WATTCP has no BREAK handling here: gives the old mode (0). */
 int tcp_cbreak(int mode);
 
