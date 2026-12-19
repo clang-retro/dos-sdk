@@ -9,6 +9,7 @@
 #   SYSROOT/lib/libclang_rt.builtins.a
 #   SYSROOT/lib/libc++.a, libc++abi.a, libunwind.a and include/c++/v1,
 #                           with threads (not with NO_CXX=1)
+#   SYSROOT/lib/libsocket.a BSD sockets over lwIP and a packet driver (net/)
 #   SYSROOT/lib/dos32a.exe  the DOS/32A extender, which the driver makes the
 #                           stub of each program
 #   SYSROOT/share/licenses/DOS32A-license.txt
@@ -22,6 +23,7 @@
 #   SYSROOT       output directory (default: ./i386-msdos)
 #   WORK          build directory (default: ./build-dos32)
 #   NO_CXX        1 to leave out libc++
+#   NO_NET        1 to leave out libsocket.a (it needs the net/lwip submodule)
 set -e
 : "${BIN:?set BIN}" "${LLVM_SRC:?set LLVM_SRC}" "${PICOLIBC_SRC:?set PICOLIBC_SRC}"
 : "${DOS32A_ZIP:?set DOS32A_ZIP to dos32a-735-bin.zip}"
@@ -128,4 +130,6 @@ cp -R "$WORK/libcxx-install/include/c++/v1" "$SYSROOT/include/c++/v1"
   -c "$here/runtime/unwind-sjlj32.c" -o "$WORK/unwind-sjlj.o"
 rm -f "$SYSROOT/lib/libunwind.a"
 "$BIN/llvm-ar" rcs "$SYSROOT/lib/libunwind.a" "$WORK/unwind-sjlj.o"
+# The socket library (net/): lwIP over a packet driver. NO_NET=1 skips it.
+[ -n "${NO_NET:-}" ] || SYSROOT32="$SYSROOT" SYSROOT= WORK="$WORK/net" sh "$here/scripts/build-net.sh"
 echo "i386-msdos sysroot in $SYSROOT"

@@ -176,6 +176,14 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
       echo "FAIL intr-$m-$o (build)"
       sed 's/^/    /' "intr-$m-$o.log" | head -20
     fi
+    # Descriptors that are not DOS handles (<sys/fdops.h>) and fcntl.
+    build_run "fdops-$m-$o" "ALL PASSED" "" $cc "$tests/libc/fdops.c"
+    # The socket library (net/, scripts/build-net.sh) on the loopback
+    # interface. Only the models with libsocket.a in the sysroot.
+    if [ -f "$SYSROOT/lib/$m/libsocket.a" ]; then
+      build_run "netloop-$m-$o" "ALL PASSED" "" $cc "$tests/net/loopback.c" -lsocket
+      build_run "watt-$m-$o" "ALL PASSED" "" $cc "$tests/net/watt.c" -lsocket
+    fi
     # <conio.h> writes to video memory, which emu2 shows only on a
     # terminal: run it under script(1) for one. Its output has cursor
     # movement between the words.
