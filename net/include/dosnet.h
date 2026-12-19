@@ -44,6 +44,10 @@ uint32_t dosnet_gateway(void);
 /* Lets other threads and the DPMI host run while a call waits. */
 void dosnet_idle(void);
 
+/* When not NULL, dosnet_init calls it for each key of WATTCP.CFG that the
+ * library does not use. NAME is in upper case. */
+extern void (*dosnet_config_hook)(char *name, char *value);
+
 #ifdef __cplusplus
 }
 #endif

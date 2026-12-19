@@ -39,17 +39,39 @@ The `sock_wait` macros go to the label `sock_err` of the function when
 the connection ends, has an error or has a time-out. The status is 1
 when the connection ended, and -1 for an error or a time-out.
 
+## Compatibility
+
+The header follows the WATTCP API, so that existing sources compile
+without changes:
+
+- The functions take `void *` sockets. A program can give a
+  `tcp_Socket *`, a `udp_Socket *` or a `sock_type *`.
+- `sock_type` is a union with the members `tcp` and `udp`. The socket
+  structure has the fields of WATTCP that programs read: `ip_type`,
+  `hisaddr`, `hisport`, `myaddr`, `myport`, `rdata`, `rdatalen`,
+  `maxrdatalen`, `sock_mode` and `err_msg`.
+- The buffer arguments are `void *`, thus `char *` and `byte *` work, in C
+  and in C++.
+- `inet_ntoa` with two arguments (a buffer and a host-order address) is
+  the WATTCP function. With one `struct in_addr` argument it is the BSD
+  function. `aton`, `isaddr`, `_inet_ntoa` and `_inet_addr` are also
+  there.
+- A data handler can be a function without a prototype, as in WATTCP.
+- `set_timeout` gives BIOS clock ticks (about 18.2 a second).
+- `sock_setbuf` gives the socket the buffer of the program. The default
+  buffer has `tcp_MaxBufSize` (2048) bytes.
+- `usr_init` gets the keys of `WATTCP.CFG` that the library does not
+  use, in upper case.
+- `sock_recv_init`, `sock_recv` and `sock_recv_from` give UDP datagrams
+  one at a time.
+
 ## Differences from WATTCP
 
-- `inet_ntoa` and `inet_addr` of WATTCP have the names `_inet_ntoa` and
-  `_inet_addr`. The BSD functions in `<arpa/inet.h>` keep their names.
 - The library sends data at once. `sock_flush`, `sock_noflush` and
   `sock_flushnext` do not change this.
-- `sock_setbuf` does not change the buffers. Each socket has a receive
-  buffer of 512 bytes (16-bit) or 2048 bytes (32-bit).
-- A UDP socket keeps one datagram at a time. A read takes all of the
-  datagram. If the buffer of the program is too small, the rest is lost.
 - `tcp_listen` accepts one connection. Then it closes the listening
-  socket, as WATTCP does.
-- The values of `set_timeout` are milliseconds of the library clock, not
-  BIOS ticks. Use only `chk_timeout` to compare them.
+  socket, as WATTCP does. Other programs can listen on the same port only
+  after that.
+- There is no ICMP echo (`_ping` and `_chk_ping`).
+- `sock_init` gives an error code and does not stop the program.
+  Watt-32 does the same.

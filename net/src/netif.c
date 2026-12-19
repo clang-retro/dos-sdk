@@ -38,6 +38,7 @@ static struct netif dosnet_if;
 static int init_state; /* 0 not tried, 1 up, -1 failed */
 static int lwip_up;    /* lwIP and its loopback interface are up */
 static char cfg_hostname[32] = "dos";
+void (*dosnet_config_hook)(char *name, char *value);
 static uint8_t frame[PKT_SLOT_SIZE];
 static int in_poll;
 
@@ -190,6 +191,10 @@ static int read_config(int *use_dhcp, ip4_addr_t *ip, ip4_addr_t *mask, ip4_addr
       }
     } else if (!strcmp(key, "hostname")) {
       strncpy(cfg_hostname, val, sizeof(cfg_hostname) - 1);
+    } else if (dosnet_config_hook) {
+      /* Other keys go to the program, in upper case (WATTCP usr_init). */
+      for (char *k = key; *k; k++) *k = (char)toupper((unsigned char)*k);
+      dosnet_config_hook(key, val);
     }
   }
   fclose(f);

@@ -41,6 +41,8 @@ for o in ${OPTS:-O0 Os O2}; do
     check "run netloop-$o" "ALL PASSED" sh "$run" "netloop$o.exe"
     check "build watt-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/net/watt.c" -lsocket -o "watt$o.exe"
     check "run watt-$o" "ALL PASSED" sh "$run" "watt$o.exe"
+    # <tcp.h> must also work in C++ programs.
+    check "build watt-cxx-$o" "" "$BIN/clang++" -x c++ --target=i386-pc-msdos $sys -$o "$tests/net/watt.c" -lsocket -o "wattxx$o.exe"
   fi
   if [ -z "${NO_CXX:-}" ]; then
     check "build cxx-$o" "" "$BIN/clang++" --target=i386-pc-msdos $sys -$o "$tests/dos32/cxx.cpp" -o "cxx$o.exe"
