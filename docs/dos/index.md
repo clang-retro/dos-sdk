@@ -44,6 +44,11 @@ toolchain package also has the graphics and text-mode libraries of
 [docs/graphics-and-tui.md](../graphics-and-tui.md) describes `<conio.h>`
 and has links to them.
 
+## Networking
+
+`-lsocket` gives BSD sockets over a packet driver, with lwIP. See
+[Networking](../net/index.md).
+
 ## XMS and EMS memory
 
 `<xms.h>` and `<ems.h>` give extended memory (XMS) and expanded memory

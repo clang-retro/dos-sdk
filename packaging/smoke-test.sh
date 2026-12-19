@@ -167,6 +167,17 @@ for m in tiny small large huge; do
     fi
   done
   [ -f "dos-$m-dosext.$e" ] && rundos32 "dos-$m-dosext-dosbox" "ALL PASSED" "dos-$m-dosext.$e"
+  # Descriptors that are not DOS handles (<sys/fdops.h>), and the socket
+  # library on the loopback interface (only the models that have it).
+  build "dos-$m-fdops" "dos-$m-fdops.$e" $CC --config=dos.cfg $mf -Os "$tools/dos-tests/fdops.c" &&
+    rundos "dos-$m-fdops" "ALL PASSED" "dos-$m-fdops.$e"
+  case $m in
+    large | huge | huge16)
+      build "dos-$m-net" "dos-$m-net.exe" $CC --config=dos.cfg $mf -Os \
+        "$tools/dos-tests/loopback.c" -lsocket &&
+        rundos "dos-$m-net" "ALL PASSED" "dos-$m-net.exe"
+      ;;
+  esac
 done
 build "dos-small-cxx" dos-small-cxx.exe $CXX --config=dos.cfg -mcmodel=small -Os hello.cpp &&
   rundos "dos-small-cxx" "Hello, world from smoke! 42" dos-small-cxx.exe
@@ -195,6 +206,10 @@ for t in libc:c hw:c cxx:cpp threads:cpp; do
   build "dos32-$tn" "dos32-$tn.exe" $cc --config=dos32.cfg -O2 "$tools/dos32-tests/$tn.$e" &&
     rundos32 "dos32-$tn" "PASS dos32 $tn" "dos32-$tn.exe"
 done
+build "dos32-fdops" dos32-fdops.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/fdops.c" &&
+  rundos32 "dos32-fdops" "ALL PASSED" dos32-fdops.exe
+build "dos32-net" dos32-net.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/loopback.c" -lsocket &&
+  rundos32 "dos32-net" "ALL PASSED" dos32-net.exe
 # <xms.h> and <ems.h>. DOS/32A takes all extended memory unless the
 # program has a limit, which dos32a-extmem.py sets.
 build "dos32-memext" dos32-memext.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/memext.c" &&
