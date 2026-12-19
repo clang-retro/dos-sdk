@@ -176,6 +176,9 @@ for m in tiny small large huge; do
       build "dos-$m-net" "dos-$m-net.exe" $CC --config=dos.cfg $mf -Os \
         "$tools/dos-tests/loopback.c" -lsocket &&
         rundos "dos-$m-net" "ALL PASSED" "dos-$m-net.exe"
+      build "dos-$m-watt" "dos-$m-watt.exe" $CC --config=dos.cfg $mf -Os \
+        "$tools/dos-tests/watt.c" -lsocket &&
+        rundos "dos-$m-watt" "ALL PASSED" "dos-$m-watt.exe"
       ;;
   esac
 done
@@ -210,6 +213,8 @@ build "dos32-fdops" dos32-fdops.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests
   rundos32 "dos32-fdops" "ALL PASSED" dos32-fdops.exe
 build "dos32-net" dos32-net.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/loopback.c" -lsocket &&
   rundos32 "dos32-net" "ALL PASSED" dos32-net.exe
+build "dos32-watt" dos32-watt.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/watt.c" -lsocket &&
+  rundos32 "dos32-watt" "ALL PASSED" dos32-watt.exe
 # <xms.h> and <ems.h>. DOS/32A takes all extended memory unless the
 # program has a limit, which dos32a-extmem.py sets.
 build "dos32-memext" dos32-memext.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/memext.c" &&

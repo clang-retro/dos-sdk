@@ -16,6 +16,9 @@ TCP/IP stack and a packet driver for the network card.
   functions. They use the `HOSTS` file and DNS.
 - DHCP, or a fixed address from `WATTCP.CFG`.
 - The loopback interface (`127.0.0.1`). It works without a network card.
+- The WATTCP API (`<tcp.h>`): `tcp_open`, `sock_puts`, `sock_gets`,
+  `sock_wait_established` and the other functions. Programs written for
+  WATTCP or Watt-32 compile with it. See [WATTCP API](wattcp.md).
 
 ## Build a program
 

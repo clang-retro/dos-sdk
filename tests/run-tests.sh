@@ -182,6 +182,7 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
     # interface. Only the models with libsocket.a in the sysroot.
     if [ -f "$SYSROOT/lib/$m/libsocket.a" ]; then
       build_run "netloop-$m-$o" "ALL PASSED" "" $cc "$tests/net/loopback.c" -lsocket
+      build_run "watt-$m-$o" "ALL PASSED" "" $cc "$tests/net/watt.c" -lsocket
     fi
     # <conio.h> writes to video memory, which emu2 shows only on a
     # terminal: run it under script(1) for one. Its output has cursor

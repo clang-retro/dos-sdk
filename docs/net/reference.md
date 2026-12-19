@@ -10,6 +10,7 @@ This file gives the details of the network library. Read
 | `<sysroot>/lib/<model>/libsocket.a` | 16-bit library, for `large`, `huge` and `huge16` |
 | `<sysroot>/lib/libsocket.a` | 32-bit library (`i386-msdos`) |
 | `<sysroot>/include/dosnet.h` | start of the network, addresses, poll |
+| `<sysroot>/include/tcp.h` | the WATTCP API |
 | `<sysroot>/include/sys/socket.h`, `netinet/in.h`, `netinet/tcp.h`, `arpa/inet.h`, `netdb.h`, `net/if.h`, `sys/un.h`, `sys/uio.h`, `sys/filio.h`, `sys/sockio.h` | the BSD socket headers |
 | `<sysroot>/share/licenses/lwIP-license.txt` | the lwIP license |
 
@@ -117,9 +118,10 @@ memory at its linear address (DOS/32A maps the first megabyte).
 |---|---|---|
 | `tests/libc/fdops.c` | emu2, DOSBox | descriptors that are not DOS handles, and `fcntl` |
 | `tests/net/loopback.c` | emu2, DOSBox | TCP, UDP, `AF_UNIX`, `poll`, `select`, socket options and name lookup on `127.0.0.1` |
+| `tests/net/watt.c` | emu2, DOSBox | the WATTCP API: a TCP connection, lines, binary data, UDP, the `sock_wait` macros and a refused connection |
 | `tests/net/nettest.c` | QEMU | DHCP, TCP and UDP echo to the host, a connection from the host, and DNS, through a real packet driver |
 
-`tests/run-tests.sh` and `tests/run-dos32-tests.sh` run the first two
+`tests/run-tests.sh` and `tests/run-dos32-tests.sh` run the first three
 tests.
 
 `tests/net/qemu-run.sh` runs `nettest` on a network card:

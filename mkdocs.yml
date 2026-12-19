@@ -46,6 +46,7 @@ nav:
       - XMS and EMS memory: dos/memory.md
       - Networking: net/index.md
       - Networking reference: net/reference.md
+      - WATTCP API: net/wattcp.md
       - 32-bit DOS programs: dos32.md
   - Full-screen programs:
       - Console and full-screen libraries: graphics-and-tui.md
