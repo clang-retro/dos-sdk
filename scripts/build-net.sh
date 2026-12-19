@@ -82,4 +82,5 @@ if [ -n "$SYSROOT32" ]; then
   build "$WORK/net-32" "$SYSROOT32/lib/libsocket.a" 32 --target=i386-pc-msdos --sysroot="$SYSROOT32"
   install_headers "$SYSROOT32"
 fi
+[ -n "$SYSROOT$SYSROOT32" ] || { echo "build-net.sh: set SYSROOT or SYSROOT32" >&2; exit 1; }
 echo "libsocket built"

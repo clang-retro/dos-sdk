@@ -131,5 +131,5 @@ cp -R "$WORK/libcxx-install/include/c++/v1" "$SYSROOT/include/c++/v1"
 rm -f "$SYSROOT/lib/libunwind.a"
 "$BIN/llvm-ar" rcs "$SYSROOT/lib/libunwind.a" "$WORK/unwind-sjlj.o"
 # The socket library (net/): lwIP over a packet driver. NO_NET=1 skips it.
-[ -n "${NO_NET:-}" ] || SYSROOT= SYSROOT32="$SYSROOT" WORK="$WORK/net" sh "$here/scripts/build-net.sh"
+[ -n "${NO_NET:-}" ] || SYSROOT32="$SYSROOT" SYSROOT= WORK="$WORK/net" sh "$here/scripts/build-net.sh"
 echo "i386-msdos sysroot in $SYSROOT"
