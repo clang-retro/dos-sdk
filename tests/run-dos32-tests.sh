@@ -33,6 +33,17 @@ for o in ${OPTS:-O0 Os O2}; do
   check "run libc-$o" "PASS dos32 libc" sh "$run" "libc$o.exe" hello
   check "build hw-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/dos32/hw.c" -o "hw$o.exe"
   check "run hw-$o" "PASS dos32 hw" sh "$run" "hw$o.exe"
+  check "build fdops-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/fdops.c" -o "fdops$o.exe"
+  check "run fdops-$o" "ALL PASSED" sh "$run" "fdops$o.exe"
+  # The socket library on the loopback interface, when the sysroot has it.
+  if [ -f "${SYSROOT:-$BIN/../i386-msdos}/lib/libsocket.a" ]; then
+    check "build netloop-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/net/loopback.c" -lsocket -o "netloop$o.exe"
+    check "run netloop-$o" "ALL PASSED" sh "$run" "netloop$o.exe"
+    check "build watt-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/net/watt.c" -lsocket -o "watt$o.exe"
+    check "run watt-$o" "ALL PASSED" sh "$run" "watt$o.exe"
+    # <tcp.h> must also work in C++ programs.
+    check "build watt-cxx-$o" "" "$BIN/clang++" -x c++ --target=i386-pc-msdos $sys -$o "$tests/net/watt.c" -lsocket -o "wattxx$o.exe"
+  fi
   if [ -z "${NO_CXX:-}" ]; then
     check "build cxx-$o" "" "$BIN/clang++" --target=i386-pc-msdos $sys -$o "$tests/dos32/cxx.cpp" -o "cxx$o.exe"
     check "run cxx-$o" "PASS dos32 cxx" sh "$run" "cxx$o.exe"

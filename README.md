@@ -41,6 +41,7 @@ Refer to [Installing](docs/install.md) for all of the options, and to
 - [Choosing a memory model](docs/memory-models.md)
 - [DOS programs](docs/dos/index.md)
 - [32-bit DOS programs](docs/dos32.md)
+- [Networking](docs/net/index.md)
 - [Console and full-screen libraries](docs/graphics-and-tui.md)
 - [Building a sysroot](docs/dev/sysroot.md) and [tests](docs/dev/tests.md)
 - [Documentation site](https://clang-retro.github.io/dos-sdk/)

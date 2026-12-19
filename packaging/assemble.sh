@@ -263,7 +263,8 @@ cp "$sdk"/tests/dos32/* "$out/share/clang-retro/dos32-tests/"
 # (from consoleui) in DOSBox.
 mkdir -p "$out/share/clang-retro/dos-tests"
 cp "$sdk/tests/libc/dosapi.c" "$sdk/tests/libc/dosext.c" "$sdk/tests/libc/libext.c" \
-  "$sdk/tests/dos/memext.c" "$out/share/clang-retro/dos-tests/"
+  "$sdk/tests/dos/memext.c" "$sdk/tests/libc/fdops.c" "$sdk/tests/net/loopback.c" "$sdk/tests/net/watt.c" \
+  "$out/share/clang-retro/dos-tests/"
 if [ -n "${CONSOLEUI:-}" ]; then
   cp "$CONSOLEUI/tests/msgraph.c" "$out/share/clang-retro/dos-tests/"
 fi
