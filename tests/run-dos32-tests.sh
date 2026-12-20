@@ -39,6 +39,8 @@ for o in ${OPTS:-O0 Os O2}; do
   check "run posix-$o" "ALL PASSED" sh "$run" "posix$o.exe"
   check "build signals-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/signals.c" -o "signals$o.exe"
   check "run signals-$o" "ALL PASSED" sh "$run" "signals$o.exe"
+  check "build ipc-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/ipc.c" -o "ipc$o.exe"
+  check "run ipc-$o" "ALL PASSED" sh "$run" "ipc$o.exe"
   # The socket library on the loopback interface, when the sysroot has it.
   if [ -f "${SYSROOT:-$BIN/../i386-msdos}/lib/libsocket.a" ]; then
     check "build netloop-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/net/loopback.c" -lsocket -o "netloop$o.exe"

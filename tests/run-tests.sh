@@ -86,12 +86,13 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
     build_run "nearfar-$m-$o" "ALL PASSED" "" $cc "$tests/libc/nearfar.c"
     # emu2 does not set file attributes or times.
     build_run "fsys-$m-$o" "ALL PASSED" "" $cc -DEMU2 "$tests/libc/fsys.c"
-    # The UNIX 98 calls and the signals. The tests are too large for
+    # The UNIX 98 calls, the signals and IPC. The tests are too large for
     # the models with one code segment.
     case $m in
       medium|large|huge|huge16)
         build_run "posix-$m-$o" "ALL PASSED" "" $cc "$tests/libc/posix.c"
-        build_run "signals-$m-$o" "ALL PASSED" "" $cc "$tests/libc/signals.c" ;;
+        build_run "signals-$m-$o" "ALL PASSED" "" $cc "$tests/libc/signals.c"
+        build_run "ipc-$m-$o" "ALL PASSED" "" $cc "$tests/libc/ipc.c" ;;
     esac
     # Two runs of the random test, which must seed arc4random differently.
     check "random-$m-$o" "ALL PASSED" timeout 30 "$EMU2" "random-$m-$o.$ext"
