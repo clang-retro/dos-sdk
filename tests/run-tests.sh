@@ -95,12 +95,9 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
     esac
     # IPC and ucontext, in all models.
     build_run "ipc-$m-$o" "ALL PASSED" "" $cc "$tests/libc/ipc.c"
-    # POSIX threads. In the huge model, clang before the fix of the address
-    # of a local variable (SS, not DS) cannot run code on a thread stack.
-    case $m in
-      huge|huge16) ;;
-      *) build_run "threads-$m-$o" "ALL PASSED" "" $cc "$tests/libc/threads.c" ;;
-    esac
+    # POSIX threads, in all models. Each thread stack has its own segment
+    # with far data.
+    build_run "threads-$m-$o" "ALL PASSED" "" $cc "$tests/libc/threads.c"
     # Two runs of the random test, which must seed arc4random differently.
     check "random-$m-$o" "ALL PASSED" timeout 30 "$EMU2" "random-$m-$o.$ext"
     mv "random-$m-$o.out" "random-$m-$o.out1"
