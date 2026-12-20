@@ -1,6 +1,6 @@
 /* ipc.c - the IPC calls of the C library on DOS: System V message queues,
  * semaphore sets and shared memory, POSIX semaphores and message queues,
- * memory maps, shm_open, asynchronous I/O and (32-bit DOS) ucontext.
+ * memory maps, shm_open, asynchronous I/O and ucontext.
  * Prints ALL PASSED.
  *
  * Copyright (C) clang-retro contributors.
@@ -20,9 +20,7 @@
 #include <sys/shm.h>
 #include <time.h>
 #include <unistd.h>
-#ifndef __I86__
 #include <ucontext.h>
-#endif
 
 static int failures;
 #define CHECK(c)                                          \
@@ -225,7 +223,6 @@ static void test_aio(void) {
   remove("PXAIO.DAT");
 }
 
-#ifndef __I86__
 static ucontext_t main_ctx, func_ctx;
 static int ctx_steps;
 
@@ -249,7 +246,6 @@ static void test_ucontext(void) {
   CHECK(swapcontext(&main_ctx, &func_ctx) == 0);
   CHECK(ctx_steps == 107);
 }
-#endif
 
 int main(void) {
   test_msg();
@@ -259,9 +255,7 @@ int main(void) {
   test_mq();
   test_mmap();
   test_aio();
-#ifndef __I86__
   test_ucontext();
-#endif
   if (failures == 0)
     printf("ALL PASSED\n");
   return failures != 0;
