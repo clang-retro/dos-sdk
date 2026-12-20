@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build libc++ and libc++abi for i8086-msdos, one build per memory model,
-# into
+# Build libc++ and libc++abi for 16-bit x86 (i8086), one build per memory
+# model, into
 #   $SYSROOT/include/c++/v1           headers (the same for every model)
 #   $SYSROOT/lib/<model>/libc++.a     C++ library
 #   $SYSROOT/lib/<model>/libc++abi.a  C++ ABI support (no exceptions)
@@ -10,20 +10,23 @@
 #                                     and medium models (-mwindows-dll)
 #   $SYSROOT/lib/win16/<model>/dll/eh/  the same with C++ exceptions, and
 #                                     libunwind.a
+#   $SYSROOT/lib/os2/<model>/...      the same for 16-bit OS/2 (OS=os2)
 #
 #   LLVM_SRC  llvm-project checkout     BIN  directory with clang and llvm-ar
 #   SYSROOT   sysroot that already has picolibc and the builtins
 #   WORK      build directory (default: ./build)
 #   MODELS    memory models (default: tiny small medium compact large huge
 #             huge16)
-#   OS        msdos (default), or win16 for $SYSROOT/lib/win16/<model>
+#   OS        msdos (default); win16 for $SYSROOT/lib/win16/<model>; os2
+#             for $SYSROOT/lib/os2/<model> (16-bit OS/2 1.x); cpm for a
+#             CP/M-86 sysroot (cpm-sdk), in $SYSROOT/lib/<model>
 #   EH        which builds: "off on" (default), for without and with C++
 #             exceptions
 #
 # Locales, wide characters and <filesystem> are built. On DOS, threads are
-# built too: the cooperative threads of picolibc's pthread.h. 16-bit
-# Windows has no threads; its programs use the same headers, and
-# <__config_site> turns the threads off when _WINDOWS is defined. On i8086
+# built too: the cooperative threads of picolibc's pthread.h. Windows,
+# OS/2 and CP/M have no threads; their programs use the same headers, and
+# <__config_site> turns the threads on only when __MSDOS__ is defined. On i8086
 # the classic locale makes its facets on first use, so that a program
 # links only the facets it uses.
 # libc++abi is built with RTTI, which its typeinfo code needs; C++ programs
@@ -34,11 +37,16 @@ set -e
 WORK=${WORK:-$PWD/build}
 sdk=$(cd "$(dirname "$0")/.." && pwd)
 OS=${OS:-msdos}
-if [ "$OS" = win16 ]; then
-  libdir=$SYSROOT/lib/win16 tag=-win16 THREADS=OFF
-else
-  libdir=$SYSROOT/lib tag= THREADS=ON
-fi
+# The library directory, a tag for the build directories, and the thread
+# support (only DOS has a thread library).
+case $OS in
+  msdos) libdir=$SYSROOT/lib tag= THREADS=ON ;;
+  cpm) libdir=$SYSROOT/lib tag=-cpm THREADS=OFF ;;
+  win16|os2) libdir=$SYSROOT/lib/$OS tag=-$OS THREADS=OFF ;;
+  *) echo "OS must be msdos, win16, os2 or cpm" >&2; exit 1 ;;
+esac
+mkdir -p "$WORK"
+headers=
 # The compiler flags for a memory model. huge16 is the huge model with a
 # 16-bit size_t, as in Open Watcom.
 model_flags() {
@@ -48,9 +56,10 @@ model_flags() {
   esac
 }
 for m in ${MODELS:-tiny small medium compact large huge huge16}; do
-# Near-model Windows DLLs need code that keeps escaping locals in DGROUP.
+# Near-model Windows and OS/2 DLLs need code that keeps escaping locals
+# in DGROUP.
 dll=
-if [ "$OS" = win16 ]; then
+if [ "$OS" = win16 ] || [ "$OS" = os2 ]; then
   case $m in small|medium) dll="dll dlleh" ;; esac
 fi
 for eh in ${EH:-off on} $dll; do
@@ -125,17 +134,20 @@ for eh in ${EH:-off on} $dll; do
     rm -f "$dest/libunwind.a"
     "$BIN/llvm-ar" rcs "$dest/libunwind.a" "$WORK/$b/unwind-sjlj.o"
   fi
-  # The headers are the same for every model and both systems.
-  if [ "$OS" = msdos ] && [ "$eh" = off ]; then
+  # The headers are the same for every model and every system: install
+  # them once.
+  if [ -z "$headers" ] && [ "$eh" = off ]; then
+    headers=1
     mkdir -p "$SYSROOT/include/c++"
     rm -rf "$SYSROOT/include/c++/v1"
     cp -R "$WORK/install-$b/include/c++/v1" "$SYSROOT/include/c++/v1"
-    # 16-bit Windows programs use these headers too, but have no threads.
+    # Windows, OS/2 and CP/M programs use these headers too, but have no
+    # threads: select the thread support with __MSDOS__.
     cs="$SYSROOT/include/c++/v1/__config_site"
     awk '
-      /^#define _LIBCPP_HAS_(THREADS|MONOTONIC_CLOCK|THREAD_API_PTHREAD) 1$/ {
-        print "#ifdef _WINDOWS"; print $1, $2, 0; print "#else"; print
-        print "#endif"; next }
+      /^#define _LIBCPP_HAS_(THREADS|MONOTONIC_CLOCK|THREAD_API_PTHREAD) [01]$/ {
+        print "#ifdef __MSDOS__"; print $1, $2, 1; print "#else"
+        print $1, $2, 0; print "#endif"; next }
       { print }' "$cs" >"$cs.new"
     mv "$cs.new" "$cs"
   fi

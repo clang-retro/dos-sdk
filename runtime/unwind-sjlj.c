@@ -143,7 +143,7 @@ static void set_top(fc_t c) {
   if (slot)
     *slot = to_off(c);
 }
-#else
+#elif defined(__MSDOS__)
 /* The innermost context of the running thread, as its 16-bit value. The
  * C library (picolibc's unwindtop.c) has it, and the thread switch keeps
  * one for each thread. */
@@ -154,6 +154,16 @@ static fc_t get_top(void) { return from_off((uint16_t)__msdos_unwind_top); }
 
 /* Makes c the innermost context of the running thread. */
 static void set_top(fc_t c) { __msdos_unwind_top = to_off(c); }
+#else
+/* The innermost context, as its 16-bit value. The system has no threads of
+ * the C library, so there is one list. */
+static uint16_t unwind_top;
+
+/* Returns the innermost context. */
+static fc_t get_top(void) { return from_off(unwind_top); }
+
+/* Makes c the innermost context. */
+static void set_top(fc_t c) { unwind_top = to_off(c); }
 #endif
 
 /* Returns the context that the personality routine passes back. */
