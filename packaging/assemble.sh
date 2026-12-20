@@ -174,9 +174,9 @@ if [ -d "$AMIGA_SDK/os/alib" ]; then
   cp -R "$AMIGA_SDK/os/alib" "$out/share/clang-retro/alib"
 fi
 mkdir -p "$out/share/clang-retro/amiga-examples"
-cp "$AMIGA_SDK"/examples/*.c "$out/share/clang-retro/amiga-examples/"
+cp "$AMIGA_SDK"/examples/*.c "$AMIGA_SDK"/examples/*.cpp "$out/share/clang-retro/amiga-examples/"
 mkdir -p "$out/share/clang-retro/atari-examples"
-cp "$ATARI_SDK"/examples/*.c "$out/share/clang-retro/atari-examples/"
+cp "$ATARI_SDK"/examples/*.c "$ATARI_SDK"/examples/*.cpp "$out/share/clang-retro/atari-examples/"
 cp "$ATARI_SDK/tools/hatari-run.sh" "$out/share/clang-retro/"
 if [ -n "$irix" ]; then
   mkdir -p "$out/share/clang-retro/irix-examples"

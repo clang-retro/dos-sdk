@@ -61,8 +61,9 @@ check() {
 rundos() {
   if [ -n "$EMU2" ]; then check "run $1" "$2" "$EMU2" "$3" smoke; else skip=$((skip + 1)); fi
 }
+# runamiga NAME EXPECTED PROGRAM [VAMOS-OPTIONS]
 runamiga() {
-  if [ -n "$VAMOS" ]; then check "run $1" "$2" "$VAMOS" -q "$3" smoke; else skip=$((skip + 1)); fi
+  if [ -n "$VAMOS" ]; then check "run $1" "$2" "$VAMOS" -q $4 "$3" smoke; else skip=$((skip + 1)); fi
 }
 # Hatari needs EmuTOS (free, GPL); no Atari ROM is used.
 runatari() {
@@ -499,6 +500,12 @@ done
 build "amiga-window" "amiga-window" $CC --config=amiga.cfg -O2 window.c
 build "amiga-alibtest" "amiga-alibtest" $CC --config=amiga.cfg -O2 alibtest.c
 
+# C++26 with libc++: ranges, std::format, coroutines, exceptions and RTTI.
+# The program is larger than vamos's default memory.
+build "amiga-cxx26" amiga-cxx26 $CXX --config=amiga.cfg -std=c++26 -Os \
+  "$tools/amiga-examples/cxx26.cpp" &&
+  runamiga "amiga-cxx26" "PASS" amiga-cxx26 "-m 4096"
+
 echo "== Atari TOS (m68k-atari-tos)"
 for t in 68000:st 68030:falcon; do
   cpu=${t%%:*} m=${t#*:}
@@ -508,6 +515,10 @@ for t in 68000:st 68030:falcon; do
 done
 build "atari-gem" atari-gem.prg $CC --config=atari.cfg -O2 "$tools/atari-examples/gemhello.c" -lgem &&
   prgcheck "atari-gem" atari-gem.prg
+build "atari-cxx26" atari-cxx26.tos $CXX --config=atari.cfg -std=c++26 -Os \
+  "$tools/atari-examples/cxx26.cpp" &&
+  prgcheck "atari-cxx26" atari-cxx26.tos &&
+  runatari "atari-cxx26" "PASS" atari-cxx26.tos st
 
 if [ -d "$PKG/m68k-cdi" ]; then
   echo "== Philips CD-i (m68k-cdi)"
