@@ -42,6 +42,7 @@ nav:
       - Headers of the DOS compilers: dos/compat.md
       - Calling conventions and interrupts: dos/conventions.md
       - C++: dos/cxx.md
+      - Threads: dos/threads.md
       - Files and random numbers: dos/files.md
       - XMS and EMS memory: dos/memory.md
       - Networking: net/index.md

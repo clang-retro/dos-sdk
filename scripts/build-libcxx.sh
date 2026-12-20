@@ -20,8 +20,11 @@
 #   EH        which builds: "off on" (default), for without and with C++
 #             exceptions
 #
-# Locales, wide characters and <filesystem> are built, but not threads. On
-# i8086 the classic locale makes its facets on first use, so that a program
+# Locales, wide characters and <filesystem> are built. On DOS, threads are
+# built too: the cooperative threads of picolibc's pthread.h. 16-bit
+# Windows has no threads; its programs use the same headers, and
+# <__config_site> turns the threads off when _WINDOWS is defined. On i8086
+# the classic locale makes its facets on first use, so that a program
 # links only the facets it uses.
 # libc++abi is built with RTTI, which its typeinfo code needs; C++ programs
 # default to -fno-exceptions -fno-rtti, and the driver links the eh builds
@@ -32,9 +35,9 @@ WORK=${WORK:-$PWD/build}
 sdk=$(cd "$(dirname "$0")/.." && pwd)
 OS=${OS:-msdos}
 if [ "$OS" = win16 ]; then
-  libdir=$SYSROOT/lib/win16 tag=-win16
+  libdir=$SYSROOT/lib/win16 tag=-win16 THREADS=OFF
 else
-  libdir=$SYSROOT/lib tag=
+  libdir=$SYSROOT/lib tag= THREADS=ON
 fi
 # The compiler flags for a memory model. huge16 is the huge model with a
 # 16-bit size_t, as in Open Watcom.
@@ -90,15 +93,17 @@ for eh in ${EH:-off on} $dll; do
     -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
     -DCMAKE_INSTALL_PREFIX="$WORK/install-$b" \
     -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXX_ENABLE_EXCEPTIONS=$EXC \
-    -DLIBCXX_ENABLE_RTTI=$EXC -DLIBCXX_ENABLE_THREADS=OFF \
-    -DLIBCXX_ENABLE_MONOTONIC_CLOCK=OFF -DLIBCXX_ENABLE_LOCALIZATION=ON \
+    -DLIBCXX_ENABLE_RTTI=$EXC -DLIBCXX_ENABLE_THREADS=$THREADS \
+    -DLIBCXX_HAS_PTHREAD_API=$THREADS -DLIBCXX_ENABLE_MONOTONIC_CLOCK=$THREADS \
+    -DLIBCXX_ENABLE_LOCALIZATION=ON \
     -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=ON \
     -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=OFF \
     -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=OFF -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
     -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_USE_COMPILER_RT=ON \
     -DLIBCXX_CXX_ABI=libcxxabi -DRUNTIMES_USE_LIBC=picolibc \
     -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_EXCEPTIONS=$EXC \
-    -DLIBCXXABI_ENABLE_THREADS=OFF -DLIBCXXABI_BAREMETAL=ON \
+    -DLIBCXXABI_ENABLE_THREADS=$THREADS -DLIBCXXABI_HAS_PTHREAD_API=$THREADS \
+    -DLIBCXXABI_HAS_CXA_THREAD_ATEXIT_IMPL=$THREADS -DLIBCXXABI_BAREMETAL=ON \
     -DLIBCXXABI_ENABLE_DEMANGLER=$demangler \
     -DLIBCXXABI_NON_DEMANGLING_TERMINATE=ON \
     -DLIBCXXABI_USE_LLVM_UNWINDER=OFF -DLIBCXXABI_USE_COMPILER_RT=ON \
@@ -125,6 +130,14 @@ for eh in ${EH:-off on} $dll; do
     mkdir -p "$SYSROOT/include/c++"
     rm -rf "$SYSROOT/include/c++/v1"
     cp -R "$WORK/install-$b/include/c++/v1" "$SYSROOT/include/c++/v1"
+    # 16-bit Windows programs use these headers too, but have no threads.
+    cs="$SYSROOT/include/c++/v1/__config_site"
+    awk '
+      /^#define _LIBCPP_HAS_(THREADS|MONOTONIC_CLOCK|THREAD_API_PTHREAD) 1$/ {
+        print "#ifdef _WINDOWS"; print $1, $2, 0; print "#else"; print
+        print "#endif"; next }
+      { print }' "$cs" >"$cs.new"
+    mv "$cs.new" "$cs"
   fi
 done
 done
