@@ -23,7 +23,10 @@
 #   EH        which builds: "off on" (default), for without and with C++
 #             exceptions
 #
-# Locales, wide characters and <filesystem> are built, but not threads. On
+# Locales, wide characters, <filesystem>, std::random_device (from
+# picolibc's getentropy) and the time zone database (in
+# libc++experimental.a, with the data in $SYSROOT/share/zoneinfo) are
+# built, but not threads. On
 # i8086 the classic locale makes its facets on first use, so that a program
 # links only the facets it uses.
 # libc++abi is built with RTTI, which its typeinfo code needs; C++ programs
@@ -101,8 +104,8 @@ for eh in ${EH:-off on} $dll; do
     -DLIBCXX_ENABLE_RTTI=$EXC -DLIBCXX_ENABLE_THREADS=OFF \
     -DLIBCXX_ENABLE_MONOTONIC_CLOCK=OFF -DLIBCXX_ENABLE_LOCALIZATION=ON \
     -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=ON \
-    -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=OFF \
-    -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=OFF -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
+    -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=ON \
+    -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=ON -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
     -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_USE_COMPILER_RT=ON \
     -DLIBCXX_CXX_ABI=libcxxabi -DRUNTIMES_USE_LIBC=picolibc \
     -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_EXCEPTIONS=$EXC \
@@ -117,7 +120,7 @@ for eh in ${EH:-off on} $dll; do
     { grep -E 'error|FAILED' "$WORK/$b.log" | head -20; exit 1; }
   mkdir -p "$dest"
   cp "$WORK/install-$b/lib/libc++.a" "$WORK/install-$b/lib/libc++abi.a" \
-     "$dest/"
+     "$WORK/install-$b/lib/libc++experimental.a" "$dest/"
   # The unwinder: SjLj function contexts (runtime/unwind-sjlj.c).
   if [ "$eh" = on ] || [ "$eh" = dlleh ]; then
     uflags=
@@ -127,6 +130,13 @@ for eh in ${EH:-off on} $dll; do
       -c "$sdk/runtime/unwind-sjlj.c" -o "$WORK/$b/unwind-sjlj.o"
     rm -f "$dest/libunwind.a"
     "$BIN/llvm-ar" rcs "$dest/libunwind.a" "$WORK/$b/unwind-sjlj.o"
+  fi
+  # The time zone database is the same for every model. DOS and 16-bit
+  # Windows read it from TZDIR or C:\ZONEINFO\.
+  if { [ "$OS" = msdos ] || [ "$OS" = win16 ]; } && [ "$eh" = off ]; then
+    mkdir -p "$SYSROOT/share/zoneinfo"
+    cp "$sdk/zoneinfo/tzdata.zi" "$sdk/zoneinfo/LEAP-SEC.LIS" \
+       "$SYSROOT/share/zoneinfo/"
   fi
   # The headers are the same for every model and every system: install
   # them once.
