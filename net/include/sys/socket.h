@@ -16,7 +16,10 @@
 extern "C" {
 #endif
 
-typedef unsigned int socklen_t;
+/* int, as the length arguments of Winsock: C++ code that has the Winsock
+ * overloads and the BSD functions (connect(SOCKET, ..., sizeof x)) then
+ * picks one without doubt where size_t and unsigned int are the same. */
+typedef int socklen_t;
 typedef unsigned short sa_family_t;
 
 struct sockaddr {
