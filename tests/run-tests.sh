@@ -79,7 +79,9 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
     done
     check "libc-$m-$o" "ALL PASSED" timeout 30 "$EMU2" "libc-$m-$o.$ext"
     check "hello-$m-$o" "argv\[2\]=<b>" timeout 30 "$EMU2" "hello-$m-$o.$ext" a b
-    printf 'first\nsecond line\n' >stdin.txt
+    # A DOS text file: CR LF line ends. Streams that give back read-ahead
+    # characters (syncio.cpp) count a CR for each LF, as stdio does.
+    printf 'first\r\nsecond line\r\n' >stdin.txt
     check "stdin-$m-$o" "lines=2" sh -c "timeout 30 '$EMU2' 'stdin-$m-$o.$ext' <stdin.txt"
     check "textmode-$m-$o" "ALL PASSED" timeout 30 "$EMU2" "textmode-$m-$o.$ext"
     # The near and far heaps and string functions, as C and as C++.
