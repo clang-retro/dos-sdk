@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build libc++ and libc++abi for i8086-msdos, one build per memory model,
-# into
+# Build libc++ and libc++abi for 16-bit x86 (i8086), one build per memory
+# model, into
 #   $SYSROOT/include/c++/v1           headers (the same for every model)
 #   $SYSROOT/lib/<model>/libc++.a     C++ library
 #   $SYSROOT/lib/<model>/libc++abi.a  C++ ABI support (no exceptions)
@@ -10,13 +10,16 @@
 #                                     and medium models (-mwindows-dll)
 #   $SYSROOT/lib/win16/<model>/dll/eh/  the same with C++ exceptions, and
 #                                     libunwind.a
+#   $SYSROOT/lib/os2/<model>/...      the same for 16-bit OS/2 (OS=os2)
 #
 #   LLVM_SRC  llvm-project checkout     BIN  directory with clang and llvm-ar
 #   SYSROOT   sysroot that already has picolibc and the builtins
 #   WORK      build directory (default: ./build)
 #   MODELS    memory models (default: tiny small medium compact large huge
 #             huge16)
-#   OS        msdos (default), or win16 for $SYSROOT/lib/win16/<model>
+#   OS        msdos (default); win16 for $SYSROOT/lib/win16/<model>; os2
+#             for $SYSROOT/lib/os2/<model> (16-bit OS/2 1.x); cpm for a
+#             CP/M-86 sysroot (cpm-sdk), in $SYSROOT/lib/<model>
 #   EH        which builds: "off on" (default), for without and with C++
 #             exceptions
 #
@@ -31,11 +34,15 @@ set -e
 WORK=${WORK:-$PWD/build}
 sdk=$(cd "$(dirname "$0")/.." && pwd)
 OS=${OS:-msdos}
-if [ "$OS" = win16 ]; then
-  libdir=$SYSROOT/lib/win16 tag=-win16
-else
-  libdir=$SYSROOT/lib tag=
-fi
+# The library directory, and a tag for the build directories.
+case $OS in
+  msdos) libdir=$SYSROOT/lib tag= ;;
+  cpm) libdir=$SYSROOT/lib tag=-cpm ;;
+  win16|os2) libdir=$SYSROOT/lib/$OS tag=-$OS ;;
+  *) echo "OS must be msdos, win16, os2 or cpm" >&2; exit 1 ;;
+esac
+mkdir -p "$WORK"
+headers=
 # The compiler flags for a memory model. huge16 is the huge model with a
 # 16-bit size_t, as in Open Watcom.
 model_flags() {
@@ -45,9 +52,10 @@ model_flags() {
   esac
 }
 for m in ${MODELS:-tiny small medium compact large huge huge16}; do
-# Near-model Windows DLLs need code that keeps escaping locals in DGROUP.
+# Near-model Windows and OS/2 DLLs need code that keeps escaping locals
+# in DGROUP.
 dll=
-if [ "$OS" = win16 ]; then
+if [ "$OS" = win16 ] || [ "$OS" = os2 ]; then
   case $m in small|medium) dll="dll dlleh" ;; esac
 fi
 for eh in ${EH:-off on} $dll; do
@@ -120,8 +128,10 @@ for eh in ${EH:-off on} $dll; do
     rm -f "$dest/libunwind.a"
     "$BIN/llvm-ar" rcs "$dest/libunwind.a" "$WORK/$b/unwind-sjlj.o"
   fi
-  # The headers are the same for every model and both systems.
-  if [ "$OS" = msdos ] && [ "$eh" = off ]; then
+  # The headers are the same for every model and every system: install
+  # them once.
+  if [ -z "$headers" ] && [ "$eh" = off ]; then
+    headers=1
     mkdir -p "$SYSROOT/include/c++"
     rm -rf "$SYSROOT/include/c++/v1"
     cp -R "$WORK/install-$b/include/c++/v1" "$SYSROOT/include/c++/v1"
