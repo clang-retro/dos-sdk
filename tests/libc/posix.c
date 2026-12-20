@@ -21,10 +21,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/timeb.h>
 #include <sys/utsname.h>
 #include <syslog.h>
+#include <termios.h>
+#include <ulimit.h>
 #include <unistd.h>
 #include <utmpx.h>
 #include <wchar.h>
@@ -264,6 +267,59 @@ static void test_nls(void) {
                "DOS:posix:1") == MM_OK);
 }
 
+/* Tests pread, pwrite, fsync, sync, lockf, mknod and the limits. */
+static void test_files(void) {
+  int fd = open("PXIO.DAT", O_RDWR | O_CREAT | O_TRUNC | O_BINARY, 0666);
+  CHECK(fd >= 0);
+  if (fd >= 0) {
+    char buf[8] = "";
+    CHECK(write(fd, "abcdefgh", 8) == 8);
+    CHECK(pwrite(fd, "XY", 2, 2) == 2);
+    CHECK(lseek(fd, 0, SEEK_CUR) == 8);
+    CHECK(pread(fd, buf, 4, 1) == 4 && memcmp(buf, "bXYe", 4) == 0);
+    CHECK(lseek(fd, 0, SEEK_CUR) == 8);
+    CHECK(fsync(fd) == 0);
+    CHECK(fdatasync(fd) == 0);
+    lseek(fd, 0, SEEK_SET);
+    CHECK(lockf(fd, F_TLOCK, 4) == 0);
+    CHECK(lockf(fd, F_TEST, 4) == 0);
+    CHECK(lockf(fd, F_ULOCK, 4) == 0);
+    close(fd);
+  }
+  sync();
+  remove("PXIO.DAT");
+
+  CHECK(mknod("PXNOD.DAT", S_IFREG | 0666, 0) == 0);
+  CHECK(access("PXNOD.DAT", F_OK) == 0);
+  remove("PXNOD.DAT");
+  CHECK(mkfifo("PXFIFO", 0666) == -1);
+  CHECK(chroot("\\") == -1);
+
+  struct rlimit rl;
+  CHECK(getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur == getdtablesize());
+  CHECK(setrlimit(RLIMIT_NOFILE, &rl) == 0);
+  CHECK(getrlimit(RLIMIT_CPU, &rl) == 0 && rl.rlim_cur == RLIM_INFINITY);
+  struct rusage ru;
+  CHECK(getrusage(RUSAGE_SELF, &ru) == 0);
+  CHECK(getpriority(PRIO_PROCESS, 0) == 0);
+  CHECK(setpriority(PRIO_PROCESS, 0, 5) == 0);
+  CHECK(ulimit(UL_GETFSIZE) > 0);
+
+  if (isatty(1)) {
+    struct termios t;
+    CHECK(ttyname(1) != NULL);
+    CHECK(tcgetattr(1, &t) == 0 && (t.c_lflag & ICANON));
+    CHECK(tcsetattr(1, TCSANOW, &t) == 0);
+    CHECK(tcdrain(1) == 0);
+    CHECK(cfgetospeed(&t) == B9600);
+  }
+  int tfd = open("PXT.DAT", O_RDWR | O_CREAT, 0666);
+  struct termios t2;
+  CHECK(tcgetattr(tfd, &t2) == -1 && errno == ENOTTY);
+  close(tfd);
+  remove("PXT.DAT");
+}
+
 /* Tests ftime and usleep. */
 static void test_time(void) {
   struct timeb t1, t2;
@@ -281,6 +337,7 @@ int main(void) {
   test_crypt();
   test_regex();
   test_misc();
+  test_files();
   test_nls();
   test_time();
   if (failures == 0)
