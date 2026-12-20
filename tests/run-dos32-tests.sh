@@ -35,6 +35,14 @@ for o in ${OPTS:-O0 Os O2}; do
   check "run hw-$o" "PASS dos32 hw" sh "$run" "hw$o.exe"
   check "build fdops-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/fdops.c" -o "fdops$o.exe"
   check "run fdops-$o" "ALL PASSED" sh "$run" "fdops$o.exe"
+  check "build posix-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/posix.c" -o "posix$o.exe"
+  check "run posix-$o" "ALL PASSED" sh "$run" "posix$o.exe"
+  check "build signals-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/signals.c" -o "signals$o.exe"
+  check "run signals-$o" "ALL PASSED" sh "$run" "signals$o.exe"
+  check "build ipc-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/ipc.c" -o "ipc$o.exe"
+  check "run ipc-$o" "ALL PASSED" sh "$run" "ipc$o.exe"
+  check "build pthreads-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/libc/threads.c" -o "pthr$o.exe"
+  check "run pthreads-$o" "ALL PASSED" sh "$run" "pthr$o.exe"
   # The socket library on the loopback interface, when the sysroot has it.
   if [ -f "${SYSROOT:-$BIN/../i386-msdos}/lib/libsocket.a" ]; then
     check "build netloop-$o" "" "$BIN/clang" --target=i386-pc-msdos $sys -$o "$tests/net/loopback.c" -lsocket -o "netloop$o.exe"
