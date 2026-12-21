@@ -23,11 +23,14 @@
 #   EH        which builds: "off on" (default), for without and with C++
 #             exceptions
 #
-# Locales, wide characters and <filesystem> are built. On DOS, threads are
-# built too: the cooperative threads of picolibc's pthread.h. Windows,
-# OS/2 and CP/M have no threads; their programs use the same headers, and
-# <__config_site> turns the threads on only when __MSDOS__ is defined. On i8086
-# the classic locale makes its facets on first use, so that a program
+# Locales, wide characters, <filesystem>, std::random_device (from
+# picolibc's getentropy) and the time zone database (in
+# libc++experimental.a, with the data in $SYSROOT/share/zoneinfo) are
+# built. On DOS, threads are built too: the cooperative threads of
+# picolibc's pthread.h. Windows, OS/2 and CP/M have no threads; their
+# programs use the same headers, and <__config_site> turns the threads on
+# only when __MSDOS__ is defined. On
+# i8086 the classic locale makes its facets on first use, so that a program
 # links only the facets it uses.
 # libc++abi is built with RTTI, which its typeinfo code needs; C++ programs
 # default to -fno-exceptions -fno-rtti, and the driver links the eh builds
@@ -44,6 +47,12 @@ case $OS in
   cpm) libdir=$SYSROOT/lib tag=-cpm THREADS=OFF ;;
   win16|os2) libdir=$SYSROOT/lib/$OS tag=-$OS THREADS=OFF ;;
   *) echo "OS must be msdos, win16, os2 or cpm" >&2; exit 1 ;;
+esac
+# The time zone database: DOS and 16-bit Windows only. libc++ has no
+# place for the database on CP/M-86 and OS/2.
+case $OS in
+  msdos|win16) tzdb=ON ;;
+  *) tzdb=OFF ;;
 esac
 mkdir -p "$WORK"
 headers=
@@ -106,8 +115,8 @@ for eh in ${EH:-off on} $dll; do
     -DLIBCXX_HAS_PTHREAD_API=$THREADS -DLIBCXX_ENABLE_MONOTONIC_CLOCK=$THREADS \
     -DLIBCXX_ENABLE_LOCALIZATION=ON \
     -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=ON \
-    -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=OFF \
-    -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=OFF -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
+    -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=ON \
+    -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=$tzdb -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
     -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_USE_COMPILER_RT=ON \
     -DLIBCXX_CXX_ABI=libcxxabi -DRUNTIMES_USE_LIBC=picolibc \
     -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_EXCEPTIONS=$EXC \
@@ -120,10 +129,10 @@ for eh in ${EH:-off on} $dll; do
     -DLIBCXXABI_ADDITIONAL_COMPILE_FLAGS="$ehopt" >"$WORK/$b.log" 2>&1 ||
     { tail -20 "$WORK/$b.log"; exit 1; }
   ninja -C "$WORK/$b" install-cxx install-cxxabi >>"$WORK/$b.log" 2>&1 ||
-    { grep -E 'error:|FAILED' "$WORK/$b.log" | head -20; exit 1; }
+    { grep -E 'error:|FAILED:' "$WORK/$b.log" | head -20; exit 1; }
   mkdir -p "$dest"
   cp "$WORK/install-$b/lib/libc++.a" "$WORK/install-$b/lib/libc++abi.a" \
-     "$dest/"
+     "$WORK/install-$b/lib/libc++experimental.a" "$dest/"
   # The unwinder: SjLj function contexts (runtime/unwind-sjlj.c).
   if [ "$eh" = on ] || [ "$eh" = dlleh ]; then
     uflags=
@@ -133,6 +142,13 @@ for eh in ${EH:-off on} $dll; do
       -c "$sdk/runtime/unwind-sjlj.c" -o "$WORK/$b/unwind-sjlj.o"
     rm -f "$dest/libunwind.a"
     "$BIN/llvm-ar" rcs "$dest/libunwind.a" "$WORK/$b/unwind-sjlj.o"
+  fi
+  # The time zone database is the same for every model. DOS and 16-bit
+  # Windows read it from TZDIR or C:\ZONEINFO\.
+  if { [ "$OS" = msdos ] || [ "$OS" = win16 ]; } && [ "$eh" = off ]; then
+    mkdir -p "$SYSROOT/share/zoneinfo"
+    cp "$sdk/zoneinfo/tzdata.zi" "$sdk/zoneinfo/LEAP-SEC.LIS" \
+       "$SYSROOT/share/zoneinfo/"
   fi
   # The headers are the same for every model and every system: install
   # them once.

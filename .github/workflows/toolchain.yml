@@ -1,20 +1,12 @@
-# Build the clang-retro toolchain packages (Linux and Windows hosts) from
-# clang-retro/llvm, picolibc, JWlink, win16-sdk, win32-sdk, amiga-sdk, atari-sdk,
-# unix-sdk, sco-sdk, aix-sdk, macosx-sdk, mac-sdk, consoleui and this repository, and smoke-test them on every target in emu2,
-# Wine, vamos, Hatari (with EmuTOS) and qemu-irix.
+# The toolchain workflow moved to clang-retro/toolchain. This workflow:
 #
-# It runs for pushes and pull requests here, and the other clang-retro
-# repositories call it (workflow_call) for their own pull requests with their
-# commit in place of the default branch. release.yml calls it to publish.
+# - builds and smoke-tests the toolchain with this commit of dos-sdk, for
+#   pushes to main and pull requests here, and
+# - forwards the calls of other repositories that still use
+#   clang-retro/dos-sdk/.github/workflows/toolchain.yml@main.
 #
-# The LLVM build is the slow part: about two hours for Linux and three for
-# Windows on a cold cache. Each LLVM commit is built once per host and kept
-# in the Actions cache, clang-retro/llvm publishes the ones on its main branch
-# in its llvm-prebuilt release for the other repositories, and a compiler
-# cache (ccache) makes a new LLVM commit quick to build.
-#
-# Jobs are few on purpose: the organization's runners are shared by every
-# run in every repository, and each extra job waits in the queue.
+# Use clang-retro/toolchain/.github/workflows/toolchain.yml@main in new
+# workflows.
 name: Toolchain
 
 on:
@@ -25,98 +17,55 @@ on:
     paths-ignore: ['**/*.md', 'docs/**', '.docs/**', 'mkdocs.yml', 'clang-retro-docs/**', '.github/workflows/docs.yml', '.github/workflows/clang-retro-docs.yml', 'LICENSE*']
   workflow_dispatch:
     inputs:
-      llvm_ref:
-        description: clang-retro/llvm branch, tag or commit
-        default: main
-      picolibc_ref:
-        description: clang-retro/picolibc branch, tag or commit
-        default: main
-      jwlink_ref:
-        description: clang-retro/jwlink branch, tag or commit
-        default: master
-      win16_sdk_ref:
-        description: clang-retro/win16-sdk branch, tag or commit
-        default: main
-      win32_sdk_ref:
-        description: clang-retro/win32-sdk branch, tag or commit
-        default: main
-      amiga_sdk_ref:
-        description: clang-retro/amiga-sdk branch, tag or commit
-        default: main
-      consoleui_ref:
-        description: clang-retro/consoleui branch, tag or commit
-        default: main
-      atari_sdk_ref:
-        description: clang-retro/atari-sdk branch, tag or commit
-        default: main
-      cdi_sdk_ref:
-        description: clang-retro/cdi-sdk branch, tag or commit
-        default: main
-      unix_sdk_ref:
-        description: clang-retro/unix-sdk branch, tag or commit
-        default: main
-      sco_sdk_ref:
-        description: clang-retro/sco-sdk branch, tag or commit
-        default: main
-      aix_sdk_ref:
-        description: clang-retro/aix-sdk branch, tag or commit
-        default: main
-      macosx_sdk_ref:
-        description: clang-retro/macosx-sdk branch, tag or commit
-        default: main
-      mac_sdk_ref:
-        description: clang-retro/mac-sdk branch, tag or commit
-        default: main
       windows:
         description: Build the Windows-hosted package too
         type: boolean
-        default: true
+        default: false
   workflow_call:
     inputs:
       llvm_ref:
         type: string
-        default: main
+        default: 'main'
       picolibc_ref:
         type: string
-        default: main
+        default: 'main'
       jwlink_ref:
         type: string
-        default: master
+        default: 'master'
       win16_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       win32_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       amiga_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       consoleui_ref:
         type: string
-        default: main
+        default: 'main'
       atari_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       cdi_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       unix_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       sco_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       aix_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       macosx_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       mac_sdk_ref:
         type: string
-        default: main
+        default: 'main'
       sdk_ref:
-        description: clang-retro/dos-sdk ref (default main, or this commit when run here)
         type: string
         default: ''
       windows:
@@ -125,818 +74,32 @@ on:
     outputs:
       sources:
         description: The source commits, as one line for release notes
-        value: ${{ jobs.setup.outputs.sources }}
+        value: ${{ jobs.toolchain.outputs.sources }}
       llvm_key:
-        description: >
-          LLVM commit and build script hash; the artifact llvm-HOST is
-          published as llvm-HOST-KEY.tar.zst in clang-retro/llvm's llvm-prebuilt release
-        value: ${{ jobs.llvm-linux.outputs.key }}
+        description: LLVM commit and build script hash (see clang-retro/toolchain)
+        value: ${{ jobs.toolchain.outputs.llvm_key }}
 
 permissions:
   contents: read
 
-# github.workflow is the calling workflow's name when this one is called, so
-# a caller (which should set no concurrency of its own) gets its own group.
-concurrency:
-  group: toolchain-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-defaults:
-  run:
-    shell: bash
-
-env:
-  # mingw-w64 for the Windows sysroots, and the other outside sources.
-  MINGW_REPO: https://github.com/mingw-w64/mingw-w64
-  MINGW_SHA: 7ce22f6637cc93fd2eb37c8a645908c92bb80bbd
-  LIBUNICOWS_URL: https://downloads.sourceforge.net/project/libunicows/libunicows/1.1.2/libunicows-1.1.2-src.tar.gz
-  LIBUNICOWS_SHA256: 4371837276fde33b5684556f4c8e37c348b330c2981d99626300c25b4d876a06
-  # DOS/32A, the DOS extender that the i386-msdos programs carry as their stub.
-  DOS32A_URL: https://downloads.sourceforge.net/project/dos32a/DOS_32A%20v7.35/DOS_32A%20DOS%20Extender/dos32a-735-bin.zip
-  DOS32A_SHA256: 1b16a3cd147fd5f478d119d50acc33b2f95cd9f157814d83d99f9742f34e10c4
-  # GCC, for libstdc++ in the Windows sysroots (win32-sdk's
-  # scripts/build-libstdcxx.sh compiles it with clang).
-  GCC_VERSION: '15.2.0'
-  GCC_SHA256: 438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e
-  EMU2_REPO: https://github.com/dmsc/emu2
-  EMU2_SHA: 9d8698d06e67359bc8b230c2d19d5b1503e60819
-  # EmuTOS (GPL), the free TOS that the Atari programs run on in Hatari.
-  EMUTOS_VERSION: '1.4'
-  EMUTOS_192K_SHA256: 59abac06a2d29b0864c5a7cfb2af65f022c337aed34188e174a9a08cc737e4bc
-  EMUTOS_512K_SHA256: 1ef7bd25f61bcfc66d19debc2f0ebb0d5e5ba811ccd7f0fddfcb105bb72d1663
-  # Wine's .spec files, which win16-sdk's headers are checked against.
-  WINE_SPECS_TAG: wine-10.0
-
 jobs:
-  setup:
-    name: Pick the source commits, build JWlink
-    runs-on: ubuntu-24.04
-    outputs:
-      llvm: ${{ steps.refs.outputs.llvm }}
-      picolibc: ${{ steps.refs.outputs.picolibc }}
-      jwlink: ${{ steps.refs.outputs.jwlink }}
-      sdk: ${{ steps.refs.outputs.sdk }}
-      win16: ${{ steps.refs.outputs.win16 }}
-      win32: ${{ steps.refs.outputs.win32 }}
-      amiga: ${{ steps.refs.outputs.amiga }}
-      consoleui: ${{ steps.refs.outputs.consoleui }}
-      atari: ${{ steps.refs.outputs.atari }}
-      cdi: ${{ steps.refs.outputs.cdi }}
-      unix: ${{ steps.refs.outputs.unix }}
-      sco: ${{ steps.refs.outputs.sco }}
-      aix: ${{ steps.refs.outputs.aix }}
-      macosx: ${{ steps.refs.outputs.macosx }}
-      mac: ${{ steps.refs.outputs.mac }}
-      sources: ${{ steps.refs.outputs.sources }}
-      hosts: ${{ steps.refs.outputs.hosts }}
-    steps:
-      - id: refs
-        env:
-          LLVM_REF: ${{ inputs.llvm_ref || 'main' }}
-          PICOLIBC_REF: ${{ inputs.picolibc_ref || 'main' }}
-          JWLINK_REF: ${{ inputs.jwlink_ref || 'master' }}
-          # The commit under test when this repository runs it (by name, so it
-          # survives the move from clang-dos to clang-retro); main otherwise.
-          SDK_REF: ${{ inputs.sdk_ref || (github.event.repository.name == 'dos-sdk' && github.sha) || 'main' }}
-          WIN16_REF: ${{ inputs.win16_sdk_ref || 'main' }}
-          WIN32_REF: ${{ inputs.win32_sdk_ref || 'main' }}
-          AMIGA_REF: ${{ inputs.amiga_sdk_ref || 'main' }}
-          CONSOLEUI_REF: ${{ inputs.consoleui_ref || 'main' }}
-          ATARI_REF: ${{ inputs.atari_sdk_ref || 'main' }}
-          CDI_REF: ${{ inputs.cdi_sdk_ref || 'main' }}
-          UNIX_REF: ${{ inputs.unix_sdk_ref || 'main' }}
-          SCO_REF: ${{ inputs.sco_sdk_ref || 'main' }}
-          AIX_REF: ${{ inputs.aix_sdk_ref || 'main' }}
-          MACOSX_REF: ${{ inputs.macosx_sdk_ref || 'main' }}
-          MAC_REF: ${{ inputs.mac_sdk_ref || 'main' }}
-          WINDOWS: ${{ inputs.windows }}
-        run: |
-          # A branch or tag name becomes the commit it names now, so that
-          # every job builds the same sources.
-          resolve() {
-            case $2 in
-              *[!0-9a-f]* | "") ;;
-              ????????????????????????????????????????) echo "$2"; return ;;
-            esac
-            sha=$(git ls-remote "https://github.com/$1" "refs/heads/$2" "refs/tags/$2^{}" "refs/tags/$2" | awk 'NR == 1 { print $1 }')
-            [ -n "$sha" ] || { echo "::error::$1 has no ref $2" >&2; exit 1; }
-            echo "$sha"
-          }
-          llvm=$(resolve clang-retro/llvm "$LLVM_REF")
-          picolibc=$(resolve clang-retro/picolibc "$PICOLIBC_REF")
-          jwlink=$(resolve clang-retro/jwlink "$JWLINK_REF")
-          sdk=$(resolve clang-retro/dos-sdk "$SDK_REF")
-          win16=$(resolve clang-retro/win16-sdk "$WIN16_REF")
-          win32=$(resolve clang-retro/win32-sdk "$WIN32_REF")
-          amiga=$(resolve clang-retro/amiga-sdk "$AMIGA_REF")
-          consoleui=$(resolve clang-retro/consoleui "$CONSOLEUI_REF")
-          atari=$(resolve clang-retro/atari-sdk "$ATARI_REF")
-          cdi=$(resolve clang-retro/cdi-sdk "$CDI_REF")
-          unix=$(resolve clang-retro/unix-sdk "$UNIX_REF")
-          sco=$(resolve clang-retro/sco-sdk "$SCO_REF")
-          aix=$(resolve clang-retro/aix-sdk "$AIX_REF")
-          macosx=$(resolve clang-retro/macosx-sdk "$MACOSX_REF")
-          mac=$(resolve clang-retro/mac-sdk "$MAC_REF")
-          # Empty for a push or pull request here: both hosts.
-          if [ "$WINDOWS" = false ]; then hosts='["linux"]'; else hosts='["linux","windows"]'; fi
-          {
-            echo "llvm=$llvm"
-            echo "picolibc=$picolibc"
-            echo "jwlink=$jwlink"
-            echo "sdk=$sdk"
-            echo "win16=$win16"
-            echo "win32=$win32"
-            echo "amiga=$amiga"
-            echo "consoleui=$consoleui"
-            echo "atari=$atari"
-            echo "cdi=$cdi"
-            echo "unix=$unix"
-            echo "sco=$sco"
-            echo "aix=$aix"
-            echo "macosx=$macosx"
-            echo "mac=$mac"
-            echo "sources=llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari cdi-sdk $cdi unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac consoleui $consoleui"
-            echo "hosts=$hosts"
-          } | tee -a "$GITHUB_OUTPUT"
-          {
-            echo "clang-retro toolchain package: sources"
-            echo "===================================="
-            echo
-            echo "Built $(date -u +%Y-%m-%d) by GitHub Actions: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo
-            echo "clang-retro/llvm      $llvm  ($LLVM_REF)"
-            echo "clang-retro/picolibc  $picolibc  ($PICOLIBC_REF)"
-            echo "clang-retro/jwlink    $jwlink  ($JWLINK_REF)"
-            echo "clang-retro/dos-sdk   $sdk  ($SDK_REF)"
-            echo "clang-retro/win16-sdk $win16  ($WIN16_REF)"
-            echo "clang-retro/win32-sdk $win32  ($WIN32_REF)"
-            echo "clang-retro/amiga-sdk $amiga  ($AMIGA_REF)"
-            echo "clang-retro/atari-sdk $atari  ($ATARI_REF)"
-            echo "clang-retro/cdi-sdk $cdi  ($CDI_REF)"
-            echo "clang-retro/unix-sdk $unix  ($UNIX_REF)"
-            echo "clang-retro/sco-sdk $sco  ($SCO_REF)"
-            echo "clang-retro/aix-sdk $aix  ($AIX_REF)"
-            echo "clang-retro/macosx-sdk $macosx  ($MACOSX_REF)"
-            echo "clang-retro/mac-sdk $mac  ($MAC_REF)"
-            echo "clang-retro/consoleui $consoleui  ($CONSOLEUI_REF)"
-            echo
-            echo "Other sources:"
-            echo "  mingw-w64 $MINGW_SHA (headers, CRT, import libraries)"
-            echo "  libunicows 1.1.2 (Windows 9x sysroot's libunicows.a)"
-            echo
-            echo "Sysroots were built with packaging/build-sysroot.sh from dos-sdk,"
-            echo "which takes the Windows parts from win16-sdk and win32-sdk, the"
-            echo "DOS graphics and text-mode libraries from consoleui, and"
-            echo "the AmigaOS one from amiga-sdk, whose AmigaOS headers are built"
-            echo "from AROS at the commit in its tools/fetch-aros.sh. No NDK file"
-            echo "is included. The Atari TOS sysroot comes from atari-sdk; no Atari"
-            echo "ROM is included. The CD-i sysroot comes from cdi-sdk; nothing"
-            echo "from Philips or Microware is included. The SGI IRIX sysroot comes from unix-sdk"
-            echo "(picolibc for static programs); nothing from IRIX is included."
-            echo "The SCO sysroot comes from sco-sdk; nothing from SCO is included."
-            echo "The AIX sysroot comes from aix-sdk; nothing from IBM is included."
-            echo "The Mac OS X sysroot holds the SDK of macosx-sdk: stub libraries,"
-            echo "headers from the Darwin open source projects and our own"
-            echo "Foundation headers. No closed-source file from Apple is included."
-            echo "The classic Mac OS sysroot (macos-classic) comes from mac-sdk:"
-            echo "its own Toolbox headers, picolibc, libstdc++ and its linkers."
-            echo "No file from Apple is included."
-            echo "Linux host: clang on Ubuntu 24.04, libstdc++ linked statically."
-            echo "Windows host: mingw-w64 GCC (posix threads), linked statically."
-          } > BRANCHES.txt
-          cat BRANCHES.txt
-      - uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: error
-          name: branches
-          path: BRANCHES.txt
-      # JWlink takes half a minute, so it is built here rather than in a job
-      # of its own that would wait for a runner.
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/dos-sdk
-          ref: ${{ steps.refs.outputs.sdk }}
-          path: sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/jwlink
-          ref: ${{ steps.refs.outputs.jwlink }}
-          path: jwlink
-          persist-credentials: false
-      - run: sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" gcc-mingw-w64-i686 g++-mingw-w64-i686
-      - name: Build JWlink
-        run: |
-          JWLINK_SRC=$PWD/jwlink sh sdk/packaging/build-jwlink.sh linux out/jwlink
-          JWLINK_SRC=$PWD/jwlink sh sdk/packaging/build-jwlink.sh windows out/jwlink.exe
-          file out/*
-          test -x out/jwlink && test -f out/jwlink.exe
-      - uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: error
-          name: jwlink
-          path: out/
-      # widl, Wine's IDL compiler, from mingw-w64, and win32-sdk's midl.
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/win32-sdk
-          ref: ${{ steps.refs.outputs.win32 }}
-          path: win32-sdk
-          persist-credentials: false
-      - name: Get mingw-w64
-        run: |
-          git init -q mingw-w64
-          git -C mingw-w64 fetch -q --depth 1 "$MINGW_REPO" "$MINGW_SHA"
-          git -C mingw-w64 checkout -q FETCH_HEAD
-      - name: Build widl and midl
-        run: |
-          for h in linux windows; do
-            MINGW_SRC=$PWD/mingw-w64 WIN32_SDK=$PWD/win32-sdk WORK=$PWD/work-widl-$h \
-              sh sdk/packaging/build-widl.sh $h widl/$h
-          done
-          file widl/*/*
-          test -x widl/linux/widl && test -x widl/linux/midl
-          test -f widl/windows/widl.exe && test -f widl/windows/midl.exe
-      - uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: error
-          name: widl
-          path: widl/
-
-  llvm-linux:
-    name: LLVM (Linux host)
-    needs: setup
-    runs-on: ubuntu-24.04
-    timeout-minutes: 350
-    outputs:
-      key: ${{ steps.llvm.outputs.key }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/dos-sdk
-          ref: ${{ needs.setup.outputs.sdk }}
-          path: sdk
-          persist-credentials: false
-      - uses: ./sdk/.github/actions/build-llvm
-        id: llvm
-        with:
-          host: linux
-          llvm-sha: ${{ needs.setup.outputs.llvm }}
-
-  llvm-windows:
-    name: LLVM (Windows host)
-    needs: setup
-    if: contains(needs.setup.outputs.hosts, 'windows')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/dos-sdk
-          ref: ${{ needs.setup.outputs.sdk }}
-          path: sdk
-          persist-credentials: false
-      - uses: ./sdk/.github/actions/build-llvm
-        with:
-          host: windows
-          llvm-sha: ${{ needs.setup.outputs.llvm }}
-
-  # Three jobs: DOS (picolibc, every memory model) with AmigaOS and Atari TOS
-  # (picolibc for the 68000, a few minutes each), the six Windows sysroots on
-  # mingw-w64's C runtime one after another, which together take about as
-  # long, and the Windows sysroot with picolibc as the C library.
-  sysroot:
-    name: Sysroots (${{ matrix.group }})
-    needs: [setup, llvm-linux]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - group: dos
-            names: i8086-msdos i386-msdos m68k-amigaos m68k-atari-tos mips-sgi-irix sparc-sun-solaris i386-pc-solaris i386-unknown-freebsd i386-unknown-netbsd i386-pc-sco powerpc-ibm-aix i386-ibm-aixps2
-            source: picolibc
-            winsdk: win16-sdk
-          - group: windows
-            names: win9x-msvcrt win9x-crtdll win2k-xp win-vista win-vista-x64 winxp-x64
-            source: mingw
-            winsdk: win32-sdk
-          # Windows on ARM: ARM64 (Windows 10 and 11) and ARMv7 (Windows
-          # RT and Windows 10 ARM32), and Windows NT 4.0 on MIPS (C only),
-          # on mingw-w64's C runtime.
-          - group: windows-arm
-            names: win-arm64 win-armv7 win-mips
-            source: mingw
-            winsdk: win32-sdk
-          # Windows NT 4.0 on PowerPC and on the Alpha (C only), on
-          # mingw-w64's C runtime and the msvcrt.dll of Windows NT 4.0.
-          - group: windows-risc
-            names: win-ppc win-alpha
-            source: mingw
-            winsdk: win32-sdk
-          # mingw-w64's Windows API headers and import libraries with picolibc.
-          - group: win32-picolibc
-            names: win32-picolibc
-            source: mingw
-            picolibc: true
-            winsdk: win32-sdk
-          # The Mac OS X 10.4 and 10.0 SDKs of macosx-sdk, and libc++ and the
-          # builtins built against them: for 10.4, PowerPC and Intel; for
-          # 10.0, PowerPC, with libc99 from picolibc. Also the macOS 11
-          # SDK (x86_64 and arm64) of macosx-sdk's tools/make-macos11.py.
-          - group: macosx
-            names: macosx10.4 macosx10.0 macos11
-            source: macosx
-            picolibc: true
-          # Classic Mac OS (68k and PowerPC) from mac-sdk: its headers,
-          # picolibc, libstdc++ and its tools, tested in its CPU emulators.
-          - group: macos-classic
-            names: macos-classic
-            source: macsdk
-            picolibc: true
-          # The Philips CD-i (OS-9/68K) from cdi-sdk: its headers, libcdi
-          # and picolibc with its OS-9 layer.
-          - group: cdi
-            names: m68k-cdi
-            source: cdisdk
-            picolibc: true
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/dos-sdk
-          ref: ${{ needs.setup.outputs.sdk }}
-          path: sdk
-          persist-credentials: false
-          # net/lwip: lwIP for the socket library of the DOS sysroots.
-          submodules: true
-      # win16-sdk for the DOS sysroot (its Windows 1.x-3.x libraries),
-      # win32-sdk for the Windows ones.
-      - uses: actions/checkout@v7
-        if: matrix.winsdk
-        with:
-          repository: clang-retro/${{ matrix.winsdk }}
-          ref: ${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}
-          path: ${{ matrix.winsdk }}
-          persist-credentials: false
-      # consoleui for the DOS sysroot (its graphics and text-mode libraries).
-      - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
-        with:
-          repository: clang-retro/consoleui
-          ref: ${{ needs.setup.outputs.consoleui }}
-          path: consoleui
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
-        with:
-          repository: clang-retro/amiga-sdk
-          ref: ${{ needs.setup.outputs.amiga }}
-          path: amiga-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
-        with:
-          repository: clang-retro/atari-sdk
-          ref: ${{ needs.setup.outputs.atari }}
-          path: atari-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
-        with:
-          repository: clang-retro/unix-sdk
-          ref: ${{ needs.setup.outputs.unix }}
-          path: unix-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
-        with:
-          repository: clang-retro/sco-sdk
-          ref: ${{ needs.setup.outputs.sco }}
-          path: sco-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
-        with:
-          repository: clang-retro/aix-sdk
-          ref: ${{ needs.setup.outputs.aix }}
-          path: aix-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.source == 'macosx'
-        with:
-          repository: clang-retro/macosx-sdk
-          ref: ${{ needs.setup.outputs.macosx }}
-          path: macosx-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.source == 'cdisdk'
-        with:
-          repository: clang-retro/cdi-sdk
-          ref: ${{ needs.setup.outputs.cdi }}
-          path: cdi-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.source == 'macsdk'
-        with:
-          repository: clang-retro/mac-sdk
-          ref: ${{ needs.setup.outputs.mac }}
-          path: mac-sdk
-          persist-credentials: false
-      - name: Look for these sysroots in the cache
-        id: cache
-        uses: actions/cache@v6
-        with:
-          path: sysroot-*.tar
-          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, needs.setup.outputs.consoleui, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'cdisdk' && needs.setup.outputs.cdi || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION)))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/net/include/**', 'sdk/net/port/**', 'sdk/net/src/**', 'sdk/.gitmodules', 'sdk/packaging/build-sysroot.sh') }}
-      - name: Install build tools
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" ninja-build cmake meson nasm make
-      # mac-sdk's tests run the programs in its CPU emulators, over unicorn.
-      - name: Install unicorn
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'macsdk'
-        run: python3 -m pip install --user --break-system-packages unicorn
-      - uses: actions/download-artifact@v8
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          name: llvm-linux
-      - uses: actions/download-artifact@v8
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          name: jwlink
-          path: jwlink-bin
-      - name: Unpack the tools
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir tools && tar -C tools -xf llvm-linux.tar
-          install -m 755 jwlink-bin/jwlink tools/bin/jwlink
-      # Only the runtimes' sources: the whole of llvm takes a minute to check out.
-      # libc++ uses LLVM libc's shared headers (libc/shared) for charconv.
-      - uses: actions/checkout@v7
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          repository: clang-retro/llvm
-          ref: ${{ needs.setup.outputs.llvm }}
-          path: llvm
-          fetch-depth: 1
-          sparse-checkout: |
-            cmake
-            compiler-rt
-            libc
-            libcxx
-            libcxxabi
-            libunwind
-            llvm/cmake
-            llvm/utils/llvm-lit
-            runtimes
-            third-party
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: steps.cache.outputs.cache-hit != 'true' && (matrix.source == 'picolibc' || matrix.picolibc)
-        with:
-          repository: clang-retro/picolibc
-          ref: ${{ needs.setup.outputs.picolibc }}
-          path: picolibc
-          persist-credentials: false
-      - name: Get mingw-w64 and libunicows
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'mingw'
-        run: |
-          git init -q mingw-w64
-          git -C mingw-w64 fetch -q --depth 1 "$MINGW_REPO" "$MINGW_SHA"
-          git -C mingw-w64 checkout -q FETCH_HEAD
-          curl -sSfL --retry 5 -o libunicows.tar.gz "$LIBUNICOWS_URL"
-          echo "$LIBUNICOWS_SHA256  libunicows.tar.gz" | sha256sum -c
-          tar -xzf libunicows.tar.gz
-          mv libunicows-1.1.2 libunicows
-      - name: Get GCC (for libstdc++)
-        if: steps.cache.outputs.cache-hit != 'true' && ((matrix.source == 'mingw' && !matrix.picolibc) || matrix.source == 'macsdk')
-        run: |
-          curl -sSfL --retry 5 -o gcc.tar.xz \
-            "https://ftp.gnu.org/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.tar.xz"
-          echo "$GCC_SHA256  gcc.tar.xz" | sha256sum -c
-          tar -xJf gcc.tar.xz
-          mv "gcc-$GCC_VERSION" gcc
-          rm gcc.tar.xz
-      # Apple's linker and archiver (from cctools-port), which build the
-      # SDK of macosx-sdk and link against it.
-      - name: Get cctools
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'macosx'
-        run: |
-          sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" automake autoconf libtool uuid-dev libssl-dev
-          PREFIX=$PWD/cctools-ppc sh sdk/scripts/build-cctools-ppc.sh >cctools.log 2>&1 || { tail -50 cctools.log; exit 1; }
-          echo "$PWD/cctools-ppc/bin" >> "$GITHUB_PATH"
-      - name: Get DOS/32A
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.group == 'dos'
-        run: |
-          curl -sSfL --retry 5 -o dos32a-735-bin.zip "$DOS32A_URL"
-          echo "$DOS32A_SHA256  dos32a-735-bin.zip" | sha256sum -c
-      - name: Build
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          for name in ${{ matrix.names }}; do
-            echo "::group::$name"
-            BIN=$PWD/tools/bin LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc CONSOLEUI=$PWD/consoleui \
-            MINGW_SRC=$PWD/mingw-w64 LIBUNICOWS_SRC=$PWD/libunicows WORK=$PWD/work-$name \
-            GCC_SRC=$([ -d gcc ] && echo "$PWD/gcc") \
-            WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk CDI_SDK=$PWD/cdi-sdk \
-            UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk MACOSX_SDK=$PWD/macosx-sdk MAC_SDK=$PWD/mac-sdk DOS32A_ZIP=$PWD/dos32a-735-bin.zip \
-              sh sdk/packaging/build-sysroot.sh "$name" "sysroot-$name/sysroot"
-            tar -cf "sysroot-$name.tar" -C "sysroot-$name" sysroot
-            rm -rf "work-$name" "sysroot-$name"
-            echo "::endgroup::"
-          done
-      - uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: error
-          name: sysroots-${{ matrix.group }}
-          path: sysroot-*.tar
-          retention-days: 7
-
-  # Packs the toolchain for one host and smoke-tests the archive it made.
-  package:
-    name: Package and smoke test (${{ matrix.host }} host)
-    needs: [setup, llvm-linux, llvm-windows, sysroot]
-    if: ${{ !cancelled() && !failure() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        host: ${{ fromJSON(needs.setup.outputs.hosts) }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/dos-sdk
-          ref: ${{ needs.setup.outputs.sdk }}
-          path: sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/llvm
-          ref: ${{ needs.setup.outputs.llvm }}
-          path: llvm
-          fetch-depth: 1
-          sparse-checkout: llvm/LICENSE.TXT
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/picolibc
-          ref: ${{ needs.setup.outputs.picolibc }}
-          path: picolibc
-          sparse-checkout: |
-            COPYING.picolibc
-            libos/msdos/README.md
-            libos/amigaos/README.md
-            libos/tos/README.md
-            libos/os9/README.md
-            libos/irix/README.md
-            libos/solaris/README.md
-            libos/bsd/README.md
-            libos/sco/README.md
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/jwlink
-          ref: ${{ needs.setup.outputs.jwlink }}
-          path: jwlink
-          sparse-checkout: Ver
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/win16-sdk
-          ref: ${{ needs.setup.outputs.win16 }}
-          path: win16-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/win32-sdk
-          ref: ${{ needs.setup.outputs.win32 }}
-          path: win32-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/amiga-sdk
-          ref: ${{ needs.setup.outputs.amiga }}
-          path: amiga-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/atari-sdk
-          ref: ${{ needs.setup.outputs.atari }}
-          path: atari-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/cdi-sdk
-          ref: ${{ needs.setup.outputs.cdi }}
-          path: cdi-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/unix-sdk
-          ref: ${{ needs.setup.outputs.unix }}
-          path: unix-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/sco-sdk
-          ref: ${{ needs.setup.outputs.sco }}
-          path: sco-sdk
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/aix-sdk
-          ref: ${{ needs.setup.outputs.aix }}
-          path: aix-sdk
-          persist-credentials: false
-      # consoleui's <graph.h> test, for the smoke test.
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/consoleui
-          ref: ${{ needs.setup.outputs.consoleui }}
-          path: consoleui
-          sparse-checkout: tests/msgraph.c
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: llvm-${{ matrix.host }}
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: sysroots-*
-          merge-multiple: true
-      - uses: actions/download-artifact@v8
-        with:
-          name: jwlink
-          path: jwlink-bin
-      - uses: actions/download-artifact@v8
-        with:
-          name: widl
-          path: widl-bin
-      - uses: actions/download-artifact@v8
-        with:
-          name: branches
-      - name: Assemble
-        run: |
-          mkdir llvm-install sysroots
-          tar -C llvm-install -xf llvm-${{ matrix.host }}.tar
-          for t in sysroot-*.tar; do
-            n=${t#sysroot-}; n=${n%.tar}
-            mkdir "sysroots/$n" && tar -C "sysroots/$n" --strip-components=1 -xf "$t"
-          done
-          case ${{ matrix.host }} in linux) jw=jwlink-bin/jwlink ;; windows) jw=jwlink-bin/jwlink.exe ;; esac
-          name=clang-retro-${{ matrix.host }}-x86_64
-          chmod +x widl-bin/*/widl* widl-bin/*/midl* widl-bin/*/tlbimport*
-          LLVM_PREFIX=$PWD/llvm-install JWLINK=$PWD/$jw SYSROOTS=$PWD/sysroots \
-          WIDL_DIR=$PWD/widl-bin/${{ matrix.host }} \
-          LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc JWLINK_SRC=$PWD/jwlink \
-          WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk CDI_SDK=$PWD/cdi-sdk \
-          UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk CONSOLEUI=$PWD/consoleui BRANCHES=$PWD/BRANCHES.txt \
-            sh sdk/packaging/assemble.sh ${{ matrix.host }} "dist/$name"
-      # The headers of win16-sdk against Wine's .spec files and mingw-w64,
-      # with the compiler and a Win32 sysroot of this package.
-      - name: Check the Win16 headers
-        if: matrix.host == 'linux'
-        run: |
-          [ -f win16-sdk/tools/check-headers.py ] || exit 0
-          git clone -q --depth 1 --branch "$WINE_SPECS_TAG" --filter=blob:none \
-            --sparse https://gitlab.winehq.org/wine/wine.git wine-specs
-          git -C wine-specs sparse-checkout set --no-cone '/dlls/*16/*.spec'
-          pkg=$PWD/dist/clang-retro-linux-x86_64
-          python3 win16-sdk/tools/check-headers.py --clang "$pkg/bin/clang" \
-            --wine wine-specs/dlls --mingw-sysroot "$pkg/sysroots/win9x-msvcrt"
-      # The redistributable Win16 and Win32 SDK archives, made from the
-      # Linux package by each SDK's tools/make-dist.sh.
-      - name: SDK archives
-        if: matrix.host == 'linux'
-        run: |
-          mkdir -p sdk-dist
-          for s in win16-sdk win32-sdk; do
-            if [ -f "$s/tools/make-dist.sh" ]; then
-              sh "$s/tools/make-dist.sh" dist/clang-retro-linux-x86_64 \
-                "sdk-dist/clang-retro-$s.tar.xz"
-            fi
-          done
-          ls -l sdk-dist
-      - uses: actions/upload-artifact@v7
-        if: matrix.host == 'linux'
-        with:
-          if-no-files-found: ignore
-          name: clang-retro-sdks
-          path: sdk-dist/*
-          compression-level: 0
-      - name: Archive
-        run: |
-          name=clang-retro-${{ matrix.host }}-x86_64
-          cd dist
-          if [ ${{ matrix.host }} = linux ]; then
-            tar -cf - "$name" | xz -T0 -9 > "$name.tar.xz"
-          else
-            sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" p7zip-full zip >/dev/null
-            zip -qr -9 "$name.zip" "$name"
-            7z a -bd -mx=9 "$name.7z" "$name" >/dev/null
-          fi
-          rm -rf "$name"
-          ls -l
-      - uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: error
-          name: clang-retro-${{ matrix.host }}-x86_64
-          path: dist/*
-          compression-level: 0
-      - name: Install Wine
-        run: |
-          sudo dpkg --add-architecture i386
-          sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" wine wine32:i386 wine64 xvfb xauth
-          wine --version
-      # vamos (from amitools) runs AmigaOS CLI programs without a Kickstart ROM.
-      # amitools 0.9.0 does not start with machine68k 0.3.0; keep 0.8.1.
-      - name: Install vamos
-        run: |
-          python3 -m venv "$RUNNER_TEMP/amitools"
-          "$RUNNER_TEMP/amitools/bin/pip" install -q amitools==0.8.1 machine68k==0.3.0
-          echo "$RUNNER_TEMP/amitools/bin" >> "$GITHUB_PATH"
-      # Hatari with EmuTOS (free, GPL) runs the Atari programs; no Atari
-      # ROM is used.
-      - name: Install Hatari and EmuTOS
-        run: |
-          sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" hatari
-          mkdir -p "$RUNNER_TEMP/emutos" && cd "$RUNNER_TEMP/emutos"
-          for z in 192k:$EMUTOS_192K_SHA256 512k:$EMUTOS_512K_SHA256; do
-            f=emutos-${z%%:*}-$EMUTOS_VERSION.zip
-            curl -sSfL --retry 5 -o "$f" "https://downloads.sourceforge.net/project/emutos/emutos/$EMUTOS_VERSION/$f"
-            echo "${z#*:}  $f" | sha256sum -c
-            unzip -q -j "$f" '*/etos*us.img'
-          done
-          echo "EMUTOS_DIR=$RUNNER_TEMP/emutos" >> "$GITHUB_ENV"
-      # os9run (cdi-sdk's) runs the CD-i program modules on unicorn; no
-      # CD-i ROM is used. python3 is the amitools virtualenv here (it is on
-      # PATH), which refuses --user, so unicorn goes into it.
-      - name: Install unicorn
-        run: python3 -m pip install -q unicorn
-      # qemu-irix runs the IRIX programs; no IRIX system is used.
-      - name: Get qemu-irix
-        id: qemu-irix
-        uses: actions/cache@v6
-        with:
-          path: qemu-irix
-          key: qemu-irix-${{ hashFiles('unix-sdk/irix/tools/build-qemu-irix.sh') }}
-      - name: Build qemu-irix
-        if: steps.qemu-irix.outputs.cache-hit != 'true'
-        run: |
-          sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" pkg-config libglib2.0-dev libpixman-1-dev zlib1g-dev
-          WORK=$RUNNER_TEMP/build-qemu-irix sh unix-sdk/irix/tools/build-qemu-irix.sh qemu-irix
-      - name: Get emu2
-        id: emu2
-        uses: actions/cache@v6
-        with:
-          path: emu2/emu2
-          key: emu2-${{ env.EMU2_SHA }}
-      - name: Build emu2
-        if: steps.emu2.outputs.cache-hit != 'true'
-        run: |
-          git init -q emu2
-          git -C emu2 fetch -q --depth 1 "$EMU2_REPO" "$EMU2_SHA"
-          git -C emu2 checkout -q FETCH_HEAD
-          make -C emu2 -j"$(nproc)"
-      - name: Unpack
-        run: |
-          mkdir smoke && cd smoke
-          if [ ${{ matrix.host }} = linux ]; then
-            tar -xJf ../dist/clang-retro-linux-x86_64.tar.xz
-          else
-            unzip -q ../dist/clang-retro-windows-x86_64.zip
-          fi
-          # The macOS 11 sysroot is not in the package (the install script
-          # gets it alone). The smoke test builds with it in the package's
-          # sysroots folder, where macos11*.cfg look for it.
-          if [ -d ../sysroots/macos11 ]; then
-            cp -R ../sysroots/macos11 clang-retro-${{ matrix.host }}-x86_64/sysroots/
-          fi
-      - name: Start Wine
-        run: |
-          export WINEDEBUG=-all
-          xvfb-run -a wineboot --init
-          wineserver -w
-      # DOSBox runs the 32-bit DOS programs (emu2 has no DPMI host).
-      - name: Install DOSBox
-        run: sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" dosbox
-      - name: Smoke test
-        run: |
-          pkg=$PWD/smoke/clang-retro-${{ matrix.host }}-x86_64
-          hostrun=; [ ${{ matrix.host }} = windows ] && hostrun=wine
-          cc -O2 -o bsdrun unix-sdk/bsd/tools/bsdrun.c
-          cc -O2 -o scorun sco-sdk/tools/scorun.c
-          cc -O2 -o aixrun aix-sdk/tools/aixrun.c -lm
-          cc -O2 -o aixps2run aix-sdk/tools/aixps2run.c
-          HOSTRUN=$hostrun EMU2=$PWD/emu2/emu2 DOSBOX=dosbox WINE=wine VAMOS=vamos QEMU_IRIX_DIR=$PWD/qemu-irix BSDRUN=$PWD/bsdrun SCORUN=$PWD/scorun AIXRUN=$PWD/aixrun AIXPS2RUN=$PWD/aixps2run OUT=$PWD/smoke-out \
-            xvfb-run -a sh "$pkg/smoke-test.sh" 2>&1 | tee smoke.log
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: smoke-out-${{ matrix.host }}
-          path: smoke-out/
-          retention-days: 7
+  toolchain:
+    uses: clang-retro/toolchain/.github/workflows/toolchain.yml@main
+    with:
+      llvm_ref: ${{ inputs.llvm_ref }}
+      picolibc_ref: ${{ inputs.picolibc_ref }}
+      jwlink_ref: ${{ inputs.jwlink_ref }}
+      win16_sdk_ref: ${{ inputs.win16_sdk_ref }}
+      win32_sdk_ref: ${{ inputs.win32_sdk_ref }}
+      amiga_sdk_ref: ${{ inputs.amiga_sdk_ref }}
+      consoleui_ref: ${{ inputs.consoleui_ref }}
+      atari_sdk_ref: ${{ inputs.atari_sdk_ref }}
+      cdi_sdk_ref: ${{ inputs.cdi_sdk_ref }}
+      unix_sdk_ref: ${{ inputs.unix_sdk_ref }}
+      sco_sdk_ref: ${{ inputs.sco_sdk_ref }}
+      aix_sdk_ref: ${{ inputs.aix_sdk_ref }}
+      macosx_sdk_ref: ${{ inputs.macosx_sdk_ref }}
+      mac_sdk_ref: ${{ inputs.mac_sdk_ref }}
+      sdk_ref: ${{ inputs.sdk_ref || (github.repository == 'clang-retro/dos-sdk' && github.sha) || '' }}
+      # Both hosts for pushes and pull requests here; as asked otherwise.
+      windows: ${{ (github.repository == 'clang-retro/dos-sdk' && (github.event_name != 'workflow_dispatch' || inputs.windows)) || (github.repository != 'clang-retro/dos-sdk' && inputs.windows) || false }}

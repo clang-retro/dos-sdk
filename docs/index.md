@@ -25,7 +25,7 @@ clang++ --config=dos.cfg -mcmodel=large -Os app.cpp -o app.exe
 
     One package for Linux or Windows with clang, lld, JWlink and every
     sysroot. Start with [the toolchain package](toolchain.md), or grab the
-    [nightly release](https://github.com/clang-retro/dos-sdk/releases/tag/nightly).
+    [nightly release](https://github.com/clang-retro/toolchain/releases/tag/nightly).
 
 -   :material-memory: **Choose a memory model**
 
@@ -62,7 +62,7 @@ clang++ --config=dos.cfg -mcmodel=large -Os app.cpp -o app.exe
 
     [What you need](dev/requirements.md), [building a
     sysroot](dev/sysroot.md), [the tests](dev/tests.md) and
-    [CI and releases](dev/ci.md).
+    [CI and releases](https://clang-retro.github.io/toolchain/ci/).
 
 </div>
 

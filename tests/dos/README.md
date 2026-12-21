@@ -9,7 +9,7 @@ script runs it under `script(1)`.
 
 `memext.c` tests `<xms.h>` and `<ems.h>`: it allocates, copies, locks,
 resizes and frees XMS blocks, and maps and reads EMS pages. emu2 has no
-XMS driver and no EMS manager, so `packaging/smoke-test.sh` runs it in
+XMS driver and no EMS manager, so the smoke test of clang-retro/toolchain (`packaging/smoke-test.sh`) runs it in
 DOSBox, in the 16-bit models and as a 32-bit program. The 32-bit program
 needs an extended memory limit for DOS/32A (`tools/dos32a-extmem.py`).
 

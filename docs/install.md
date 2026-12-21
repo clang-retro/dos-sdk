@@ -50,8 +50,16 @@ it adds the sysroots that you name. It replaces a sysroot that you have
 already. It downloads the compiler again only if the release has a
 different compiler.
 
-The script compares each file with the `SHA256SUMS` file of the release.
-If a file is not correct, the script stops and does not install it.
+The script gets the compiler from the
+[toolchain release](https://github.com/clang-retro/toolchain/releases).
+It gets each sysroot from the release of the SDK repository that owns it,
+for example `i8086-msdos` from the dos-sdk release. Refer to
+[Installing](https://clang-retro.github.io/toolchain/install/) on the
+toolchain site.
+
+The script compares each file with the `SHA256SUMS` file of the release
+that has the file. If a file is not correct, the script stops and does
+not install it.
 
 ## Use the Docker image
 
@@ -83,8 +91,12 @@ The images for this SDK are `ghcr.io/clang-retro/dos`. The image
 
 Download `clang-retro-linux-x86_64.tar.xz` or
 `clang-retro-windows-x86_64.zip` from the
-[releases of dos-sdk](https://github.com/clang-retro/dos-sdk/releases).
+[releases of toolchain](https://github.com/clang-retro/toolchain/releases).
 Extract it in a directory, then add its `bin` directory to `PATH`.
+
+The `i8086-msdos` and `i386-msdos` sysroots alone are in the
+[releases of dos-sdk](https://github.com/clang-retro/dos-sdk/releases), as
+`clang-retro-sysroot-NAME.tar.xz`. The install script gets them from there.
 
 ## Targets
 
