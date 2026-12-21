@@ -36,7 +36,7 @@ Do not call a function that waits from an interrupt handler.
 
 ## Stacks
 
-Each thread has a stack from the heap. Use `pthread_attr_setstacksize`
+Each thread has a stack of its own. Use `pthread_attr_setstacksize`
 for a different size. `std::thread` always uses the default size.
 
 - In the tiny, small and medium models, a stack is 8 KiB, in DGROUP with
@@ -44,7 +44,9 @@ for a different size. `std::thread` always uses the default size.
   DGROUP. When DGROUP is full, `pthread_create` gives `EAGAIN` and
   `std::thread` throws `std::system_error`.
 - In the compact, large and huge models, a stack is 16 KiB, in a segment
-  of its own (at most 64 KiB) from the far heap. While a thread runs, SS
+  of its own (at most 64 KiB). The segment is a memory block from DOS, so
+  the number of threads is limited only by the free conventional memory.
+  While a thread runs, SS
   is not DS. The compiler reaches local variables and the arguments that
   the caller copies through SS in these models, and the C library and the
   exception unwinder do too.
