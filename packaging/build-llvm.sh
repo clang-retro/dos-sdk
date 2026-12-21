@@ -3,8 +3,9 @@
 #
 #   packaging/build-llvm.sh HOST
 #
-#   HOST      linux (x86_64, built with clang and lld) or windows (x86_64,
-#             cross-compiled on Linux with the mingw-w64 GCC, posix threads)
+#   HOST      linux (x86_64) or windows (x86_64, cross-compiled on Linux
+#             for mingw-w64, with the mingw-w64 GCC's libraries, posix
+#             threads). Both are built with clang and lld.
 #   LLVM_SRC  clang-retro/llvm checkout
 #   PREFIX    install directory
 #   WORK      build directory (default: ./build-llvm-HOST)
@@ -101,39 +102,47 @@ if [ -n "$LAUNCHER" ]; then
     -DCMAKE_CXX_COMPILER_LAUNCHER="$LAUNCHER"
 fi
 
+# Both hosts are built with clang and lld. With clang LLVM uses precompiled
+# headers, and ccache then gives up on nearly every file ("could not use
+# precompiled header") unless told to accept them. These are the settings
+# LLVM_CCACHE_BUILD uses: depend mode takes the headers a file used from
+# the compiler, so a changed macro is still a miss.
+CC=${CC:-clang} CXX=${CXX:-clang++}
+case $LAUNCHER in
+*ccache*)
+  export CCACHE_DEPEND=${CCACHE_DEPEND-1}
+  export CCACHE_SLOPPINESS=${CCACHE_SLOPPINESS-pch_defines,time_macros,include_file_mtime,include_file_ctime}
+  ;;
+esac
+set -- "$@" -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
+  -DLLVM_USE_LINKER=lld
+
 case $host in
 linux)
-  CC=${CC:-clang} CXX=${CXX:-clang++}
-  # With clang LLVM uses precompiled headers, and ccache then gives up on
-  # nearly every file ("could not use precompiled header") unless told to
-  # accept them. These are the settings LLVM_CCACHE_BUILD uses: depend mode
-  # takes the headers a file used from the compiler, so a changed macro is
-  # still a miss. (LLVM turns precompiled headers off for the mingw GCC.)
-  case $LAUNCHER in
-  *ccache*)
-    export CCACHE_DEPEND=${CCACHE_DEPEND-1}
-    export CCACHE_SLOPPINESS=${CCACHE_SLOPPINESS-pch_defines,time_macros,include_file_mtime,include_file_ctime}
-    ;;
-  esac
-  set -- "$@" -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
-    -DLLVM_USE_LINKER=lld \
-    -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+  set -- "$@" -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
   ;;
 windows)
+  # clang compiles for mingw-w64 with the headers and libraries of the
+  # mingw-w64 GCC (posix threads). This is faster than the GCC and GNU ld
+  # build, because clang uses precompiled headers and lld links quickly.
+  # -pthread links winpthread after libstdc++, which uses it.
+  # -femulated-tls matches the thread-local variables of the GCC-built
+  # libstdc++ (std::call_once uses them).
   mingw=${MINGW_PREFIX:-x86_64-w64-mingw32}
   native=
   [ -n "$LAUNCHER" ] && native="-DCMAKE_C_COMPILER_LAUNCHER=$LAUNCHER;-DCMAKE_CXX_COMPILER_LAUNCHER=$LAUNCHER"
   set -- "$@" -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=AMD64 \
-    -DCMAKE_C_COMPILER=$mingw-gcc-posix -DCMAKE_CXX_COMPILER=$mingw-g++-posix \
+    -DCMAKE_C_COMPILER_TARGET=$mingw -DCMAKE_CXX_COMPILER_TARGET=$mingw \
+    -DCMAKE_C_FLAGS=-femulated-tls -DCMAKE_CXX_FLAGS=-femulated-tls \
     -DCMAKE_RC_COMPILER=$mingw-windres \
     -DCMAKE_FIND_ROOT_PATH=/usr/$mingw \
     -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
     -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
     -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
     -DLLVM_HOST_TRIPLE=x86_64-w64-windows-gnu \
-    -DCMAKE_EXE_LINKER_FLAGS="-static" \
+    -DCMAKE_EXE_LINKER_FLAGS="-static -pthread" \
     -DLLVM_USE_SYMLINKS=OFF \
-    -DCROSS_TOOLCHAIN_FLAGS_NATIVE="$native"
+    -DCROSS_TOOLCHAIN_FLAGS_NATIVE="-DCMAKE_C_COMPILER=$CC;-DCMAKE_CXX_COMPILER=$CXX;-DLLVM_USE_LINKER=lld;$native"
   ;;
 *)
   echo "unknown host $host" >&2; exit 1 ;;

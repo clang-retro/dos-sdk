@@ -84,7 +84,7 @@ runs:
         pkgs="ninja-build ccache cmake"
         case "${{ inputs.host }}" in
           linux) pkgs="$pkgs clang lld" ;;
-          windows) pkgs="$pkgs g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64" ;;
+          windows) pkgs="$pkgs clang lld g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64" ;;
         esac
         sh "$GITHUB_ACTION_PATH/../../scripts/apt-install.sh" $pkgs
 
