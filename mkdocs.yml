@@ -60,6 +60,9 @@ nav:
       - Building a sysroot: dev/sysroot.md
       - Tests: dev/tests.md
       - Size benchmark: dev/size.md
+      - Speed benchmark: dev/speed.md
+      - Speed and size sprint plan: dev/speed-size-sprint.md
+      - Sprint plan data: dev/speed-size-sprint-details.md
       - Packages and CI: dev/ci.md
       - API completeness: completeness.md
   - Contributing: contributing.md

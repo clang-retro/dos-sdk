@@ -1,0 +1,61 @@
+diff --git a/src/cpu.c b/src/cpu.c
+index c32757f..f436702 100644
+--- a/src/cpu.c
++++ b/src/cpu.c
+@@ -63,23 +63,28 @@ static void SetMemAbsW(uint32_t addr, uint16_t x)
+     memory[(addr + 1) & 0xFFFFF] = x >> 8;
+ }
+ 
++unsigned long long emu_icount, emu_bus;
+ static void SetMemB(uint16_t seg, uint16_t off, uint8_t val)
+ {
++    emu_bus++;
+     SetMemAbsB(sregs[seg] * 16 + off, val);
+ }
+ 
+ static uint8_t GetMemB(int seg, uint16_t off)
+ {
++    emu_bus++;
+     return memory[0xFFFFF & (sregs[seg] * 16 + off)];
+ }
+ 
+ static void SetMemW(uint16_t seg, uint16_t off, uint16_t val)
+ {
++    emu_bus+=2;
+     SetMemAbsW(sregs[seg] * 16 + off, val);
+ }
+ 
+ static uint16_t GetMemW(uint16_t seg, uint16_t off)
+ {
++    emu_bus+=2;
+     return GetMemAbsW(sregs[seg] * 16 + off);
+ }
+ 
+@@ -2613,6 +2618,7 @@ void execute(void)
+             }
+         }
+         handle_irq();
++        emu_icount++;
+         next_instruction();
+     }
+ }
+diff --git a/src/main.c b/src/main.c
+index c40d330..745d2f8 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -215,8 +215,15 @@ static void init_bios_mem(void)
+     update_timer();
+ }
+ 
++extern unsigned long long emu_icount, emu_bus;
++static void icount_report(void)
++{
++    const char *f = getenv("EMU2_ICOUNT");
++    if(f){ FILE *o=fopen(f,"w"); if(o){ fprintf(o,"%llu %llu\n", emu_icount, emu_bus); fclose(o);} }
++}
+ int main(int argc, char **argv)
+ {
++    atexit(icount_report);
+     int i;
+     prog_name = argv[0];
+ 
