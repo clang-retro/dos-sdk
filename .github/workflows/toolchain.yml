@@ -7,8 +7,8 @@
 # repositories call it (workflow_call) for their own pull requests with their
 # commit in place of the default branch. release.yml calls it to publish.
 #
-# The LLVM build is the slow part: about two hours for Linux and three for
-# Windows on a cold cache. Each LLVM commit is built once per host and kept
+# The LLVM build is the slow part: about 35 minutes for Linux on a cold
+# cache, and more for Windows. Each LLVM commit is built once per host and kept
 # in the Actions cache, clang-retro/llvm publishes the ones on its main branch
 # in its llvm-prebuilt release for the other repositories, and a compiler
 # cache (ccache) makes a new LLVM commit quick to build.
@@ -302,7 +302,7 @@ jobs:
             echo "its own Toolbox headers, picolibc, libstdc++ and its linkers."
             echo "No file from Apple is included."
             echo "Linux host: clang on Ubuntu 24.04, libstdc++ linked statically."
-            echo "Windows host: mingw-w64 GCC (posix threads), linked statically."
+            echo "Windows host: clang and lld for mingw-w64, with the libraries of the mingw-w64 GCC (posix threads), linked statically."
           } > BRANCHES.txt
           cat BRANCHES.txt
       - uses: actions/upload-artifact@v7
