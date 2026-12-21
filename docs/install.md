@@ -50,8 +50,14 @@ it adds the sysroots that you name. It replaces a sysroot that you have
 already. It downloads the compiler again only if the release has a
 different compiler.
 
-The script compares each file with the `SHA256SUMS` file of the release.
-If a file is not correct, the script stops and does not install it.
+The script gets the compiler from the dos-sdk release. It gets each
+sysroot from the release of the SDK repository that owns it, for example
+`m68k-amigaos` from the amiga-sdk release. The `SYSROOTS.txt` file of
+the dos-sdk release gives the repository of each sysroot.
+
+The script compares each file with the `SHA256SUMS` file of the release
+that has the file. If a file is not correct, the script stops and does
+not install it.
 
 ## Use the Docker image
 

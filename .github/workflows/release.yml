@@ -8,9 +8,12 @@
 #   with a tag name for a release from chosen branches.
 #
 # Each release has the Linux tarball, the Windows .zip and .7z, the Win16
-# and Win32 SDK archives (from the Linux package), each sysroot alone
-# (clang-retro-sysroot-NAME.tar.xz), BRANCHES.txt (the source commits) and
-# SHA256SUMS, and only packages that passed the smoke test are published.
+# and Win32 SDK archives (from the Linux package), BRANCHES.txt (the source
+# commits), SYSROOTS.txt and SHA256SUMS, and only packages that passed the
+# smoke test are published. Each sysroot alone
+# (clang-retro-sysroot-NAME.tar.xz) goes in the release of the same tag in
+# the repository that owns it (packaging/sysroots.txt): the DOS ones here,
+# the others in win32-sdk, amiga-sdk and the other SDK repositories.
 #
 # Other repositories' CI takes the nightly with
 # .github/actions/setup-toolchain, and anyone with packaging/get-toolchain.sh;
@@ -165,13 +168,28 @@ jobs:
           tar -C c -cf - clang-retro-core-linux-x86_64 | xz -T0 -9 > dist/clang-retro-core-linux-x86_64.tar.xz
           rm -rf c
           ls -l dist/clang-retro-core-linux-x86_64.tar.xz
+      # Each sysroot that another repository owns (packaging/sysroots.txt)
+      # goes in the release of the same tag in that repository. The
+      # SYSROOT_DEPLOY_TOKEN secret must be able to write releases there.
+      # Without it, or when an upload fails, the sysroot stays here.
+      # SYSROOTS.txt tells install.sh and get-toolchain.sh where each one is.
+      - uses: actions/checkout@v7
+        with:
+          path: sdk
+          persist-credentials: false
+      - name: Deploy the sysroots to their repositories
+        env:
+          GH_TOKEN: ${{ secrets.SYSROOT_DEPLOY_TOKEN }}
+          TAG: ${{ needs.check.outputs.tag }}
+          SOURCES: ${{ needs.build.outputs.sources }}
+        run: sh sdk/packaging/deploy-sysroots.sh dist "$TAG"
       - name: Checksums and notes
         env:
           TAG: ${{ needs.check.outputs.tag }}
           SOURCES: ${{ needs.build.outputs.sources }}
         run: |
           cd dist
-          sha256sum clang-retro-* BRANCHES.txt > SHA256SUMS
+          sha256sum clang-retro-* BRANCHES.txt SYSROOTS.txt > SHA256SUMS
           cat SHA256SUMS
           {
             if [ "$TAG" = nightly ]; then
@@ -183,7 +201,8 @@ jobs:
             echo "- \`clang-retro-linux-x86_64.tar.xz\`: Linux x86_64 host (Ubuntu 24.04, Debian 13, Fedora 39 or newer)"
             echo "- \`clang-retro-core-linux-x86_64.tar.xz\`: the Linux package without its sysroots, for \`packaging/install.sh\`"
             echo "- \`clang-retro-windows-x86_64.zip\` or \`.7z\` (same contents): Windows 10 or later, x86_64 host"
-            echo "- \`clang-retro-sysroot-NAME.tar.xz\`: each sysroot of the packages alone (i8086-msdos, m68k-amigaos, m68k-atari-tos, m68k-cdi, mips-sgi-irix, sparc-sun-solaris, i386-pc-solaris, i386-unknown-freebsd, i386-unknown-netbsd, i386-pc-sco, powerpc-ibm-aix, i386-ibm-aixps2, the Windows ones, and macosx10.4: the Mac OS X 10.4 SDK of clang-retro/macosx-sdk with libc++ and the builtins for PowerPC and Intel, macosx10.0: the same for Mac OS X 10.0 and later on PowerPC, with libc99, macos11: the clean-room macOS 11 SDK of clang-retro/macosx-sdk for x86_64 and arm64, and macos-classic: classic Mac OS for 68k and PowerPC from clang-retro/mac-sdk, with picolibc, libstdc++ and macapp.py), for \`packaging/get-toolchain.sh -s NAME\`"
+            echo "- \`SYSROOTS.txt\`: the repository whose release has each sysroot archive. Each SDK repository (win32-sdk, amiga-sdk, atari-sdk, cdi-sdk, unix-sdk, sco-sdk, aix-sdk, macosx-sdk, mac-sdk) has its own sysroots in its release of the same tag."
+            echo "- \`clang-retro-sysroot-NAME.tar.xz\`: each sysroot that SYSROOTS.txt gives to dos-sdk, alone, for \`packaging/get-toolchain.sh -s NAME\`"
             echo "- \`clang-retro-win16-sdk.tar.xz\`, \`clang-retro-win32-sdk.tar.xz\`: the Windows SDKs alone (headers, import lists, libraries, config files and licences), to unpack over a package; every file in them can be passed on (see NOTICE.md in share/licenses)"
             echo
             echo "Unpack anywhere and see README.md inside for the targets and their \`--config\` files."
@@ -246,11 +265,11 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
           T: ${{ matrix.target }}
         run: |
-          curl -fsSL --retry 5 -o sums "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SHA256SUMS"
+          curl -fsSL --retry 5 -o index "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SYSROOTS.txt"
           ok=true
           if [ "$T" != all ]; then
             for s in $(sh packaging/install.sh -l | awk -v t="$T" '$1 == t { $1 = ""; print }'); do
-              grep -q " \*\{0,1\}clang-retro-sysroot-$s\.tar\.xz\$" sums || { echo "::notice::$TAG has no $s, so there is no $T image"; ok=false; }
+              awk -v n="$s" '$1 == n { f = 1 } END { exit !f }' index || { echo "::notice::$TAG has no $s, so there is no $T image"; ok=false; }
             done
           fi
           echo "ok=$ok" >> "$GITHUB_OUTPUT"

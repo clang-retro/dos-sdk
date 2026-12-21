@@ -14,13 +14,51 @@ runs it:
   makes a release of that name, and the `nightly` pre-release is rebuilt
   every night when a source repository has changed. The source
   repositories are the repositories of the `sources` line in the release
-  notes. Besides the packages it has each sysroot alone
-  (`clang-retro-sysroot-NAME.tar.xz`)
-  and the Linux package without its sysroots
-  (`clang-retro-core-linux-x86_64.tar.xz`, for `packaging/install.sh`).
+  notes. Besides the packages it has the Linux package without its
+  sysroots (`clang-retro-core-linux-x86_64.tar.xz`, for
+  `packaging/install.sh`) and `SYSROOTS.txt`. Refer to
+  [Sysroot releases](#sysroot-releases).
   Then the `docker` job makes one image for each target of
   `packaging/install.sh` and pushes it to `ghcr.io/clang-retro/TARGET`
   (refer to [Installing](../install.md)).
+
+## Sysroot releases
+
+The Toolchain workflow builds all the sysroots together. Then the Release
+workflow puts each sysroot alone (`clang-retro-sysroot-NAME.tar.xz`) in
+the release of the same tag in the repository that owns it:
+
+| Repository | Sysroots |
+| --- | --- |
+| dos-sdk | `i8086-msdos`, `i386-msdos` |
+| win32-sdk | the Windows sysroots |
+| amiga-sdk | `m68k-amigaos` |
+| atari-sdk | `m68k-atari-tos` |
+| cdi-sdk | `m68k-cdi` |
+| unix-sdk | `mips-sgi-irix`, the Solaris and BSD sysroots |
+| sco-sdk | `i386-pc-sco` |
+| aix-sdk | `powerpc-ibm-aix`, `i386-ibm-aixps2` |
+| macosx-sdk | `macosx10.0`, `macosx10.4`, `macos11` |
+| mac-sdk | `macos-classic` |
+
+`packaging/sysroots.txt` is the list. To give a new sysroot to a
+repository, add a line to it.
+
+`packaging/deploy-sysroots.sh` does the upload. Each repository release
+has the sysroot archives and its own `SHA256SUMS`. The tag of the release
+is on the repository commit that the sysroots came from. For the nightly,
+the script replaces the files in place, so the links do not change.
+
+The upload needs the `SYSROOT_DEPLOY_TOKEN` secret of dos-sdk. This token
+must have "Contents: write" access to the repositories in the list. If the
+secret is not set, or if an upload fails, the sysroot stays in the dos-sdk
+release and the workflow gives a warning.
+
+The dos-sdk release has `SYSROOTS.txt`, with one line `NAME REPOSITORY`
+for each sysroot. `install.sh`, `get-toolchain.sh` and the
+`setup-toolchain` action read it to find each sysroot. Releases without
+`SYSROOTS.txt` (the releases before this change) have all the sysroots in
+dos-sdk.
 
 ## Using the nightly instead of building
 
@@ -49,7 +87,9 @@ packaging/get-toolchain.sh -s win2k-xp,i8086-msdos ~/sysroots
 packaging/get-toolchain.sh -t v0.2.0 ~/clang-retro        # a release
 ```
 
-Each checks the files against the release's `SHA256SUMS`.
+Each checks the files against the `SHA256SUMS` of the release that has
+them. A sysroot comes from the release of its repository (refer to
+[Sysroot releases](#sysroot-releases)).
 
 The LLVM build is the slow part. On GitHub's runners, a cold build
 takes about 35 minutes for Linux and more for Windows. Each LLVM commit

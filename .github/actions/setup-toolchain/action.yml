@@ -21,7 +21,8 @@ inputs:
   sysroots:
     description: >
       Only these sysroots (comma separated, such as i8086-msdos,win2k-xp),
-      each into PATH/NAME, and no compiler
+      each into PATH/NAME, and no compiler. Each comes from the release of
+      the SDK repository that owns it (SYSROOTS.txt of the release).
     default: ''
   path:
     description: Where to unpack (default RUNNER_TEMP/clang-retro)
