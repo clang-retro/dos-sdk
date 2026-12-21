@@ -122,7 +122,7 @@ for s in win9x-msvcrt win9x-crtdll win2k-xp win32-picolibc win-vista win-vista-x
     win-arm64 win-armv7; do
   cp -R "$SYSROOTS/$s" "$out/sysroots/"
 done
-# Windows NT on MIPS (C only), when win32-sdk has it.
+# Windows NT on MIPS, when win32-sdk has it.
 if [ -d "$SYSROOTS/win-mips" ]; then
   cp -R "$SYSROOTS/win-mips" "$out/sysroots/"
 else
