@@ -20,14 +20,16 @@ at `-O0` and in the compact, large and huge models.
 
 ## `std::format` and `std::print`
 
-`std::format` includes the formatting code for all argument types in
-the program, also for the types that the program does not format. In
-the small model at `-Oz`, this code is approximately 110 KB, which is
-more than the 64 KiB code segment of the tiny, small and compact models.
+In the tiny, small and compact models, a floating-point argument of
+`std::format` is passed through a handle. Thus the code that formats
+floating-point values links only when the program formats a
+floating-point value. A program that formats only integers, strings and
+ranges fits in the 64 KiB code segment of these models.
 
-Use the medium, large, huge or huge16 model for programs that use
-`std::format`, `std::print` or `std::format_to`. In these models, each
-module can have more than one code segment.
+The code that formats floating-point values is approximately 45 KiB. A
+program that formats a `float` or a `double` is usually more than 64 KiB
+of code. Use the medium, large, huge or huge16 model for this program.
+In these models, each module can have more than one code segment.
 
 ## `std::random_device`
 
