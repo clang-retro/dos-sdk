@@ -630,15 +630,29 @@ jobs:
           echo "$LIBUNICOWS_SHA256  libunicows.tar.gz" | sha256sum -c
           tar -xzf libunicows.tar.gz
           mv libunicows-1.1.2 libunicows
+      # The GCC release is kept in the cache, because ftp.gnu.org is
+      # sometimes not reachable. When it is not in the cache, the GNU mirror
+      # network is tried first, then ftp.gnu.org.
+      - name: Look for the GCC release in the cache
+        id: gcc
+        if: steps.cache.outputs.cache-hit != 'true' && ((contains(matrix.sources, 'mingw') && !matrix.picolibc) || contains(matrix.sources, 'macsdk'))
+        uses: actions/cache@v6
+        with:
+          path: gcc.tar.xz
+          key: gcc-${{ env.GCC_VERSION }}-${{ env.GCC_SHA256 }}
       - name: Get GCC (for libstdc++)
         if: steps.cache.outputs.cache-hit != 'true' && ((contains(matrix.sources, 'mingw') && !matrix.picolibc) || contains(matrix.sources, 'macsdk'))
         run: |
-          curl -sSfL --retry 5 -o gcc.tar.xz \
-            "https://ftp.gnu.org/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.tar.xz"
+          if [ ! -f gcc.tar.xz ]; then
+            for site in https://ftpmirror.gnu.org https://ftp.gnu.org; do
+              curl -sSfL --retry 3 --connect-timeout 30 -o gcc.tar.xz \
+                "$site/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.tar.xz" && break
+              rm -f gcc.tar.xz
+            done
+          fi
           echo "$GCC_SHA256  gcc.tar.xz" | sha256sum -c
           tar -xJf gcc.tar.xz
           mv "gcc-$GCC_VERSION" gcc
-          rm gcc.tar.xz
       # Apple's linker and archiver (from cctools-port), which build the
       # SDK of macosx-sdk and link against it.
       - name: Get cctools
