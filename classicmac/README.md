@@ -25,6 +25,7 @@ packaging/get-toolchain.sh -s macos-classic ~/retro
 CLANG=path/to/clang python3 ~/retro/macos-classic/tools/macapp.py -o Hello.bin hello.c
 ```
 
-`packaging/build-sysroot.sh macos-classic OUT` builds it with mac-sdk's
+`packaging/build-sysroot.sh macos-classic OUT` of
+[clang-retro/toolchain](https://github.com/clang-retro/toolchain) builds it with mac-sdk's
 `build-sysroot.sh` (set `MAC_SDK`, `PICOLIBC_SRC` and, for C++,
 `GCC_SRC`). See mac-sdk's `docs/sysroot.md`.

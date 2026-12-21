@@ -46,7 +46,7 @@ Refer to [Start a CMake project](docs/cmake.md).
 ## Documentation
 
 - [Installing](docs/install.md)
-- [The toolchain package](packaging/README.md)
+- [The toolchain package](https://clang-retro.github.io/toolchain/toolchain/), built by [clang-retro/toolchain](https://github.com/clang-retro/toolchain)
 - [Choosing a memory model](docs/memory-models.md)
 - [DOS programs](docs/dos/index.md)
 - [32-bit DOS programs](docs/dos32.md)
