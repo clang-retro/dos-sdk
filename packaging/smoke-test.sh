@@ -100,6 +100,32 @@ runirix() {
     skip=$((skip + 1))
   fi
 }
+# runbin NAME EXPECTED FILE [RUNNER...]: run ./FILE with RUNNER. Count a
+# skip when RUNNER is empty.
+runbin() {
+  rn=$1 rwant=$2 rf=$3; shift 3
+  if [ -n "${1:-}" ]; then
+    # A Windows-hosted linker (under Wine) leaves off the mode bits.
+    chmod +x "$rf"
+    check "run $rn" "$rwant" "$@" "./$rf" smoke
+  else
+    skip=$((skip + 1))
+  fi
+}
+# unixcxx PREFIX CFG [RUNNER...]: build hello.cpp as PREFIX-cxx and
+# except.cpp as PREFIX-eh with clang++ --config=CFG (libc++, libc++abi
+# and libunwind), and run both with RUNNER.
+unixcxx() {
+  ux=$1 ucfg=$2; shift 2
+  build "$ux-cxx" "$ux-cxx" $CXX --config=$ucfg -O2 hello.cpp &&
+    runbin "$ux-cxx" "Hello, world from smoke! 42" "$ux-cxx" "$@"
+  build "$ux-eh" "$ux-eh" $CXX --config=$ucfg -O2 except.cpp &&
+    runbin "$ux-eh" "caught boom, 1 destructor ran" "$ux-eh" "$@"
+}
+# irixemu NAME: the path of qemu-irix's emulator NAME, or nothing.
+irixemu() {
+  if [ -n "${QEMU_IRIX_DIR:-}" ] && [ -x "$QEMU_IRIX_DIR/$1" ]; then echo "$QEMU_IRIX_DIR/$1"; fi
+}
 # DOSBox runs the 32-bit DOS programs (DOS/32A is their stub), and the
 # 16-bit programs that need a VGA.
 rundos32() {
@@ -544,6 +570,7 @@ if [ -d "$PKG/mips-sgi-irix" ]; then
     abi=${a%%:*} rest=${a#*:}; cfg=${rest%%:*} emu=${rest#*:}
     build "irix-$abi" "irix-$abi" $CC --config=$cfg -O2 hello.c &&
       runirix "irix-$abi" "Hello, world from smoke! 42 123456789 3.25" "$emu" "irix-$abi"
+    unixcxx "irix-$abi" "$cfg" $(irixemu "$emu")
   done
 fi
 
@@ -554,6 +581,7 @@ if [ -d "$PKG/sparc-sun-solaris" ]; then
   build "solaris-v8" "solaris-v8" $CC --config=solaris.cfg -O2 hello.c &&
     runirix "solaris-v8" "Hello, world from smoke! 42 123456789 3.25" qemu-solaris "solaris-v8"
   build "solaris-v8plus" "solaris-v8plus" $CC --config=solaris.cfg -mcpu=v9 -O2 hello.c
+  unixcxx solaris-v8 solaris.cfg $(irixemu qemu-solaris)
 fi
 
 if [ -d "$PKG/i386-pc-solaris" ]; then
@@ -563,6 +591,7 @@ if [ -d "$PKG/i386-pc-solaris" ]; then
     runirix "solaris-x86" "Hello, world from smoke! 42 123456789 3.25" qemu-solarisx86 "solaris-x86"
   build "solaris-p4" "solaris-p4" $CC --config=solarisx86.cfg -march=pentium4 -O2 hello.c &&
     runirix "solaris-p4" "Hello, world from smoke! 42 123456789 3.25" qemu-solarisx86 "solaris-p4"
+  unixcxx solaris-x86 solarisx86.cfg $(irixemu qemu-solarisx86)
 fi
 
 for b in freebsd:FreeBSD netbsd:NetBSD; do
@@ -581,6 +610,7 @@ for b in freebsd:FreeBSD netbsd:NetBSD; do
         skip=$((skip + 1))
       fi
   done
+  unixcxx "$os" "$os.cfg" ${BSDRUN:-}
 done
 
 if [ -d "$PKG/i386-pc-sco" ]; then
@@ -597,6 +627,7 @@ if [ -d "$PKG/i386-pc-sco" ]; then
         skip=$((skip + 1))
       fi
   done
+  unixcxx sco sco.cfg ${SCORUN:-}
 fi
 
 if [ -d "$PKG/powerpc-ibm-aix" ]; then
@@ -612,6 +643,7 @@ if [ -d "$PKG/powerpc-ibm-aix" ]; then
         skip=$((skip + 1))
       fi
   done
+  unixcxx aix aix.cfg ${AIXRUN:-}
 fi
 
 if [ -d "$PKG/i386-ibm-aixps2" ]; then
@@ -627,6 +659,7 @@ if [ -d "$PKG/i386-ibm-aixps2" ]; then
         skip=$((skip + 1))
       fi
   done
+  unixcxx aixps2 aixps2.cfg ${AIXPS2RUN:-}
 fi
 
 # macOS 11 and later (macos11*.cfg, sysroots/macos11): C, C++ and
