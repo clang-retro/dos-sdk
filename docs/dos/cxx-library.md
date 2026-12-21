@@ -7,8 +7,9 @@ data files on DOS. For the C++ basics, refer to [C++](cxx.md).
 
 clang compiles C++98 to C++26 (`-std=c++26` or `-std=c++2c`) for all
 memory models. libc++ gives the C++26 library parts that upstream libc++
-has. The parts that need threads are not in the 16-bit libraries. The
-32-bit DOS library has them (refer to [DOS/32](../dos32.md)).
+has. The 16-bit libraries have the thread parts too, on cooperative
+threads (refer to [Threads](threads.md)). `std::execution` is not
+available, because libc++ does not have it.
 
 ## Coroutines
 

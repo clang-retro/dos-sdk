@@ -26,7 +26,10 @@
 # Locales, wide characters, <filesystem>, std::random_device (from
 # picolibc's getentropy) and the time zone database (in
 # libc++experimental.a, with the data in $SYSROOT/share/zoneinfo) are
-# built, but not threads. On
+# built. On DOS, threads are built too: the cooperative threads of
+# picolibc's pthread.h. Windows, OS/2 and CP/M have no threads; their
+# programs use the same headers, and <__config_site> turns the threads on
+# only when __MSDOS__ is defined. On
 # i8086 the classic locale makes its facets on first use, so that a program
 # links only the facets it uses.
 # libc++abi is built with RTTI, which its typeinfo code needs; C++ programs
@@ -37,11 +40,12 @@ set -e
 WORK=${WORK:-$PWD/build}
 sdk=$(cd "$(dirname "$0")/.." && pwd)
 OS=${OS:-msdos}
-# The library directory, and a tag for the build directories.
+# The library directory, a tag for the build directories, and the thread
+# support (only DOS has a thread library).
 case $OS in
-  msdos) libdir=$SYSROOT/lib tag= ;;
-  cpm) libdir=$SYSROOT/lib tag=-cpm ;;
-  win16|os2) libdir=$SYSROOT/lib/$OS tag=-$OS ;;
+  msdos) libdir=$SYSROOT/lib tag= THREADS=ON ;;
+  cpm) libdir=$SYSROOT/lib tag=-cpm THREADS=OFF ;;
+  win16|os2) libdir=$SYSROOT/lib/$OS tag=-$OS THREADS=OFF ;;
   *) echo "OS must be msdos, win16, os2 or cpm" >&2; exit 1 ;;
 esac
 # The time zone database: DOS and 16-bit Windows only. libc++ has no
@@ -107,15 +111,17 @@ for eh in ${EH:-off on} $dll; do
     -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
     -DCMAKE_INSTALL_PREFIX="$WORK/install-$b" \
     -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXX_ENABLE_EXCEPTIONS=$EXC \
-    -DLIBCXX_ENABLE_RTTI=$EXC -DLIBCXX_ENABLE_THREADS=OFF \
-    -DLIBCXX_ENABLE_MONOTONIC_CLOCK=OFF -DLIBCXX_ENABLE_LOCALIZATION=ON \
+    -DLIBCXX_ENABLE_RTTI=$EXC -DLIBCXX_ENABLE_THREADS=$THREADS \
+    -DLIBCXX_HAS_PTHREAD_API=$THREADS -DLIBCXX_ENABLE_MONOTONIC_CLOCK=$THREADS \
+    -DLIBCXX_ENABLE_LOCALIZATION=ON \
     -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=ON \
     -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=ON \
     -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=$tzdb -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
     -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_USE_COMPILER_RT=ON \
     -DLIBCXX_CXX_ABI=libcxxabi -DRUNTIMES_USE_LIBC=picolibc \
     -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_EXCEPTIONS=$EXC \
-    -DLIBCXXABI_ENABLE_THREADS=OFF -DLIBCXXABI_BAREMETAL=ON \
+    -DLIBCXXABI_ENABLE_THREADS=$THREADS -DLIBCXXABI_HAS_PTHREAD_API=$THREADS \
+    -DLIBCXXABI_HAS_CXA_THREAD_ATEXIT_IMPL=$THREADS -DLIBCXXABI_BAREMETAL=ON \
     -DLIBCXXABI_ENABLE_DEMANGLER=$demangler \
     -DLIBCXXABI_NON_DEMANGLING_TERMINATE=ON \
     -DLIBCXXABI_USE_LLVM_UNWINDER=OFF -DLIBCXXABI_USE_COMPILER_RT=ON \
@@ -151,6 +157,15 @@ for eh in ${EH:-off on} $dll; do
     mkdir -p "$SYSROOT/include/c++"
     rm -rf "$SYSROOT/include/c++/v1"
     cp -R "$WORK/install-$b/include/c++/v1" "$SYSROOT/include/c++/v1"
+    # Windows, OS/2 and CP/M programs use these headers too, but have no
+    # threads: select the thread support with __MSDOS__.
+    cs="$SYSROOT/include/c++/v1/__config_site"
+    awk '
+      /^#define _LIBCPP_HAS_(THREADS|MONOTONIC_CLOCK|THREAD_API_PTHREAD) [01]$/ {
+        print "#ifdef __MSDOS__"; print $1, $2, 1; print "#else"
+        print $1, $2, 0; print "#endif"; next }
+      { print }' "$cs" >"$cs.new"
+    mv "$cs.new" "$cs"
   fi
 done
 done

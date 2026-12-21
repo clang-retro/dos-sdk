@@ -30,6 +30,13 @@
  * found by its SS, because one task may yield inside a DLL while another
  * task calls it. In a program, SS is DS and there is one task.
  *
+ * On DOS, each thread of pthread.h (picolibc's cooperative threads) has
+ * its own list. The C library keeps the innermost context of the running
+ * thread in __msdos_unwind_top, and the thread switch saves and restores
+ * it. In the models with far data, a thread's stack is in a segment of its
+ * own, so SS is not DS while the thread runs: the unwinder takes each
+ * context pointer as an offset in SS, as on Windows.
+ *
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  */
 #include <stdint.h>
@@ -53,9 +60,15 @@
 #if defined(__WINDOWS__) && !defined(SJLJ_STACK_CONTEXTS)
 #define SJLJ_STACK_CONTEXTS 1
 #endif
+/* The contexts are offsets in SS: on Windows, and on DOS with far data,
+ * where thread stacks are outside DGROUP. */
+#if defined(SJLJ_STACK_CONTEXTS) || defined(__COMPACT__) || \
+    defined(__LARGE__) || defined(__HUGE__)
+#define SJLJ_SS_CONTEXTS 1
+#endif
 
 /* The previous context is the 16-bit value that the compiler passes: a
- * near pointer, or with SJLJ_STACK_CONTEXTS an offset in SS. */
+ * near pointer, or with SJLJ_SS_CONTEXTS an offset in SS. */
 struct fc {
   uint16_t prev;
   uint32_t call_site;
@@ -65,7 +78,7 @@ struct fc {
   uint16_t jbuf[5];
 };
 
-#ifdef SJLJ_STACK_CONTEXTS
+#ifdef SJLJ_SS_CONTEXTS
 typedef struct fc __far *fc_t;
 
 /* Returns the context at offset off in SS, or a null pointer for 0. */
@@ -79,7 +92,17 @@ static fc_t from_off(uint16_t off) {
 
 /* Returns the offset in SS of the context c. */
 static uint16_t to_off(fc_t c) { return (uint16_t)(uint32_t)c; }
+#else
+typedef struct fc NEAR *fc_t;
 
+/* Returns the context at the near pointer off. */
+static fc_t from_off(uint16_t off) { return (fc_t)off; }
+
+/* Returns the near pointer of the context c. */
+static uint16_t to_off(fc_t c) { return (uint16_t)c; }
+#endif
+
+#ifdef SJLJ_STACK_CONTEXTS
 #define NTASKS 8
 
 /* The innermost context of each task that is in the DLL. A slot whose top
@@ -120,22 +143,27 @@ static void set_top(fc_t c) {
   if (slot)
     *slot = to_off(c);
 }
+#elif defined(__MSDOS__)
+/* The innermost context of the running thread, as its 16-bit value. The
+ * C library (picolibc's unwindtop.c) has it, and the thread switch keeps
+ * one for each thread. */
+extern uintptr_t __msdos_unwind_top;
+
+/* Returns the innermost context of the running thread. */
+static fc_t get_top(void) { return from_off((uint16_t)__msdos_unwind_top); }
+
+/* Makes c the innermost context of the running thread. */
+static void set_top(fc_t c) { __msdos_unwind_top = to_off(c); }
 #else
-typedef struct fc NEAR *fc_t;
-
-/* Returns the context at the near pointer off. */
-static fc_t from_off(uint16_t off) { return (fc_t)off; }
-
-/* Returns the near pointer of the context c. */
-static uint16_t to_off(fc_t c) { return (uint16_t)c; }
-
-static fc_t top;
+/* The innermost context, as its 16-bit value. The system has no threads of
+ * the C library, so there is one list. */
+static uint16_t unwind_top;
 
 /* Returns the innermost context. */
-static fc_t get_top(void) { return top; }
+static fc_t get_top(void) { return from_off(unwind_top); }
 
 /* Makes c the innermost context. */
-static void set_top(fc_t c) { top = c; }
+static void set_top(fc_t c) { unwind_top = to_off(c); }
 #endif
 
 /* Returns the context that the personality routine passes back. */
