@@ -401,10 +401,16 @@ jobs:
           host: windows
           llvm-sha: ${{ needs.setup.outputs.llvm }}
 
-  # Three jobs: DOS (picolibc, every memory model) with AmigaOS and Atari TOS
-  # (picolibc for the 68000, a few minutes each), the six Windows sysroots on
-  # mingw-w64's C runtime one after another, which together take about as
-  # long, and the Windows sysroot with picolibc as the C library.
+  # Four jobs, so that a run takes few of the organization's shared runners:
+  # the DOS and Unix sysroots on picolibc with AmigaOS and Atari TOS, the six
+  # Windows sysroots with libstdc++ on mingw-w64's C runtime, which together
+  # take about as long, and two jobs for the sysroots that take a few
+  # minutes each.
+  #
+  # sources names what a group builds from: picolibc (with consoleui and
+  # the DOS, Amiga, Atari and Unix SDKs), mingw (mingw-w64), macosx
+  # (macosx-sdk), macsdk (mac-sdk) and cdisdk (cdi-sdk). picolibc: true adds
+  # picolibc to a group that is not a picolibc group.
   sysroot:
     name: Sysroots (${{ matrix.group }})
     needs: [setup, llvm-linux]
@@ -416,50 +422,34 @@ jobs:
         include:
           - group: dos
             names: i8086-msdos i386-msdos m68k-amigaos m68k-atari-tos mips-sgi-irix sparc-sun-solaris i386-pc-solaris i386-unknown-freebsd i386-unknown-netbsd i386-pc-sco powerpc-ibm-aix i386-ibm-aixps2
-            source: picolibc
+            sources: picolibc
             winsdk: win16-sdk
           - group: windows
             names: win9x-msvcrt win9x-crtdll win2k-xp win-vista win-vista-x64 winxp-x64
-            source: mingw
+            sources: mingw
             winsdk: win32-sdk
           # Windows on ARM: ARM64 (Windows 10 and 11) and ARMv7 (Windows
-          # RT and Windows 10 ARM32), and Windows NT 4.0 on MIPS, with
-          # libc++, on mingw-w64's C runtime.
-          - group: windows-arm
-            names: win-arm64 win-armv7 win-mips
-            source: mingw
-            winsdk: win32-sdk
-          # Windows NT 4.0 on PowerPC and on the Alpha, with libc++, on
-          # mingw-w64's C runtime and the msvcrt.dll of Windows NT 4.0.
-          - group: windows-risc
-            names: win-ppc win-alpha
-            source: mingw
-            winsdk: win32-sdk
-          # mingw-w64's Windows API headers and import libraries with picolibc.
-          - group: win32-picolibc
-            names: win32-picolibc
-            source: mingw
+          # RT and Windows 10 ARM32), Windows NT 4.0 on MIPS, PowerPC and
+          # the Alpha, with libc++, on mingw-w64's C runtime (and the
+          # msvcrt.dll of Windows NT 4.0 for PowerPC and the Alpha); and
+          # mingw-w64's Windows API headers and import libraries with
+          # picolibc (win32-picolibc).
+          - group: windows-more
+            names: win-arm64 win-armv7 win-mips win-ppc win-alpha win32-picolibc
+            sources: mingw
             picolibc: true
             winsdk: win32-sdk
           # The Mac OS X 10.4 and 10.0 SDKs of macosx-sdk, and libc++ and the
           # builtins built against them: for 10.4, PowerPC and Intel; for
-          # 10.0, PowerPC, with libc99 from picolibc. Also the macOS 11
-          # SDK (x86_64 and arm64) of macosx-sdk's tools/make-macos11.py.
-          - group: macosx
-            names: macosx10.4 macosx10.0 macos11
-            source: macosx
-            picolibc: true
+          # 10.0, PowerPC, with libc99 from picolibc. The macOS 11 SDK
+          # (x86_64 and arm64) of macosx-sdk's tools/make-macos11.py.
           # Classic Mac OS (68k and PowerPC) from mac-sdk: its headers,
           # picolibc, libstdc++ and its tools, tested in its CPU emulators.
-          - group: macos-classic
-            names: macos-classic
-            source: macsdk
-            picolibc: true
           # The Philips CD-i (OS-9/68K) from cdi-sdk: its headers, libcdi
           # and picolibc with its OS-9 layer.
-          - group: cdi
-            names: m68k-cdi
-            source: cdisdk
+          - group: mac-cdi
+            names: macosx10.4 macosx10.0 macos11 macos-classic m68k-cdi
+            sources: macosx macsdk cdisdk
             picolibc: true
     steps:
       - uses: actions/checkout@v7
@@ -523,39 +513,70 @@ jobs:
           path: aix-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.source == 'macosx'
+        if: contains(matrix.sources, 'macosx')
         with:
           repository: clang-retro/macosx-sdk
           ref: ${{ needs.setup.outputs.macosx }}
           path: macosx-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.source == 'cdisdk'
+        if: contains(matrix.sources, 'cdisdk')
         with:
           repository: clang-retro/cdi-sdk
           ref: ${{ needs.setup.outputs.cdi }}
           path: cdi-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.source == 'macsdk'
+        if: contains(matrix.sources, 'macsdk')
         with:
           repository: clang-retro/mac-sdk
           ref: ${{ needs.setup.outputs.mac }}
           path: mac-sdk
           persist-credentials: false
+      # The cache key holds the commits of the sources that the group
+      # builds from, as one hash: the key of the DOS group is too long for
+      # the cache with each commit in it.
+      - name: Name the cache entry
+        id: key
+        env:
+          SOURCES: ${{ matrix.sources }}
+          PICOLIBC: ${{ (contains(matrix.sources, 'picolibc') || matrix.picolibc) && needs.setup.outputs.picolibc || '' }}
+          WINSDK: ${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || (matrix.winsdk == 'win32-sdk' && needs.setup.outputs.win32 || '') }}
+          DOS: ${{ needs.setup.outputs.consoleui }} ${{ needs.setup.outputs.amiga }} ${{ needs.setup.outputs.atari }} ${{ needs.setup.outputs.unix }} ${{ needs.setup.outputs.sco }} ${{ needs.setup.outputs.aix }}
+          MACOSX: ${{ needs.setup.outputs.macosx }}
+          MAC: ${{ needs.setup.outputs.mac }}
+          CDI: ${{ needs.setup.outputs.cdi }}
+          SCRIPTS: ${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/net/include/**', 'sdk/net/port/**', 'sdk/net/src/**', 'sdk/.gitmodules', 'sdk/packaging/build-sysroot.sh') }}
+        run: |
+          {
+            echo "llvm ${{ needs.setup.outputs.llvm }}"
+            echo "picolibc $PICOLIBC"
+            echo "winsdk $WINSDK"
+            echo "scripts $SCRIPTS"
+            for s in $SOURCES; do
+              case $s in
+              picolibc) echo "dos $DOS" ;;
+              mingw) echo "mingw $MINGW_SHA gcc $GCC_VERSION" ;;
+              macosx) echo "macosx $MACOSX" ;;
+              macsdk) echo "mac-sdk $MAC gcc $GCC_VERSION" ;;
+              cdisdk) echo "cdi-sdk $CDI" ;;
+              esac
+            done
+          } | tee sources.txt
+          echo "key=sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-$(sha256sum sources.txt | cut -c1-40)" >> "$GITHUB_OUTPUT"
       - name: Look for these sysroots in the cache
         id: cache
         uses: actions/cache@v6
         with:
           path: sysroot-*.tar
-          key: sysroots-${{ matrix.group }}-${{ needs.setup.outputs.llvm }}-${{ matrix.source == 'picolibc' && format('{0}-{1}-{2}-{3}-{4}', needs.setup.outputs.picolibc, needs.setup.outputs.consoleui, needs.setup.outputs.amiga, needs.setup.outputs.atari, format('{0}-{1}-{2}', needs.setup.outputs.unix, needs.setup.outputs.sco, needs.setup.outputs.aix)) || (matrix.source == 'macosx' && needs.setup.outputs.macosx || (matrix.source == 'cdisdk' && needs.setup.outputs.cdi || (matrix.source == 'macsdk' && format('{0}-gcc{1}', needs.setup.outputs.mac, env.GCC_VERSION) || format('{0}-gcc{1}', env.MINGW_SHA, env.GCC_VERSION)))) }}-${{ matrix.picolibc && needs.setup.outputs.picolibc || 'none' }}-${{ matrix.winsdk == 'win16-sdk' && needs.setup.outputs.win16 || needs.setup.outputs.win32 }}-${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/net/include/**', 'sdk/net/port/**', 'sdk/net/src/**', 'sdk/.gitmodules', 'sdk/packaging/build-sysroot.sh') }}
+          key: ${{ steps.key.outputs.key }}
       - name: Install build tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" ninja-build cmake meson nasm make
       # mac-sdk's tests run the programs in its CPU emulators, over unicorn.
       - name: Install unicorn
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'macsdk'
+        if: steps.cache.outputs.cache-hit != 'true' && contains(matrix.sources, 'macsdk')
         run: python3 -m pip install --user --break-system-packages unicorn
       - uses: actions/download-artifact@v8
         if: steps.cache.outputs.cache-hit != 'true'
@@ -593,14 +614,14 @@ jobs:
             third-party
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: steps.cache.outputs.cache-hit != 'true' && (matrix.source == 'picolibc' || matrix.picolibc)
+        if: steps.cache.outputs.cache-hit != 'true' && (contains(matrix.sources, 'picolibc') || matrix.picolibc)
         with:
           repository: clang-retro/picolibc
           ref: ${{ needs.setup.outputs.picolibc }}
           path: picolibc
           persist-credentials: false
       - name: Get mingw-w64 and libunicows
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'mingw'
+        if: steps.cache.outputs.cache-hit != 'true' && contains(matrix.sources, 'mingw')
         run: |
           git init -q mingw-w64
           git -C mingw-w64 fetch -q --depth 1 "$MINGW_REPO" "$MINGW_SHA"
@@ -610,7 +631,7 @@ jobs:
           tar -xzf libunicows.tar.gz
           mv libunicows-1.1.2 libunicows
       - name: Get GCC (for libstdc++)
-        if: steps.cache.outputs.cache-hit != 'true' && ((matrix.source == 'mingw' && !matrix.picolibc) || matrix.source == 'macsdk')
+        if: steps.cache.outputs.cache-hit != 'true' && ((contains(matrix.sources, 'mingw') && !matrix.picolibc) || contains(matrix.sources, 'macsdk'))
         run: |
           curl -sSfL --retry 5 -o gcc.tar.xz \
             "https://ftp.gnu.org/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.tar.xz"
@@ -621,7 +642,7 @@ jobs:
       # Apple's linker and archiver (from cctools-port), which build the
       # SDK of macosx-sdk and link against it.
       - name: Get cctools
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.source == 'macosx'
+        if: steps.cache.outputs.cache-hit != 'true' && contains(matrix.sources, 'macosx')
         run: |
           sh "$GITHUB_WORKSPACE/sdk/.github/scripts/apt-install.sh" automake autoconf libtool uuid-dev libssl-dev
           PREFIX=$PWD/cctools-ppc sh sdk/scripts/build-cctools-ppc.sh >cctools.log 2>&1 || { tail -50 cctools.log; exit 1; }
