@@ -44,7 +44,11 @@ it in emu2:
   `-DEMU2`, which skips file times and permissions).
 - `tests/cxx/syncio.cpp`: `sync_with_stdio(false)` and back keeps what
   `cout` and `cin` buffered, with `wcout` too in the models with far code
-  (small at `-Os` and `-O2`; medium, large, huge and huge16).
+  (small at `-Os` and `-O2`; medium, large, huge and huge16). Its input
+  is a DOS text file with CR LF line ends. A stream gives back the
+  characters that it read ahead, and counts a CR for each LF, as stdio
+  does. A text file with LF line ends only gives back too many bytes:
+  open such a file in binary mode.
 - `tests/cxx/demangle.cpp`: `abi::__cxa_demangle` (medium, large, huge
   and huge16).
 - `tests/cxx/except.cpp`: exceptions with `-fexceptions`: throwing and
