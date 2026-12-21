@@ -181,7 +181,7 @@ jobs:
           ls -l
       # Each sysroot that another repository owns (packaging/sysroots.txt)
       # goes in the release of the same tag in that repository. The
-      # SYSROOTS_DEPLOY_TOKEN secret must be able to write releases there.
+      # SYSROOT_DEPLOY_TOKEN secret must be able to write releases there.
       # Without it, or when an upload fails, the sysroot stays here.
       # SYSROOTS.txt tells install.sh and get-toolchain.sh where each one is.
       - uses: actions/checkout@v7
@@ -190,7 +190,7 @@ jobs:
           persist-credentials: false
       - name: Deploy the sysroots to their repositories
         env:
-          GH_TOKEN: ${{ secrets.SYSROOTS_DEPLOY_TOKEN }}
+          GH_TOKEN: ${{ secrets.SYSROOT_DEPLOY_TOKEN }}
           TAG: ${{ needs.check.outputs.tag }}
           SOURCES: ${{ needs.build.outputs.sources }}
         run: sh sdk/packaging/deploy-sysroots.sh dist "$TAG"

@@ -49,7 +49,7 @@ has the sysroot archives and its own `SHA256SUMS`. The tag of the release
 is on the repository commit that the sysroots came from. For the nightly,
 the script replaces the files in place, so the links do not change.
 
-The upload needs the `SYSROOTS_DEPLOY_TOKEN` secret of dos-sdk. This token
+The upload needs the `SYSROOT_DEPLOY_TOKEN` secret of dos-sdk. This token
 must have "Contents: write" access to the repositories in the list. If the
 secret is not set, or if an upload fails, the sysroot stays in the dos-sdk
 release and the workflow gives a warning.
