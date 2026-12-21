@@ -15,6 +15,13 @@
 #
 #   URL        the base URL of the release files (default: the GitHub
 #              release TAG of clang-retro/dos-sdk; file:// is permitted)
+#   RELEASES   where the other repositories are (default
+#              https://github.com/clang-retro)
+#
+# The compiler comes from the dos-sdk release. Each sysroot comes from the
+# release TAG of the repository that SYSROOTS.txt of the dos-sdk release
+# gives for it (such as amiga-sdk for m68k-amigaos), or from the dos-sdk
+# release when SYSROOTS.txt does not give one.
 #
 # The compiler goes in PREFIX/bin. Each sysroot goes where the compiler and
 # its --config files look for it: PREFIX/NAME, or PREFIX/sysroots/NAME for
@@ -91,7 +98,8 @@ for t in "$@"; do
 done
 want=$(printf '%s\n' $want | awk '!seen[$0]++' | tr '\n' ' ')
 
-url=${URL:-https://github.com/clang-retro/dos-sdk/releases/download/$tag}
+RELEASES=${RELEASES:-https://github.com/clang-retro}
+url=${URL:-$RELEASES/dos-sdk/releases/download/$tag}
 # sha: run sha256sum, or shasum -a 256 where there is no sha256sum.
 if command -v sha256sum >/dev/null; then sha() { sha256sum "$@"; }; else sha() { shasum -a 256 "$@"; }; fi
 for c in curl tar xz; do
@@ -101,22 +109,49 @@ done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# Download file $1 of the release into $tmp and check it against SHA256SUMS.
+# Print the repository whose release has sysroot $1 (dos-sdk when
+# SYSROOTS.txt does not give one).
+repo_of() {
+  awk -v n="$1" '$1 == n { print $2; f = 1 } END { if (!f) print "dos-sdk" }' "$tmp/SYSROOTS.txt"
+}
+
+# Download file $1 from base URL $2 into $tmp and check it against the
+# checksum list $3.
 fetch() {
-  sum=$(awk -v f="$1" '$2 == f || $2 == "*" f { print $1 }' "$tmp/SHA256SUMS")
+  sum=$(awk -v f="$1" '$2 == f || $2 == "*" f { print $1 }' "$3")
   [ -n "$sum" ] || { echo "error: $tag has no $1 (try install.sh -l)" >&2; exit 1; }
   echo "Downloading $tag/$1" >&2
-  curl -fSL# --retry 5 -o "$tmp/$1" "$url/$1"
+  curl -fSL# --retry 5 -o "$tmp/$1" "$2/$1"
   (cd "$tmp" && echo "$sum  $1" | sha -c - >/dev/null) ||
     { echo "error: $1 does not match SHA256SUMS" >&2; exit 1; }
 }
 
+# Print the base URL of the release of repository $1, and get its
+# SHA256SUMS into $tmp/sums-$1 the first time.
+base_of() {
+  if [ "$1" = dos-sdk ]; then b=$url; else b=$RELEASES/$1/releases/download/$tag; fi
+  [ -f "$tmp/sums-$1" ] || curl -fsSL --retry 5 -o "$tmp/sums-$1" "$b/SHA256SUMS" ||
+    { echo "error: cannot get $b/SHA256SUMS" >&2; exit 1; }
+  echo "$b"
+}
+
 curl -fsSL --retry 5 -o "$tmp/SHA256SUMS" "$url/SHA256SUMS"
+cp "$tmp/SHA256SUMS" "$tmp/sums-dos-sdk"
+# Releases made before the sysroots moved to their repositories have no
+# SYSROOTS.txt: then every sysroot is in the dos-sdk release.
+if grep -q ' \*\{0,1\}SYSROOTS\.txt$' "$tmp/SHA256SUMS"; then
+  fetch SYSROOTS.txt "$url" "$tmp/SHA256SUMS"
+else
+  : > "$tmp/SYSROOTS.txt"
+fi
 # With "all", keep only the sysroots that this release has.
 if [ -n "$all" ]; then
   have=
   for s in $want; do
-    grep -q " \*\{0,1\}clang-retro-sysroot-$s\.tar\.xz\$" "$tmp/SHA256SUMS" && have="$have $s"
+    if awk -v n="$s" '$1 == n { f = 1 } END { exit !f }' "$tmp/SYSROOTS.txt" ||
+       grep -q " \*\{0,1\}clang-retro-sysroot-$s\.tar\.xz\$" "$tmp/SHA256SUMS"; then
+      have="$have $s"
+    fi
   done
   want=$have
 fi
@@ -127,7 +162,7 @@ core=clang-retro-core-linux-x86_64.tar.xz
 have=$(cat "$prefix/.clang-retro-core" 2>/dev/null || true)
 need=$(awk -v f="$core" '$2 == f { print $1 }' "$tmp/SHA256SUMS")
 if [ -z "$need" ] || [ "$have" != "$need" ]; then
-  fetch "$core"
+  fetch "$core" "$url" "$tmp/SHA256SUMS"
   rm -rf "${prefix:?}/bin" "$prefix/lib" "$prefix/share"
   tar -C "$prefix" --strip-components=1 -xJf "$tmp/$core"
   echo "$need" > "$prefix/.clang-retro-core"
@@ -137,7 +172,9 @@ fi
 # 2. The sysroots. Each archive holds one directory, NAME.
 for s in $want; do
   f=clang-retro-sysroot-$s.tar.xz
-  fetch "$f"
+  r=$(repo_of "$s")
+  b=$(base_of "$r")
+  fetch "$f" "$b" "$tmp/sums-$r"
   d=$prefix/$(place_of "$s")
   rm -rf "$d"
   mkdir -p "$(dirname "$d")"

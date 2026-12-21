@@ -9,12 +9,17 @@
 #              default branches; or a release such as v0.2.0)
 #   -H HOST    linux (default) or windows: which package to take
 #   -s NAMES   only these sysroots, comma or space separated, such as
-#              "i8086-msdos,win2k-xp", each into DIR/NAME; no compiler
+#              "i8086-msdos,win2k-xp", each into DIR/NAME; no compiler.
+#              Each comes from the release TAG of the repository that
+#              SYSROOTS.txt of the release gives for it (such as win32-sdk
+#              for win2k-xp), or from the release itself.
 #   DIR        where to unpack. The package goes in DIR itself (DIR/bin,
 #              DIR/sysroots, ...), replacing what was there.
 #
 #   REPO       GitHub repository of the releases (default clang-retro/dos-sdk)
 #   URL        or the base URL of the files (such as file:///path/to/dist)
+#   RELEASES   where the sysroot repositories are (default
+#              https://github.com/clang-retro)
 #
 # Needs curl, tar, xz and sha256sum (or shasum). Prints DIR when done.
 set -e
@@ -30,6 +35,7 @@ done
 shift $((OPTIND - 1))
 dir=${1:?usage: get-toolchain.sh [-t TAG] [-H linux|windows] [-s NAMES] DIR}
 REPO=${REPO:-clang-retro/dos-sdk}
+RELEASES=${RELEASES:-https://github.com/clang-retro}
 url=${URL:-https://github.com/$REPO/releases/download/$tag}
 
 if command -v sha256sum >/dev/null; then sha() { sha256sum "$@"; }; else sha() { shasum -a 256 "$@"; }; fi
@@ -57,10 +63,25 @@ cd "$tmp"
 get SHA256SUMS SHA256SUMS
 
 if [ -n "$sysroots" ]; then
+  # SYSROOTS.txt gives the repository of each sysroot. Releases made before
+  # the sysroots moved to their repositories have none.
+  if awk '$2 == "SYSROOTS.txt" || $2 == "*SYSROOTS.txt" { f = 1 } END { exit !f }' SHA256SUMS; then
+    get SYSROOTS.txt SYSROOTS.txt
+    check SYSROOTS.txt
+  else
+    : > SYSROOTS.txt
+  fi
+  mv SHA256SUMS sums-self
   for s in $sysroots; do
+    r=$(awk -v n="$s" '$1 == n { print $2 }' SYSROOTS.txt)
+    # The release of that repository, with its own SHA256SUMS.
+    if [ -z "$r" ] || [ "$REPO" = "clang-retro/$r" ]; then r=self b=$url
+    else b=$RELEASES/$r/releases/download/$tag; fi
+    [ -f "sums-$r" ] || curl -fsSL --retry 5 --retry-all-errors -o "sums-$r" "$b/SHA256SUMS"
+    cp "sums-$r" SHA256SUMS
     f=$(pick "clang-retro-sysroot-$s.tar.xz")
     echo "Downloading $tag/$f" >&2
-    get "$f" "$f"
+    curl -fsSL --retry 5 --retry-all-errors -o "$f" "$b/$f"
     check "$f"
     rm -rf "${dir:?}/$s"
     # Each archive holds one directory, NAME.

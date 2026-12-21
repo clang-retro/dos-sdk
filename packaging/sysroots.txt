@@ -1,0 +1,37 @@
+# The repository that owns each sysroot.
+#
+# dos-sdk builds every sysroot in its Toolchain workflow. Then the Release
+# workflow (deploy-sysroots.sh) publishes each sysroot archive in the release
+# of the same tag in its repository. install.sh and get-toolchain.sh find the
+# archives with this list, which each dos-sdk release has as SYSROOTS.txt.
+#
+# Format: NAME REPOSITORY (in the clang-retro organization).
+i8086-msdos            dos-sdk
+i386-msdos             dos-sdk
+win9x-msvcrt           win32-sdk
+win9x-crtdll           win32-sdk
+win2k-xp               win32-sdk
+win32-picolibc         win32-sdk
+win-vista              win32-sdk
+win-vista-x64          win32-sdk
+winxp-x64              win32-sdk
+win-arm64              win32-sdk
+win-armv7              win32-sdk
+win-mips               win32-sdk
+win-ppc                win32-sdk
+win-alpha              win32-sdk
+m68k-amigaos           amiga-sdk
+m68k-atari-tos         atari-sdk
+m68k-cdi               cdi-sdk
+mips-sgi-irix          unix-sdk
+sparc-sun-solaris      unix-sdk
+i386-pc-solaris        unix-sdk
+i386-unknown-freebsd   unix-sdk
+i386-unknown-netbsd    unix-sdk
+i386-pc-sco            sco-sdk
+powerpc-ibm-aix        aix-sdk
+i386-ibm-aixps2        aix-sdk
+macosx10.0             macosx-sdk
+macosx10.4             macosx-sdk
+macos11                macosx-sdk
+macos-classic          mac-sdk
