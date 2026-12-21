@@ -423,13 +423,13 @@ jobs:
             source: mingw
             winsdk: win32-sdk
           # Windows on ARM: ARM64 (Windows 10 and 11) and ARMv7 (Windows
-          # RT and Windows 10 ARM32), and Windows NT 4.0 on MIPS (C only),
-          # on mingw-w64's C runtime.
+          # RT and Windows 10 ARM32), and Windows NT 4.0 on MIPS, with
+          # libc++, on mingw-w64's C runtime.
           - group: windows-arm
             names: win-arm64 win-armv7 win-mips
             source: mingw
             winsdk: win32-sdk
-          # Windows NT 4.0 on PowerPC and on the Alpha (C only), on
+          # Windows NT 4.0 on PowerPC and on the Alpha, with libc++, on
           # mingw-w64's C runtime and the msvcrt.dll of Windows NT 4.0.
           - group: windows-risc
             names: win-ppc win-alpha

@@ -439,6 +439,19 @@ else
   skip=$((skip + 1))
 fi
 
+# Build the C++ tests (libc++, exceptions, std::thread) for the Windows NT
+# RISC config CFG ($1), when its sysroot ($2) has libc++, and check the
+# machine ($3) and the imports. No emulator runs these programs in CI.
+ntrisc_cxx() {
+  [ -f "$PKG/sysroots/$2/lib/libc++.a" ] || return 0
+  for src in hello.cpp except.cpp threads.cpp; do
+    t=$1-${src%.*}
+    build "$t" "$t.exe" $CXX --config="$1.cfg" -O2 "$src" || continue
+    pemachine "$t" "$t.exe" "$3"
+    check "check-imports $t" "" $PY "$tools/check-imports.py" --nt 4.0 "$t.exe"
+  done
+}
+
 echo "== Windows NT on MIPS (win-mips)"
 # There is no MIPS Wine: the test builds the program, checks the machine
 # and checks the imports for Windows NT 4.0.
@@ -448,6 +461,7 @@ if [ -d "$PKG/sysroots/win-mips" ] && [ -f "$PKG/bin/nt4-mips.cfg" ]; then
     check "check-imports nt4-mips" "" $PY "$tools/check-imports.py" --nt 4.0 \
       nt4-mips.exe
   fi
+  ntrisc_cxx nt4-mips win-mips IMAGE_FILE_MACHINE_R4000
 else
   echo "SKIP Windows NT on MIPS (no win-mips sysroot)"
   skip=$((skip + 1))
@@ -460,15 +474,7 @@ if [ -d "$PKG/sysroots/win-ppc" ] && [ -f "$PKG/bin/nt4-ppc.cfg" ]; then
     pemachine nt4-ppc nt4-ppc.exe IMAGE_FILE_MACHINE_POWERPC
     check "check-imports nt4-ppc" "" $PY "$tools/check-imports.py" --nt 4.0 nt4-ppc.exe
   fi
-  # C++ (libc++, exceptions, std::thread), when the sysroot has libc++.
-  if [ -f "$PKG/sysroots/win-ppc/lib/libc++.a" ]; then
-    for src in hello.cpp except.cpp threads.cpp; do
-      t=nt4-ppc-${src%.*}
-      build "$t" "$t.exe" $CXX --config=nt4-ppc.cfg -O2 "$src" || continue
-      pemachine "$t" "$t.exe" IMAGE_FILE_MACHINE_POWERPC
-      check "check-imports $t" "" $PY "$tools/check-imports.py" --nt 4.0 "$t.exe"
-    done
-  fi
+  ntrisc_cxx nt4-ppc win-ppc IMAGE_FILE_MACHINE_POWERPC
 else
   echo "SKIP Windows NT on PowerPC (no win-ppc sysroot)"
   skip=$((skip + 1))
@@ -484,6 +490,7 @@ if [ -d "$PKG/sysroots/win-alpha" ] && [ -f "$PKG/bin/nt4-alpha.cfg" ]; then
     check "check-imports nt4-alpha" "" $PY "$tools/check-imports.py" --nt 4.0 \
       nt4-alpha.exe
   fi
+  ntrisc_cxx nt4-alpha win-alpha IMAGE_FILE_MACHINE_ALPHA
 else
   echo "SKIP Windows NT on the Alpha (no win-alpha sysroot)"
   skip=$((skip + 1))
