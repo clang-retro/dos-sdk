@@ -16,9 +16,9 @@
 #                   winxp-x64       XP x64 and Server 2003 x64, with libc++
 #                   win-arm64       Windows 10 and 11 on ARM (ARM64)
 #                   win-armv7       Windows RT and Windows 10 ARM32 (ARMv7)
-#                   win-mips        Windows NT 3.1 to 4.0 on MIPS (C only)
-#                   win-ppc         Windows NT 4.0 on PowerPC (C only)
-#                   win-alpha       Windows NT 3.1 to 4.0 on the Alpha (C only)
+#                   win-mips        Windows NT 3.1 to 4.0 on MIPS, libc++
+#                   win-ppc         Windows NT 4.0 on PowerPC, libc++
+#                   win-alpha       Windows NT 3.1 to 4.0 on the Alpha, libc++
 #                   m68k-amigaos    AmigaOS 1.3 to 3.x, every 68k CPU
 #                   m68k-atari-tos  Atari ST, STe, TT and Falcon (TOS, GEM)
 #                   m68k-cdi        Philips CD-i (CD-RTOS, OS-9/68K) program

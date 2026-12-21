@@ -61,8 +61,9 @@ check() {
 rundos() {
   if [ -n "$EMU2" ]; then check "run $1" "$2" "$EMU2" "$3" smoke; else skip=$((skip + 1)); fi
 }
+# runamiga NAME EXPECTED PROGRAM [VAMOS-OPTIONS]
 runamiga() {
-  if [ -n "$VAMOS" ]; then check "run $1" "$2" "$VAMOS" -q "$3" smoke; else skip=$((skip + 1)); fi
+  if [ -n "$VAMOS" ]; then check "run $1" "$2" "$VAMOS" -q ${4:-} "$3" smoke; else skip=$((skip + 1)); fi
 }
 # Hatari needs EmuTOS (free, GPL); no Atari ROM is used.
 runatari() {
@@ -465,6 +466,19 @@ else
   skip=$((skip + 1))
 fi
 
+# Build the C++ tests (libc++, exceptions, std::thread) for the Windows NT
+# RISC config CFG ($1), when its sysroot ($2) has libc++, and check the
+# machine ($3) and the imports. No emulator runs these programs in CI.
+ntrisc_cxx() {
+  [ -f "$PKG/sysroots/$2/lib/libc++.a" ] || return 0
+  for src in hello.cpp except.cpp threads.cpp; do
+    t=$1-${src%.*}
+    build "$t" "$t.exe" $CXX --config="$1.cfg" -O2 "$src" || continue
+    pemachine "$t" "$t.exe" "$3"
+    check "check-imports $t" "" $PY "$tools/check-imports.py" --nt 4.0 "$t.exe"
+  done
+}
+
 echo "== Windows NT on MIPS (win-mips)"
 # There is no MIPS Wine: the test builds the program, checks the machine
 # and checks the imports for Windows NT 4.0.
@@ -474,6 +488,7 @@ if [ -d "$PKG/sysroots/win-mips" ] && [ -f "$PKG/bin/nt4-mips.cfg" ]; then
     check "check-imports nt4-mips" "" $PY "$tools/check-imports.py" --nt 4.0 \
       nt4-mips.exe
   fi
+  ntrisc_cxx nt4-mips win-mips IMAGE_FILE_MACHINE_R4000
 else
   echo "SKIP Windows NT on MIPS (no win-mips sysroot)"
   skip=$((skip + 1))
@@ -486,15 +501,7 @@ if [ -d "$PKG/sysroots/win-ppc" ] && [ -f "$PKG/bin/nt4-ppc.cfg" ]; then
     pemachine nt4-ppc nt4-ppc.exe IMAGE_FILE_MACHINE_POWERPC
     check "check-imports nt4-ppc" "" $PY "$tools/check-imports.py" --nt 4.0 nt4-ppc.exe
   fi
-  # C++ (libc++, exceptions, std::thread), when the sysroot has libc++.
-  if [ -f "$PKG/sysroots/win-ppc/lib/libc++.a" ]; then
-    for src in hello.cpp except.cpp threads.cpp; do
-      t=nt4-ppc-${src%.*}
-      build "$t" "$t.exe" $CXX --config=nt4-ppc.cfg -O2 "$src" || continue
-      pemachine "$t" "$t.exe" IMAGE_FILE_MACHINE_POWERPC
-      check "check-imports $t" "" $PY "$tools/check-imports.py" --nt 4.0 "$t.exe"
-    done
-  fi
+  ntrisc_cxx nt4-ppc win-ppc IMAGE_FILE_MACHINE_POWERPC
 else
   echo "SKIP Windows NT on PowerPC (no win-ppc sysroot)"
   skip=$((skip + 1))
@@ -510,6 +517,7 @@ if [ -d "$PKG/sysroots/win-alpha" ] && [ -f "$PKG/bin/nt4-alpha.cfg" ]; then
     check "check-imports nt4-alpha" "" $PY "$tools/check-imports.py" --nt 4.0 \
       nt4-alpha.exe
   fi
+  ntrisc_cxx nt4-alpha win-alpha IMAGE_FILE_MACHINE_ALPHA
 else
   echo "SKIP Windows NT on the Alpha (no win-alpha sysroot)"
   skip=$((skip + 1))
@@ -525,6 +533,12 @@ done
 build "amiga-window" "amiga-window" $CC --config=amiga.cfg -O2 window.c
 build "amiga-alibtest" "amiga-alibtest" $CC --config=amiga.cfg -O2 alibtest.c
 
+# C++26 with libc++: ranges, std::format, coroutines, exceptions and RTTI.
+# The program is larger than vamos's default memory.
+build "amiga-cxx26" amiga-cxx26 $CXX --config=amiga.cfg -std=c++26 -Os \
+  "$tools/amiga-examples/cxx26.cpp" &&
+  runamiga "amiga-cxx26" "PASS" amiga-cxx26 "-m 4096"
+
 echo "== Atari TOS (m68k-atari-tos)"
 for t in 68000:st 68030:falcon; do
   cpu=${t%%:*} m=${t#*:}
@@ -534,6 +548,10 @@ for t in 68000:st 68030:falcon; do
 done
 build "atari-gem" atari-gem.prg $CC --config=atari.cfg -O2 "$tools/atari-examples/gemhello.c" -lgem &&
   prgcheck "atari-gem" atari-gem.prg
+build "atari-cxx26" atari-cxx26.tos $CXX --config=atari.cfg -std=c++26 -Os \
+  "$tools/atari-examples/cxx26.cpp" &&
+  prgcheck "atari-cxx26" atari-cxx26.tos &&
+  runatari "atari-cxx26" "PASS" atari-cxx26.tos st
 
 if [ -d "$PKG/m68k-cdi" ]; then
   echo "== Philips CD-i (m68k-cdi)"
