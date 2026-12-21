@@ -17,7 +17,6 @@ extra:
     branch: main
     pages:
       README.md: dos/index.md
-      packaging/README.md: toolchain.md
       tests/dos/README.md: dosbox.md
       classicmac/README.md: mac/classic.md
       macosx/README.md: mac/macosx.md
@@ -62,7 +61,7 @@ nav:
       - Building a sysroot: dev/sysroot.md
       - Tests: dev/tests.md
       - Size benchmark: dev/size.md
-      - Packages and CI: dev/ci.md
+      - Packages and CI: https://clang-retro.github.io/toolchain/ci/
       - API completeness: completeness.md
   - Contributing: contributing.md
   - License: license.md

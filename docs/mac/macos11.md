@@ -65,7 +65,7 @@ the two parts of the macOS 11 file first:
 
 ## Tests
 
-The smoke test (`packaging/smoke-test.sh`) builds C, C++ and
+The smoke test of clang-retro/toolchain (`packaging/smoke-test.sh`) builds C, C++ and
 Objective-C programs with each configuration file. It makes sure that
 each program has the correct processors, and that the arm64 part has a
 signature. No emulator runs macOS programs, thus the test does not run
