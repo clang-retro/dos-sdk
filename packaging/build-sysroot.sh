@@ -33,6 +33,8 @@
 #                                   and later, 32-bit x86
 #                   powerpc-ibm-aix AIX 4.1 and later, 32-bit PowerPC
 #                   i386-ibm-aixps2 AIX PS/2 1.1 to 1.3, 32-bit x86
+#                                   (each of the IRIX, Solaris, BSD, SCO and AIX
+#                                   sysroots has libc++, libc++abi and libunwind)
 #                   macosx10.4      Mac OS X 10.4 and later, PowerPC and
 #                                   Intel: the SDK of macosx-sdk
 #                                   (MacOSX10.4.sdk), and fat libc++,

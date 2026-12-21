@@ -16,7 +16,7 @@ ARG TARGETS=all
 ARG URL=
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl xz-utils make python3 \
+ && apt-get install -y --no-install-recommends ca-certificates curl xz-utils make cmake ninja-build python3 \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --chmod=755 install.sh /usr/local/bin/clang-retro-install
