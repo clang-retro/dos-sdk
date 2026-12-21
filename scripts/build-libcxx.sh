@@ -120,7 +120,7 @@ for eh in ${EH:-off on} $dll; do
     -DLIBCXXABI_ADDITIONAL_COMPILE_FLAGS="$ehopt" >"$WORK/$b.log" 2>&1 ||
     { tail -20 "$WORK/$b.log"; exit 1; }
   ninja -C "$WORK/$b" install-cxx install-cxxabi >>"$WORK/$b.log" 2>&1 ||
-    { grep -E 'error|FAILED' "$WORK/$b.log" | head -20; exit 1; }
+    { grep -E 'error:|FAILED' "$WORK/$b.log" | head -20; exit 1; }
   mkdir -p "$dest"
   cp "$WORK/install-$b/lib/libc++.a" "$WORK/install-$b/lib/libc++abi.a" \
      "$dest/"
