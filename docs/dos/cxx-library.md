@@ -47,7 +47,8 @@ number generator. The token must be `"/dev/urandom"` (the default).
 
 The time zone database (`std::chrono::get_tzdb()`, `locate_zone()`,
 `zoned_time` and `current_zone()`) is in `libc++experimental.a`. Compile
-and link with `-fexperimental-library`.
+and link with `-fexperimental-library`. The C++ libraries of CP/M-86 and
+16-bit OS/2 do not have the time zone database.
 
 The library reads the IANA time zone data from two files:
 

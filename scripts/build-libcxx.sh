@@ -44,6 +44,12 @@ case $OS in
   win16|os2) libdir=$SYSROOT/lib/$OS tag=-$OS ;;
   *) echo "OS must be msdos, win16, os2 or cpm" >&2; exit 1 ;;
 esac
+# The time zone database: DOS and 16-bit Windows only. libc++ has no
+# place for the database on CP/M-86 and OS/2.
+case $OS in
+  msdos|win16) tzdb=ON ;;
+  *) tzdb=OFF ;;
+esac
 mkdir -p "$WORK"
 headers=
 # The compiler flags for a memory model. huge16 is the huge model with a
@@ -105,7 +111,7 @@ for eh in ${EH:-off on} $dll; do
     -DLIBCXX_ENABLE_MONOTONIC_CLOCK=OFF -DLIBCXX_ENABLE_LOCALIZATION=ON \
     -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=ON \
     -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=ON \
-    -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=ON -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
+    -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=$tzdb -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
     -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_USE_COMPILER_RT=ON \
     -DLIBCXX_CXX_ABI=libcxxabi -DRUNTIMES_USE_LIBC=picolibc \
     -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_EXCEPTIONS=$EXC \
