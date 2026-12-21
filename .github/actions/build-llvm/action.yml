@@ -63,12 +63,19 @@ runs:
           rm -f llvm-prebuilt.tar.zst
         fi
 
+    # The current runner images have a 145 GB disk, which is sufficient for
+    # the build. The removal takes three minutes, so it runs only when the
+    # free space is less than 40 GB.
     - name: Free disk space
       if: steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
       shell: bash
       run: |
-        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
         df -h .
+        free_gb=$(df -BG --output=avail . | awk 'NR == 2 { sub("G", ""); print }')
+        if [ "$free_gb" -lt 40 ]; then
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
+          df -h .
+        fi
 
     - name: Install build tools
       if: steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
@@ -77,10 +84,14 @@ runs:
         pkgs="ninja-build ccache cmake"
         case "${{ inputs.host }}" in
           linux) pkgs="$pkgs clang lld" ;;
-          windows) pkgs="$pkgs g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64" ;;
+          windows) pkgs="$pkgs clang lld g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64" ;;
         esac
         sh "$GITHUB_ACTION_PATH/../../scripts/apt-install.sh" $pkgs
 
+    # Only the sources that build-llvm.sh compiles: about 0.5 GB. The test
+    # folders that it does not use are about 1.8 GB. lld (Mach-O) uses
+    # the libunwind headers, and LLVMSupport uses the LLVM libc headers.
+    # blob:none downloads only the files of this list.
     - name: Check out clang-retro/llvm
       if: steps.install.outputs.cache-hit != 'true' && steps.prebuilt.outputs.found != 'true'
       uses: actions/checkout@v7
@@ -89,6 +100,21 @@ runs:
         ref: ${{ inputs.llvm-sha }}
         path: llvm
         fetch-depth: 1
+        filter: blob:none
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /cmake/
+          /llvm/
+          !/llvm/test/
+          !/llvm/unittests/
+          /clang/
+          !/clang/test/
+          !/clang/unittests/
+          /lld/
+          !/lld/test/
+          /third-party/
+          /libunwind/include/
+          /libc/
         persist-credentials: false
 
     - name: Restore the compiler cache

@@ -51,9 +51,9 @@ packaging/get-toolchain.sh -t v0.2.0 ~/clang-retro        # a release
 
 Each checks the files against the release's `SHA256SUMS`.
 
-The LLVM build is the slow part, about two hours for Linux and three for
-Windows on GitHub's runners. Each LLVM commit is built once per host and
-kept in the Actions cache, and ccache makes a new commit quick. A cold
+The LLVM build is the slow part. On GitHub's runners, a cold build
+takes about 35 minutes for Linux and more for Windows. Each LLVM commit
+is built once per host and kept in the Actions cache, and ccache makes a new commit quick. A cold
 Windows build that does not fit in one job stops in time to save its
 ccache, so running the workflow again finishes it.
 
