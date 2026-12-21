@@ -30,12 +30,13 @@
  * found by its SS, because one task may yield inside a DLL while another
  * task calls it. In a program, SS is DS and there is one task.
  *
- * On DOS, each thread of pthread.h (picolibc's cooperative threads) has
- * its own list. The C library keeps the innermost context of the running
- * thread in __msdos_unwind_top, and the thread switch saves and restores
- * it. In the models with far data, a thread's stack is in a segment of its
- * own, so SS is not DS while the thread runs: the unwinder takes each
- * context pointer as an offset in SS, as on Windows.
+ * On DOS and 16-bit OS/2, each thread of pthread.h (picolibc's
+ * cooperative threads) has its own list. The C library keeps the innermost
+ * context of the running thread in __msdos_unwind_top, and the thread
+ * switch saves and restores it. In the models with far data, a thread's
+ * stack is in a segment of its own, so SS is not DS while the thread runs:
+ * the unwinder takes each context pointer as an offset in SS, as on
+ * Windows.
  *
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  */
@@ -60,8 +61,8 @@
 #if defined(__WINDOWS__) && !defined(SJLJ_STACK_CONTEXTS)
 #define SJLJ_STACK_CONTEXTS 1
 #endif
-/* The contexts are offsets in SS: on Windows, and on DOS with far data,
- * where thread stacks are outside DGROUP. */
+/* The contexts are offsets in SS: on Windows, and on DOS and OS/2 with far
+ * data, where thread stacks are outside DGROUP. */
 #if defined(SJLJ_STACK_CONTEXTS) || defined(__COMPACT__) || \
     defined(__LARGE__) || defined(__HUGE__)
 #define SJLJ_SS_CONTEXTS 1
@@ -143,10 +144,10 @@ static void set_top(fc_t c) {
   if (slot)
     *slot = to_off(c);
 }
-#elif defined(__MSDOS__)
+#elif defined(__MSDOS__) || defined(__OS2__)
 /* The innermost context of the running thread, as its 16-bit value. The
- * C library (picolibc's unwindtop.c) has it, and the thread switch keeps
- * one for each thread. */
+ * C library (picolibc's unwindtop.c, on DOS and 16-bit OS/2) has it, and
+ * the thread switch keeps one for each thread. */
 extern uintptr_t __msdos_unwind_top;
 
 /* Returns the innermost context of the running thread. */

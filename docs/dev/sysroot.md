@@ -17,7 +17,10 @@ models). `WIN16_SDK=` names the win16-sdk checkout (default `../win16-sdk`
 next to this one), and `NO_WIN16=1` skips the Windows libraries.
 The libc++ script also builds for 16-bit OS/2 (`OS=os2`, into
 `lib/os2/<model>`, which os2-sdk's `build-sysroot.sh 16` uses) and for
-CP/M-86 (`OS=cpm`, into a cpm-sdk sysroot).
+CP/M-86 (`OS=cpm`, into a cpm-sdk sysroot). The DOS and 16-bit OS/2
+libraries have threads; the Windows and CP/M-86 libraries do not.
+`<__config_site>` turns the threads on when `__MSDOS__` or `__OS2__` is
+defined.
 `CONSOLEUI=` names the clang-retro/consoleui checkout (default
 `../consoleui` next to this one), and `NO_CONSOLEUI=1` skips its
 libraries. consoleui gets magiblot/tvision for Turbo Vision when
