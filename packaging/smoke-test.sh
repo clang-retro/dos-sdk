@@ -114,9 +114,15 @@ runbin() {
 }
 # unixcxx PREFIX CFG [RUNNER...]: build hello.cpp as PREFIX-cxx and
 # except.cpp as PREFIX-eh with clang++ --config=CFG (libc++, libc++abi
-# and libunwind), and run both with RUNNER.
+# and libunwind), and run both with RUNNER. If the sysroot has no
+# libc++.a yet (its SDK has not shipped libc++), skip both checks.
 unixcxx() {
   ux=$1 ucfg=$2; shift 2
+  if [ "$($CXX --config=$ucfg -print-file-name=libc++.a)" = libc++.a ]; then
+    echo "SKIP $ux-cxx $ux-eh (no libc++ in the sysroot)"
+    skip=$((skip + 2))
+    return 0
+  fi
   build "$ux-cxx" "$ux-cxx" $CXX --config=$ucfg -O2 hello.cpp &&
     runbin "$ux-cxx" "Hello, world from smoke! 42" "$ux-cxx" "$@"
   build "$ux-eh" "$ux-eh" $CXX --config=$ucfg -O2 except.cpp &&
