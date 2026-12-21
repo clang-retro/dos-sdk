@@ -107,8 +107,8 @@ cmake -G Ninja -S "$LLVM_SRC/runtimes" -B "$WORK/libcxx" \
   -DLIBCXX_ENABLE_RTTI=ON -DLIBCXX_ENABLE_THREADS=ON \
   -DLIBCXX_HAS_PTHREAD_API=ON -DLIBCXX_ENABLE_MONOTONIC_CLOCK=ON -DLIBCXX_ENABLE_LOCALIZATION=ON \
   -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=ON \
-  -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=OFF \
-  -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=OFF -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
+  -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=ON \
+  -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=ON -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
   -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_USE_COMPILER_RT=ON \
   -DLIBCXX_CXX_ABI=libcxxabi -DRUNTIMES_USE_LIBC=picolibc \
   -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_EXCEPTIONS=ON \
@@ -121,7 +121,10 @@ cmake -G Ninja -S "$LLVM_SRC/runtimes" -B "$WORK/libcxx" \
   { tail -20 "$WORK/libcxx.log"; exit 1; }
 ninja -C "$WORK/libcxx" install-cxx install-cxxabi >>"$WORK/libcxx.log" 2>&1 ||
   { grep -E 'error:|FAILED' "$WORK/libcxx.log" | head -20; exit 1; }
-cp "$WORK/libcxx-install/lib/libc++.a" "$WORK/libcxx-install/lib/libc++abi.a" "$SYSROOT/lib/"
+cp "$WORK/libcxx-install/lib/libc++.a" "$WORK/libcxx-install/lib/libc++abi.a" \
+  "$WORK/libcxx-install/lib/libc++experimental.a" "$SYSROOT/lib/"
+mkdir -p "$SYSROOT/share/zoneinfo"
+cp "$here/zoneinfo/tzdata.zi" "$here/zoneinfo/LEAP-SEC.LIS" "$SYSROOT/share/zoneinfo/"
 mkdir -p "$SYSROOT/include/c++"
 rm -rf "$SYSROOT/include/c++/v1"
 cp -R "$WORK/libcxx-install/include/c++/v1" "$SYSROOT/include/c++/v1"

@@ -22,7 +22,9 @@ clang++ --config=dos32.cfg -O2 app.cpp -o app.exe
   The block is at most 256 MiB.
 - `argv` from the command line, and `environ` from the DOS environment.
 - C++ with libc++ and libc++abi: exceptions (SjLj), RTTI, the containers,
-  streams, `<filesystem>` and threads.
+  streams, `<filesystem>`, threads, `std::random_device` and the time zone
+  database (with `-fexperimental-library`). See
+  [C++ library parts that need setup](dos/cxx-library.md).
 - Threads (`<pthread.h>`, `std::thread`, `std::mutex` and the others).
   See [Threads](#threads).
 

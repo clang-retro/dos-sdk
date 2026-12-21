@@ -57,3 +57,6 @@ whole program and go without it. Its parser takes about 5 KiB of stack,
 more than the 4 KiB default: link such a program with
 `-Wl,option,stack=8192`.
 
+`std::format`, `std::random_device` and the time zone database need a
+far-code model, a data file or `-fexperimental-library`. Refer to
+[C++ library parts that need setup](cxx-library.md).
