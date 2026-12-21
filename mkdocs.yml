@@ -30,6 +30,7 @@ nav:
   - All clang-retro projects: https://clang-retro.github.io/
   - Getting started:
       - Installing: install.md
+      - Start a CMake project: cmake.md
       - The toolchain package: toolchain.md
       - Choosing a memory model: memory-models.md
   - DOS programs:
