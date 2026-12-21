@@ -63,7 +63,7 @@ rundos() {
 }
 # runamiga NAME EXPECTED PROGRAM [VAMOS-OPTIONS]
 runamiga() {
-  if [ -n "$VAMOS" ]; then check "run $1" "$2" "$VAMOS" -q $4 "$3" smoke; else skip=$((skip + 1)); fi
+  if [ -n "$VAMOS" ]; then check "run $1" "$2" "$VAMOS" -q ${4:-} "$3" smoke; else skip=$((skip + 1)); fi
 }
 # Hatari needs EmuTOS (free, GPL); no Atari ROM is used.
 runatari() {
