@@ -130,7 +130,12 @@ static int unload(void) {
     return 2;
   }
   call(KERNEL_UNLOAD, &r);
-  if (r.x.ax == KERNEL_EBUSY) {
+  if (r.x.cflag && r.x.ax == KERNEL_EAGAIN) {
+    fprintf(stderr, "kernel: processes of a fork session still run; stop "
+                    "them first\n");
+    return 1;
+  }
+  if (r.x.cflag || r.x.ax == KERNEL_EBUSY) {
     fprintf(stderr, "kernel: another program hooked an interrupt after the "
                     "kernel; unload that program first\n");
     return 1;

@@ -1,6 +1,7 @@
 #!/bin/sh
-# Build the DOS process kernel (kernel/build.sh) and the test program
-# (tests/kernel/check.c), and run them in DOSBox. emu2 delivers IRQ 0 but
+# Build the DOS process kernel (kernel/build.sh) and the test programs
+# (tests/kernel/check.c, and fork.c and preempt.c in each memory model),
+# and run them in DOSBox. emu2 delivers IRQ 0 but
 # does not keep a program resident (INT 21h 31h), so this test needs
 # DOSBox.
 #
@@ -10,9 +11,11 @@
 #   DOSBOX   dosbox (default: dosbox on PATH)
 #   KERNEL   directory with KERNEL.COM and the images already built
 #            (default: build them)
+#   MODELS   memory models of the process tests (default: tiny small
+#            medium compact large huge huge16)
 #
-# A toolchain package has this script, check.c and kernel.h together in
-# one directory, and its sysroot has the kernel in bin.
+# A toolchain package has this script, check.c, the process tests and
+# kernel.h together in one directory, and its sysroot has the kernel in bin.
 : "${BIN:?set BIN}" "${SYSROOT:?set SYSROOT}"
 DOSBOX=${DOSBOX:-dosbox}
 tests=$(cd "$(dirname "$0")" && pwd)
@@ -38,16 +41,52 @@ if ! "$BIN/clang" --target=i8086-pc-msdos --sysroot="$SYSROOT" ${LD:+--ld-path=$
   exit 1
 fi
 
-# Load, load again, test, status, unload, status, test.
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 60 "$DOSBOX" -noconsole \
-  -c "mount c $out/run" -c "c:" \
-  -c "KERNEL > OUT.TXT" -c "KERNEL >> OUT.TXT" -c "CHECK >> OUT.TXT" \
-  -c "KERNEL /S >> OUT.TXT" -c "KERNEL /U >> OUT.TXT" \
-  -c "KERNEL /S >> OUT.TXT" -c "CHECK >> OUT.TXT" -c "exit" >dosbox.log 2>&1
-tr -d '\r' <run/OUT.TXT >kernel.out 2>/dev/null
-
 pass=0
 fail=0
+# DOSBox runs only a small number of -c commands, so the steps go in
+# RUN.BAT: load, load again, test, the fork tests, status, unload, status,
+# test.
+printf '%s\r\n' "KERNEL > OUT.TXT" "KERNEL >> OUT.TXT" "CHECK >> OUT.TXT" >run/RUN.BAT
+# The process tests in each model: the first letter of the test and the
+# model number name the program (F0.COM for fork.c in tiny, P1.EXE for
+# preempt.c in small) and its output (F0.TXT, P1.TXT). A test that is not
+# there (an older package) is left out.
+runs=
+for t in fork preempt; do
+  [ -f "$src/$t.c" ] || continue
+  l=$(echo "$t" | cut -c1 | tr a-z A-Z)
+  n=0
+  for m in ${MODELS:-tiny small medium compact large huge huge16}; do
+    case $m in tiny) e=com ;; *) e=exe ;; esac
+    case $m in huge16) mf="-mcmodel=huge -msize-t=16" ;; *) mf="-mcmodel=$m" ;; esac
+    if "$BIN/clang" --target=i8086-pc-msdos --sysroot="$SYSROOT" ${LD:+--ld-path=$LD} \
+       $mf -Os "$src/$t.c" -o "run/$l$n.$e" >"$t-$m.log" 2>&1; then
+      runs="$runs $t-$m:$l$n"
+      printf '%s\r\n' "$l$n > $l$n.TXT" >>run/RUN.BAT
+    else
+      fail=$((fail + 1))
+      echo "FAIL $t-$m (build)"
+      sed 's/^/    /' "$t-$m.log" | head -20
+    fi
+    n=$((n + 1))
+  done
+done
+
+printf '%s\r\n' "KERNEL /S >> OUT.TXT" "KERNEL /U >> OUT.TXT" \
+  "KERNEL /S >> OUT.TXT" "CHECK >> OUT.TXT" >>run/RUN.BAT
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 300 "$DOSBOX" -noconsole \
+  -c "mount c $out/run" -c "c:" -c "RUN" -c "exit" >dosbox.log 2>&1
+tr -d '\r' <run/OUT.TXT >kernel.out 2>/dev/null
+for r in $runs; do
+  name=${r%%:*} f=${r#*:}
+  if tr -d '\r' <"run/$f.TXT" 2>/dev/null | grep -q "^ALL PASSED$"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    echo "FAIL $name"
+    tr -d '\r' <"run/$f.TXT" 2>/dev/null | grep -v " ok$" | sed 's/^/    /' | head -20
+  fi
+done
 # expect NAME PATTERN: one line of the output matches PATTERN.
 expect() {
   if grep -q "$2" kernel.out; then
@@ -60,8 +99,8 @@ expect() {
 expect load "^Kernel resident\.$"
 expect load-again "^The kernel is already resident\.$"
 # The kernel counted IRQ 0 while CHECK waited for 3 BIOS clock ticks.
-expect ticks "^cpu=[23]86 version=0\.1 ticks=[1-9]"
-expect status "^KERNEL\.[023]86 version 0\.1, PSP [0-9A-F]*, [0-9]* ticks$"
+expect ticks "^cpu=[23]86 version=[0-9]*\.[0-9]* ticks=[1-9]"
+expect status "^KERNEL\.[023]86 version [0-9]*\.[0-9]*, PSP [0-9A-F]*, [0-9]* ticks$"
 expect unload "^Kernel unloaded\.$"
 expect status-none "^No kernel is resident\.$"
 expect check-none "^no kernel$"

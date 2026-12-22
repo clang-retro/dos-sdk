@@ -108,8 +108,14 @@ sh tests/run-kernel-tests.sh
 It builds `KERNEL.COM` and the kernel images (`kernel/build.sh`), loads
 the kernel twice, and runs `tests/kernel/check.c`. That program fills all
 the free DOS memory, then reads the timer ticks of the kernel 3 BIOS
-clock ticks apart. Then the test unloads the kernel and checks that it is
-gone. Refer to [the process kernel](../dos/kernel.md).
+clock ticks apart. Then it runs `tests/kernel/fork.c` in each memory
+model. That program tests `fork`, `waitpid` with and without `WNOHANG`,
+the exit status, separate data in parent and child, `getpid`, file
+handles that parent and child share, and `sched_yield`. It also runs
+`tests/kernel/preempt.c` in each model: two processes in busy loops that
+do not call DOS, which take turns only when the timer switches them. Then the test
+unloads the kernel and checks that it is gone. Set `MODELS` to test fewer
+memory models. Refer to [the process kernel](../dos/kernel.md).
 
 The 16-bit Windows tests, which run in Wine, are in clang-retro/win16-sdk
 (`tests/run-tests.sh`), and the 32-bit Windows ones in clang-retro/win32-sdk.
