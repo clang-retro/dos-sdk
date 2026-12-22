@@ -19,6 +19,12 @@ static struct proc *cur;      /* the running process, or a null pointer
                                  when there is no session */
 static uint16_t root_psp;     /* the PSP of the first process */
 static int next_pid = 2;
+/* The DOS busy flags: InDOS, and the critical error flag (DOS 3.1 and
+ * later, else a null pointer). */
+static volatile uint8_t __far *in_dos;
+static volatile uint8_t __far *crit_err;
+/* The timer ticks that remain in the time slice of the running process. */
+static uint8_t slice = KERNEL_SLICE;
 
 /* The first and the last process IDs of the children. The IDs are below
  * the lowest PSP segment, so they are never the PID of a DOS program
@@ -291,6 +297,7 @@ static int switch_to(struct proc *next, int save) {
   dta_load(next);
   cur = next;
   cur->state = PROC_RUN;
+  slice = KERNEL_SLICE;
   cur_ss = cur->ss;
   cur_sp = cur->sp;
   if (cur->waking) {
@@ -415,17 +422,71 @@ void proc_wait(void) {
   }
 }
 
-/* KERNEL_YIELD: see kernel.h. */
-void proc_yield(void) {
-  ret_ok(0);
-  if (!cur)
-    return;
-  struct proc *next = next_ready();
+/*
+ * Gives the processor to the next process that can run. The running
+ * process stays ready. Does nothing outside a session or when no other
+ * process can run.
+ */
+static void run_next(void) {
+  struct proc *next = cur ? next_ready() : 0;
+  slice = KERNEL_SLICE;
   if (!next)
     return;
   cur->state = PROC_READY;
   if (switch_to(next, 1))
     cur->state = PROC_RUN;
+}
+
+/* KERNEL_YIELD: see kernel.h. */
+void proc_yield(void) {
+  ret_ok(0);
+  run_next();
+}
+
+/*
+ * Tells whether the code at segment CS can stop for a switch: it must be
+ * in the image of the running process (not DOS, the BIOS, a driver or
+ * another resident program), and DOS must not be busy.
+ */
+static int can_preempt(uint16_t cs) {
+  if (*in_dos || (crit_err && *crit_err))
+    return 0;
+  uint16_t base = image_base();
+  return cs > base && cs - base < image_paras(base);
+}
+
+/*
+ * Called on each timer tick, when the kernel does not run. Switches to
+ * the next process when the time slice of the running process ended and
+ * the interrupted code can stop.
+ */
+void proc_tick(void) {
+  if (!cur || (slice && --slice))
+    return;
+  if (can_preempt(cur_frame()->cs))
+    run_next();
+}
+
+/*
+ * Finds the DOS busy flags (INT 21h function 34h). Call it once, when the
+ * kernel loads.
+ *
+ * Returns 1.
+ */
+int proc_init(void) {
+  union REGS r;
+  struct SREGS s;
+  r.h.ah = 0x34;
+  segread(&s);
+  int86x(0x21, &r, &r, &s);
+  in_dos = MK_FP(s.es, r.x.bx);
+  /* DOS 3.1 and later keep the critical error flag in the byte before
+   * the InDOS flag. */
+  r.x.ax = 0x3000;
+  intdos(&r, &r);
+  if (r.h.al > 3 || (r.h.al == 3 && r.h.ah >= 10))
+    crit_err = in_dos - 1;
+  return 1;
 }
 
 /* Returns 1 when a session runs. */

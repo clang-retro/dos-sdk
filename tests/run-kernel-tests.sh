@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the DOS process kernel (kernel/build.sh) and the test programs
-# (tests/kernel/check.c, and fork.c in each memory model), and run them in
-# DOSBox. emu2 delivers IRQ 0 but
+# (tests/kernel/check.c, and fork.c and preempt.c in each memory model),
+# and run them in DOSBox. emu2 delivers IRQ 0 but
 # does not keep a program resident (INT 21h 31h), so this test needs
 # DOSBox.
 #
@@ -11,11 +11,11 @@
 #   DOSBOX   dosbox (default: dosbox on PATH)
 #   KERNEL   directory with KERNEL.COM and the images already built
 #            (default: build them)
-#   MODELS   memory models of the fork test (default: tiny small medium
-#            compact large huge huge16)
+#   MODELS   memory models of the process tests (default: tiny small
+#            medium compact large huge huge16)
 #
-# A toolchain package has this script, check.c, fork.c and kernel.h
-# together in one directory, and its sysroot has the kernel in bin.
+# A toolchain package has this script, check.c, the process tests and
+# kernel.h together in one directory, and its sysroot has the kernel in bin.
 : "${BIN:?set BIN}" "${SYSROOT:?set SYSROOT}"
 DOSBOX=${DOSBOX:-dosbox}
 tests=$(cd "$(dirname "$0")" && pwd)
@@ -47,23 +47,29 @@ fail=0
 # RUN.BAT: load, load again, test, the fork tests, status, unload, status,
 # test.
 printf '%s\r\n' "KERNEL > OUT.TXT" "KERNEL >> OUT.TXT" "CHECK >> OUT.TXT" >run/RUN.BAT
-# The fork test in each model: FORK<n>.EXE (FORK0.COM for tiny), output in
-# F<n>.TXT, n counted from 0.
-forks=
-n=0
-for m in ${MODELS:-tiny small medium compact large huge huge16}; do
-  case $m in tiny) e=com ;; *) e=exe ;; esac
-  case $m in huge16) mf="-mcmodel=huge -msize-t=16" ;; *) mf="-mcmodel=$m" ;; esac
-  if "$BIN/clang" --target=i8086-pc-msdos --sysroot="$SYSROOT" ${LD:+--ld-path=$LD} \
-     $mf -Os "$src/fork.c" -o "run/FORK$n.$e" >"fork-$m.log" 2>&1; then
-    forks="$forks $m:$n"
-    printf '%s\r\n' "FORK$n > F$n.TXT" >>run/RUN.BAT
-  else
-    fail=$((fail + 1))
-    echo "FAIL fork-$m (build)"
-    sed 's/^/    /' "fork-$m.log" | head -20
-  fi
-  n=$((n + 1))
+# The process tests in each model: the first letter of the test and the
+# model number name the program (F0.COM for fork.c in tiny, P1.EXE for
+# preempt.c in small) and its output (F0.TXT, P1.TXT). A test that is not
+# there (an older package) is left out.
+runs=
+for t in fork preempt; do
+  [ -f "$src/$t.c" ] || continue
+  l=$(echo "$t" | cut -c1 | tr a-z A-Z)
+  n=0
+  for m in ${MODELS:-tiny small medium compact large huge huge16}; do
+    case $m in tiny) e=com ;; *) e=exe ;; esac
+    case $m in huge16) mf="-mcmodel=huge -msize-t=16" ;; *) mf="-mcmodel=$m" ;; esac
+    if "$BIN/clang" --target=i8086-pc-msdos --sysroot="$SYSROOT" ${LD:+--ld-path=$LD} \
+       $mf -Os "$src/$t.c" -o "run/$l$n.$e" >"$t-$m.log" 2>&1; then
+      runs="$runs $t-$m:$l$n"
+      printf '%s\r\n' "$l$n > $l$n.TXT" >>run/RUN.BAT
+    else
+      fail=$((fail + 1))
+      echo "FAIL $t-$m (build)"
+      sed 's/^/    /' "$t-$m.log" | head -20
+    fi
+    n=$((n + 1))
+  done
 done
 
 printf '%s\r\n' "KERNEL /S >> OUT.TXT" "KERNEL /U >> OUT.TXT" \
@@ -71,14 +77,14 @@ printf '%s\r\n' "KERNEL /S >> OUT.TXT" "KERNEL /U >> OUT.TXT" \
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 300 "$DOSBOX" -noconsole \
   -c "mount c $out/run" -c "c:" -c "RUN" -c "exit" >dosbox.log 2>&1
 tr -d '\r' <run/OUT.TXT >kernel.out 2>/dev/null
-for f in $forks; do
-  m=${f%%:*} n=${f#*:}
-  if tr -d '\r' <"run/F$n.TXT" 2>/dev/null | grep -q "^ALL PASSED$"; then
+for r in $runs; do
+  name=${r%%:*} f=${r#*:}
+  if tr -d '\r' <"run/$f.TXT" 2>/dev/null | grep -q "^ALL PASSED$"; then
     pass=$((pass + 1))
   else
     fail=$((fail + 1))
-    echo "FAIL fork-$m"
-    tr -d '\r' <"run/F$n.TXT" 2>/dev/null | grep -v " ok$" | sed 's/^/    /' | head -20
+    echo "FAIL $name"
+    tr -d '\r' <"run/$f.TXT" 2>/dev/null | grep -v " ok$" | sed 's/^/    /' | head -20
   fi
 done
 # expect NAME PATTERN: one line of the output matches PATTERN.

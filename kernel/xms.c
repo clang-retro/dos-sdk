@@ -70,7 +70,7 @@ int xms_init(void) {
  *
  * Returns the size in paragraphs.
  */
-static uint16_t image_paras(uint16_t base) {
+uint16_t image_paras(uint16_t base) {
   uint16_t seg = base, end = base + 1;
   int at_last = 0; /* the last block in use is the last block of all */
   for (;;) {

@@ -5,10 +5,9 @@ complete, it will give DOS programs `fork`, `waitpid`, pipes and signals
 between processes, and it will run processes at the same time on the
 timer interrupt.
 
-This version is the second step. It gives `fork`, `_exit`, `waitpid` and
-`sched_yield`. Processes switch only when they wait, yield or end. The
-timer interrupt does not switch them yet. Without the kernel, `fork` fails
-with `ENOSYS`.
+This version is the third step. It gives `fork`, `_exit`, `waitpid` and
+`sched_yield`, and it switches processes on the timer interrupt. Without
+the kernel, `fork` fails with `ENOSYS`.
 
 ## Files
 
@@ -72,8 +71,32 @@ These limits apply:
 - A session has a maximum of 16 processes.
 - Process IDs of children are 2 to 5Fh. The first process keeps its PSP
   segment as its ID.
-- Processes switch only in `waitpid`, `sched_yield`, `sleep`,
-  `nanosleep`, a thread wait, and `_exit`.
+- A process that does not run DOS code is stopped after its time slice
+  of 2 timer ticks (about 110 ms).
+
+## Switches
+
+A process gives the processor to the next process in these cases:
+
+- It waits in `waitpid`.
+- It calls `sched_yield`, `sleep`, `nanosleep` or a thread wait.
+- It ends.
+- Its time slice ends, and the code that the timer interrupted can stop.
+
+The kernel stops the interrupted code only when all these conditions are
+true:
+
+- The code is in the memory of the process. The kernel does not stop
+  DOS, the BIOS, a device driver or another resident program.
+- DOS is not busy: the InDOS flag and the critical error flag are 0.
+- The kernel itself does not run.
+
+Thus a process that waits for a key in DOS or in the BIOS keeps the
+processor until the key comes. The other processes wait. A later version
+can switch in these waits.
+
+The kernel does not keep the state of a math coprocessor for each
+process. The 16-bit C library does not use the coprocessor.
 
 The C library calls the kernel. A program uses the usual POSIX calls:
 `fork`, `waitpid`, `wait`, `_exit`, `exit`, `getpid`, `getppid` and
@@ -106,8 +129,9 @@ AX:
 | 5 | `KERNEL_ECHILD` | Wait: no child matches |
 | 6 | `KERNEL_EINVAL` | The function is not known |
 
-The interface version is 0.2. Version 0.1 had functions 00h to 02h
-only.
+The interface version is 0.3. Version 0.3 has the same functions as
+version 0.2, and adds the switches on the timer. Version 0.1 had
+functions 00h to 02h only.
 
 If no kernel is resident, the install check returns AL = 00h, or a value
 other than FFh in AL with BX not equal to 4352h.
@@ -121,7 +145,8 @@ The toolchain package has the four files in `i8086-msdos/bin`.
 
 `tests/run-kernel-tests.sh` builds the kernel and the test programs, and
 runs them in DOSBox. `tests/kernel/fork.c` tests the processes in each
-memory model. emu2 does not keep a program resident (INT 21h
+memory model, and `tests/kernel/preempt.c` tests the switches on the
+timer. emu2 does not keep a program resident (INT 21h
 31h), so the test does not run in emu2.
 
 ## Plan
@@ -129,13 +154,14 @@ memory model. emu2 does not keep a program resident (INT 21h
 Done:
 
 1. `fork`, `_exit` and `waitpid`. Processes switch only when they wait.
+2. Switches on the timer interrupt, only when DOS and the BIOS are not
+   busy.
 
 The next steps are these:
 
-1. Switches on the timer interrupt, only when DOS and the BIOS are not
-   busy.
-2. Pipes, inherited file handles and signals between processes.
-3. `exec` and `posix_spawn` in a child process.
-4. The same interface in the 32-bit runtime.
+1. Pipes, inherited file handles and signals between processes.
+2. `exec` and `posix_spawn` in a child process.
+3. The same interface in the 32-bit runtime.
+4. Switches while a process waits for a key in DOS (INT 28h).
 5. Processes on the 8088 without XMS (EMS or a swap file), and
    copy-on-write on the 80386. These are not decided.

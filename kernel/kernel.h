@@ -15,7 +15,7 @@
 
 /* The interface version that the install check returns in DX:
  * major in DH, minor in DL. */
-#define KERNEL_VERSION 0x0002
+#define KERNEL_VERSION 0x0003
 
 /* The bytes of the kernel stack. */
 #define KERNEL_STACK_SIZE 2048
@@ -58,6 +58,9 @@ enum kernel_function {
 
 /* The options of KERNEL_WAIT (CX). */
 #define KERNEL_WNOHANG 1
+
+/* The time slice of a process, in timer ticks (about 55 ms each). */
+#define KERNEL_SLICE 2
 
 /* The error codes (AX, with the carry flag set). */
 enum kernel_error {

@@ -70,6 +70,7 @@ static inline void ret_err(enum kernel_error err) {
 
 /* xms.c: the memory images. */
 int xms_init(void);
+uint16_t image_paras(uint16_t base);
 int image_save(struct proc *p, uint16_t base);
 void image_load(const struct proc *p, uint16_t base);
 void image_free(struct proc *p);
@@ -77,7 +78,9 @@ int image_read(const struct proc *p, uint16_t base, uint16_t seg,
                uint16_t off, void *buf, uint16_t len);
 
 /* proc.c: the process calls. */
+int proc_init(void);
 int proc_active(void);
+void proc_tick(void);
 void proc_fork(void);
 void proc_exit(void);
 void proc_wait(void);

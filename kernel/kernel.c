@@ -5,7 +5,8 @@
  * interrupts and stays resident.
  *
  * entry.S receives the kernel calls (INT 2Fh, AH = KERNEL_MUX) and calls
- * kernel_dispatch() on the kernel stack. proc.c has the process calls and
+ * kernel_dispatch() on the kernel stack. It also receives IRQ 0 and calls
+ * proc_tick(), which switches processes when a time slice ends. proc.c has the process calls and
  * xms.c the memory images. docs/dos/kernel.md describes the interface.
  */
 #include <dos.h>
@@ -28,10 +29,14 @@ vector old_mux;
 uint16_t cur_ss, cur_sp;
 char kernel_stack[KERNEL_STACK_SIZE];
 
-void __interrupt __far mux_entry(void); /* entry.S */
+/* Shared with entry.S: the previous IRQ 0 handler and the ticks counted
+ * since the kernel loaded. */
+vector old_timer;
+volatile unsigned long ticks;
 
-static vector old_timer;
-static volatile unsigned long ticks;
+/* The entries in entry.S. */
+void __interrupt __far mux_entry(void);
+void __interrupt __far timer_entry(void);
 
 /*
  * Writes the string S to standard output.
@@ -46,15 +51,6 @@ static void say(const char *s) {
 }
 
 /*
- * The IRQ 0 handler: counts the tick, then calls the previous handler,
- * which updates the BIOS clock and sends the end of interrupt.
- */
-static void __interrupt __far on_timer(void) {
-  ticks++;
-  _chain_intr(old_timer);
-}
-
-/*
  * Restores the vectors that the kernel hooked and frees its memory. The
  * code stays in memory until the caller returns, because DOS does not
  * clear a block that it frees.
@@ -66,7 +62,7 @@ static void __interrupt __far on_timer(void) {
 static int unload(void) {
   if (proc_active())
     return KERNEL_EAGAIN;
-  if (_dos_getvect(INT_TIMER) != (vector)on_timer ||
+  if (_dos_getvect(INT_TIMER) != timer_entry ||
       _dos_getvect(INT_MUX) != mux_entry)
     return KERNEL_EBUSY;
   _dos_setvect(INT_TIMER, old_timer);
@@ -145,10 +141,11 @@ int main(void) {
   }
   if (!xms_init())
     say("No XMS driver: fork is not available.\n");
+  proc_init();
   old_timer = _dos_getvect(INT_TIMER);
   old_mux = _dos_getvect(INT_MUX);
   _dos_setvect(INT_MUX, mux_entry);
-  _dos_setvect(INT_TIMER, (vector)on_timer);
+  _dos_setvect(INT_TIMER, timer_entry);
   say("Kernel resident.\n");
   /* Close the standard handles: a resident program keeps its handles
    * open, and a file that they point at (a redirection) stays open. */
