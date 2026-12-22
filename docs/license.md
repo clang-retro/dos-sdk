@@ -18,6 +18,8 @@ and keep their own licenses:
   `share/consoleui/` and `share/tvision/COPYRIGHT`.
 - `net/lwip` is lwIP (a git submodule), under its BSD license. The DOS
   sysroots have the license in `share/licenses/lwIP-license.txt`.
+- `zoneinfo/` is data from the IANA time zone database, which is in the
+  public domain. The DOS sysroots have it in `share/zoneinfo/`.
 - `runtime/unwind-sjlj.c` is under Apache-2.0 WITH LLVM-exception, like
   LLVM's own unwinder, so it can go upstream.
 

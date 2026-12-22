@@ -115,6 +115,18 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
       if [ -f "$SYSROOT/lib/$m/eh/libc++.a" ]; then
         build_run "except-$m-$o" "ALL PASSED" "" $cxx -fexceptions "$tests/cxx/except.cpp"
       fi
+      # The C++26 thread library. Tiny has too little room, and in small
+      # and compact only optimized code fits. A thread with C++ exceptions
+      # needs much stack: the near models fit only optimized code.
+      case $m/$o in
+      tiny/* | small/O0 | compact/O0) ;;
+      *) build_run "cxxthreads-$m-$o" "ALL PASSED" "" $cxx -std=c++26 "$tests/cxx/threads.cpp" ;;
+      esac
+      case $m/$o in
+      medium/O[s2] | large/* | huge*/*)
+        [ -f "$SYSROOT/lib/$m/eh/libc++.a" ] &&
+          build_run "cxxthreads-eh-$m-$o" "ALL PASSED" "" $cxx -std=c++26 -fexceptions "$tests/cxx/threads.cpp" ;;
+      esac
       case $m in
       tiny | small | compact)
         # All of iostreams, <filesystem> and the demangler are more code

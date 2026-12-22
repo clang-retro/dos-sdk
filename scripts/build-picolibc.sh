@@ -27,7 +27,7 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
     --prefix="$WORK/picolibc-install-$m" >"$WORK/picolibc-$m.log" 2>&1 ||
     { tail -20 "$WORK/picolibc-$m.log"; exit 1; }
   ninja -C "$WORK/picolibc-$m" install >>"$WORK/picolibc-$m.log" 2>&1 ||
-    { grep -E 'error|FAILED' "$WORK/picolibc-$m.log" | head -20; exit 1; }
+    { grep -E 'error:|FAILED:' "$WORK/picolibc-$m.log" | head -20; exit 1; }
   mkdir -p "$SYSROOT/lib/$m"
   cp "$WORK/picolibc-install-$m/lib/crt0.obj" "$WORK/picolibc-install-$m/lib/libc.a" \
      "$SYSROOT/lib/$m/"

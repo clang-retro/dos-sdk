@@ -8,7 +8,8 @@ clang++ --target=i8086-pc-msdos --sysroot=<sysroot> -Os prog.cpp -o prog.exe
 
 C++ programs build with `-fno-exceptions -fno-rtti` by default. libc++
 has iostreams, string and file streams, the "C" locale and its facets,
-wide characters and `<filesystem>`, but no threads. The linker drops the
+wide characters, `<filesystem>` and threads (see [Threads](threads.md)).
+The linker drops the
 functions, vtables and other COMDATs that nothing uses (clang passes
 `option eliminate`), so a program only pays for the parts of libc++ it
 uses: in the small model at `-Os`, the C++ test is about 32 KB of code,
@@ -57,3 +58,6 @@ whole program and go without it. Its parser takes about 5 KiB of stack,
 more than the 4 KiB default: link such a program with
 `-Wl,option,stack=8192`.
 
+`std::format`, `std::random_device` and the time zone database need a
+far-code model, a data file or `-fexperimental-library`. Refer to
+[C++ library parts that need setup](cxx-library.md).

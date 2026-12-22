@@ -3,9 +3,10 @@
 The toolchain makes programs for macOS 11 and later on Apple silicon
 (arm64) and on 64-bit Intel (x86_64). It can also make universal
 programs that have the two parts. The sysroot is `sysroots/macos11`: the
-clean-room SDK of [clang-retro/macosx-sdk](https://github.com/clang-retro/macosx-sdk)
-(`MacOSX11.sdk`) and the builtins of compiler-rt (`lib/darwin`). No file
-in it comes from Apple.
+clean-room SDK of the newest macOS release (`MacOSX.sdk`) from
+[clang-retro/macosx-sdk](https://github.com/clang-retro/macosx-sdk), and
+the builtins of compiler-rt (`lib/darwin`). No file in it comes from
+Apple.
 
 ## Install
 
@@ -22,17 +23,28 @@ Install the toolchain and the Mac sysroots:
 | `macos11.cfg` | Universal programs (arm64 and x86_64) |
 
 Each file sets the target, the sysroot, the linker (`ld64.lld`) and the
-builtins. The minimum release is macOS 11. To set a newer release, add
-`-mmacos-version-min`:
+builtins.
 
     clang --config=macos11.cfg -O2 hello.c -o hello
     clang++ --config=macos11-arm64.cfg -std=c++17 -O2 app.cpp -o app
     clang --config=macos11.cfg -fobjc-arc -framework Foundation app.m -o app
-    clang --config=macos11-arm64.cfg -mmacos-version-min=14 hello.c -o hello
 
 `ld64.lld` signs arm64 programs ad hoc, as macOS requires. For a
 universal program, clang compiles each file two times and `llvm-lipo`
 joins the two parts.
+
+## Select the oldest macOS release
+
+As in Xcode, the SDK is that of the newest macOS release. One setting
+gives the oldest release that your program supports:
+`-mmacos-version-min=VERSION` (default 11.0), or
+`CMAKE_OSX_DEPLOYMENT_TARGET` with CMake. The program then starts on
+that release and later. clang warns about each call to a function that
+is newer than VERSION, if the call is not in an `@available` check. Add
+`-Werror=unguarded-availability-new` to make these warnings errors.
+
+    clang --config=macos11-arm64.cfg -mmacos-version-min=13.0 hello.c -o hello
+    cmake -B build -DCLANG_RETRO_TARGET=macos11 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
 
 ## Tools
 
@@ -65,7 +77,7 @@ the two parts of the macOS 11 file first:
 
 ## Tests
 
-The smoke test (`packaging/smoke-test.sh`) builds C, C++ and
+The smoke test of clang-retro/toolchain (`packaging/smoke-test.sh`) builds C, C++ and
 Objective-C programs with each configuration file. It makes sure that
 each program has the correct processors, and that the arm64 part has a
 signature. No emulator runs macOS programs, thus the test does not run

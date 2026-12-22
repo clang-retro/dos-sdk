@@ -17,7 +17,6 @@ extra:
     branch: main
     pages:
       README.md: dos/index.md
-      packaging/README.md: toolchain.md
       tests/dos/README.md: dosbox.md
       classicmac/README.md: mac/classic.md
       macosx/README.md: mac/macosx.md
@@ -30,6 +29,7 @@ nav:
   - All clang-retro projects: https://clang-retro.github.io/
   - Getting started:
       - Installing: install.md
+      - Start a CMake project: cmake.md
       - The toolchain package: toolchain.md
       - Choosing a memory model: memory-models.md
   - DOS programs:
@@ -42,6 +42,8 @@ nav:
       - Headers of the DOS compilers: dos/compat.md
       - Calling conventions and interrupts: dos/conventions.md
       - C++: dos/cxx.md
+      - C++ library setup: dos/cxx-library.md
+      - Threads: dos/threads.md
       - Files and random numbers: dos/files.md
       - XMS and EMS memory: dos/memory.md
       - Networking: net/index.md
@@ -63,7 +65,7 @@ nav:
       - Speed benchmark: dev/speed.md
       - Speed and size sprint plan: dev/speed-size-sprint.md
       - Sprint plan data: dev/speed-size-sprint-details.md
-      - Packages and CI: dev/ci.md
+      - Packages and CI: https://clang-retro.github.io/toolchain/ci/
       - API completeness: completeness.md
   - Contributing: contributing.md
   - License: license.md
