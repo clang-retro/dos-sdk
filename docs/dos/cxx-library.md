@@ -27,10 +27,31 @@ floating-point values links only when the program formats a
 floating-point value. A program that formats only integers, strings and
 ranges fits in the 64 KiB code segment of these models.
 
-The code that formats floating-point values is approximately 45 KiB. A
-program that formats a `float` or a `double` is usually more than 64 KiB
-of code. Use the medium, large, huge or huge16 model for this program.
-In these models, each module can have more than one code segment.
+The code that formats floating-point values is approximately 15 KiB. A
+program that formats a `float` or a `double` fits in the tiny and small
+models with `-Os`. At `-O0` and `-O2`, and in the compact model, it is
+usually more than 64 KiB of code. Then use the medium, large, huge or
+huge16 model. In these models, each module can have more than one code
+segment.
+
+### Text is not Unicode
+
+The C++ library of the 16-bit systems is built without Unicode support.
+DOS, CP/M-86, 16-bit OS/2 and 16-bit Windows use code pages, not UTF-8.
+Also, the Unicode tables of `std::format` are approximately 14 KB, and
+the tiny model does not have space for them.
+
+This has these effects:
+
+- The width of a string is its length in bytes. A character from code
+  page 437 or 850 has a width of 1, which is correct for the screen.
+- A UTF-8 string gets the incorrect width when it is padded. For
+  example, `std::format("{:4}", "é")` adds 2 spaces, not 3, because the
+  UTF-8 `é` has 2 bytes.
+- The `?` (debug) format escapes only the control characters and DEL.
+  All bytes above 127 are printable.
+
+The 32-bit DOS library has Unicode support.
 
 ## `std::random_device`
 
