@@ -1,7 +1,7 @@
 # Tests
 
 ```sh
-BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot LD=/path/to/jwlink \
+BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot \
 EMU2=/path/to/emu2 sh tests/run-tests.sh
 ```
 
@@ -89,7 +89,7 @@ The resident program test runs in DOSBox, which keeps programs resident
 as DOS does (emu2 does not):
 
 ```sh
-BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot LD=/path/to/jwlink \
+BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot \
 sh tests/run-tsr-tests.sh
 ```
 
@@ -101,7 +101,7 @@ the resident program if it kept too little, and calls INT 60h twice.
 The process kernel test also runs in DOSBox:
 
 ```sh
-BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot LD=/path/to/jwlink \
+BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot \
 sh tests/run-kernel-tests.sh
 ```
 

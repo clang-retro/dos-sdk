@@ -91,11 +91,11 @@ run_clang() {
         case $s in *.cpp) extra="$HERE/experiments/quietabort.cpp";; esac
         # picolibc's integer printf (no floating point or long long), as
         # Open Watcom links when a program has no floating point.
-        grep -q printf "$s" && flags="$flags -Wl,alias,_vfprintf=___i_vfprintf"
+        grep -q printf "$s" && flags="$flags -Wl,--alias=_vfprintf=___i_vfprintf"
       fi
       rm -f "$d/$p.$e"
       $cc --target=i8086-pc-msdos --sysroot="$SYSROOT" -mcmodel=$m $flags \
-        "$s" $extra -o "$d/$p.$e" -Wl,option,map="$d/$p.map" > "$d/$p.log" 2>&1
+        "$s" $extra -o "$d/$p.$e" -Wl,--Map="$d/$p.map" > "$d/$p.log" 2>&1
       record $tc $m $p "$d/$p.$e" "$d/$p.map" "$flags${extra:+ +quietabort.cpp}"
     done
   done

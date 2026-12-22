@@ -2,7 +2,7 @@
 # Builds the 32-bit DOS tests (tests/dos32) at each optimization level and
 # runs them in DOSBox (packaging/dosbox-run.sh). Reports which fail.
 #
-#   BIN      directory with clang and jwlink
+#   BIN      directory with clang and omf-ld
 #   SYSROOT  the i386-msdos sysroot (default: BIN/../i386-msdos)
 #   DOSBOX   DOSBox (default: dosbox on PATH)
 #   OPTS     optimization levels (default: O0 Os O2)

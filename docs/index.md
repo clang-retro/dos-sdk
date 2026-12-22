@@ -23,7 +23,7 @@ clang++ --config=dos.cfg -mcmodel=large -Os app.cpp -o app.exe
 
     ---
 
-    One package for Linux or Windows with clang, lld, JWlink and every
+    One package for Linux or Windows with clang, lld and every
     sysroot. Start with [the toolchain package](toolchain.md), or grab the
     [nightly release](https://github.com/clang-retro/toolchain/releases/tag/nightly).
 
