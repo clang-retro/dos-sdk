@@ -5,7 +5,7 @@
 #   BIN      directory with clang
 #   SYSROOT  16-bit DOS sysroot from scripts/build-sysroot.sh
 #   OUT      output directory (default: ./kernel-bin)
-#   LD       wlink or JWlink (default: found by clang on its own path)
+#   LD       the linker, for --ld-path (default: omf-ld, next to clang)
 : "${BIN:?set BIN}" "${SYSROOT:?set SYSROOT}"
 src=$(cd "$(dirname "$0")" && pwd)
 out=${OUT:-$PWD/kernel-bin}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sum code, data and BSS from a linker map file.
 
-Reads the segment table of a Watcom-style map (Open Watcom wlink, JWlink),
+Reads the segment table of a Watcom-style map (omf-ld, Open Watcom wlink),
 an OPTLINK/Microsoft-style map (Digital Mars), or a GNU ld map (gcc-ia16),
 and prints "code data bss" in bytes. With --com (a .COM program), the
 256 bytes before the entry point at 100h are taken out of the code when the

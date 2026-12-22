@@ -14,4 +14,5 @@ EMU2=~/emu2/emu2 NTVCM=~/cpm-sdk/tools/ntvcm/ntvcm sh bench/speed/run.sh
 Results go to `out/speed.csv`. `size-multi.sh` builds the programs of
 `bench/size` for the other targets. The method and the tools are in
 [docs/dev/speed.md](../../docs/dev/speed.md). The results of 21 December
-2026 are in `results/`.
+2026 are in `results/`. CI fails a toolchain build that makes these
+programs larger or slower than `results/baseline.csv`.

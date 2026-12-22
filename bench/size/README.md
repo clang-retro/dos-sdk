@@ -58,7 +58,7 @@ compares its output with `expected/`.
 
 ## Tools
 
-- `mapsize.py prog.map`: code, data and BSS from a Watcom/JWlink, OPTLINK
+- `mapsize.py prog.map`: code, data and BSS from an omf-ld, Watcom, OPTLINK
   or GNU ld map.
 - `mapsyms.py prog.map [count] [code|data|bss]`: the largest library
-  members and symbols in a Watcom or JWlink map, to see where the bytes go.
+  members and symbols in an omf-ld or Watcom map, to see where the bytes go.
