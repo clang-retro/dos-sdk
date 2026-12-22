@@ -4,15 +4,14 @@
  * KERNEL.COM picks the image for the CPU and runs it; the image hooks its
  * interrupts and stays resident.
  *
- * This is milestone 1 of docs/dos/kernel.md: the kernel answers the
- * install check, counts the timer ticks (IRQ 0) and can unload itself.
- * The process table, the scheduler and the image swap come later.
+ * entry.S receives the kernel calls (INT 2Fh, AH = KERNEL_MUX) and calls
+ * kernel_dispatch() on the kernel stack. proc.c has the process calls and
+ * xms.c the memory images. docs/dos/kernel.md describes the interface.
  */
 #include <dos.h>
-#include <i86.h>
 #include <unistd.h>
 
-#include "kernel.h"
+#include "proc.h"
 
 #ifndef KERNEL_CPU
 #error "define KERNEL_CPU (86, 286 or 386)"
@@ -23,10 +22,16 @@ enum { INT_TIMER = 0x08, INT_MUX = 0x2f };
 
 typedef void(__interrupt __far *vector)();
 
-static vector old_timer, old_mux;
-static volatile unsigned long ticks;
+/* Shared with entry.S: the previous INT 2Fh handler, the frame of the
+ * current call, and the kernel stack. */
+vector old_mux;
+uint16_t cur_ss, cur_sp;
+char kernel_stack[KERNEL_STACK_SIZE];
 
-static void __interrupt __far on_mux(union INTPACK r);
+void __interrupt __far mux_entry(void); /* entry.S */
+
+static vector old_timer;
+static volatile unsigned long ticks;
 
 /*
  * Writes the string S to standard output.
@@ -54,12 +59,15 @@ static void __interrupt __far on_timer(void) {
  * code stays in memory until the caller returns, because DOS does not
  * clear a block that it frees.
  *
- * Returns 0, or KERNEL_EBUSY when a vector no longer points at the kernel
- * (another resident program hooked it later); then nothing changes.
+ * Returns 0, KERNEL_EAGAIN when the processes of a session still run, or
+ * KERNEL_EBUSY when a vector no longer points at the kernel (another
+ * resident program hooked it later). On an error nothing changes.
  */
-static unsigned unload(void) {
+static int unload(void) {
+  if (proc_active())
+    return KERNEL_EAGAIN;
   if (_dos_getvect(INT_TIMER) != (vector)on_timer ||
-      _dos_getvect(INT_MUX) != (vector)on_mux)
+      _dos_getvect(INT_MUX) != mux_entry)
     return KERNEL_EBUSY;
   _dos_setvect(INT_TIMER, old_timer);
   _dos_setvect(INT_MUX, old_mux);
@@ -74,38 +82,51 @@ static unsigned unload(void) {
 }
 
 /*
- * The INT 2Fh handler: answers the functions of kernel.h when AH is
- * KERNEL_MUX, and passes every other call to the previous handler.
- *
- *   r  the registers of the caller, which the handler changes to return
- *      values
+ * Answers the kernel call in the frame cur_ss:cur_sp (struct frame).
+ * Called by entry.S on the kernel stack.
  */
-static void __interrupt __far on_mux(union INTPACK r) {
-  if (r.h.ah != KERNEL_MUX)
-    _chain_intr(old_mux);
-  switch (r.h.al) {
+void kernel_dispatch(void) {
+  struct frame __far *f = cur_frame();
+  switch (f->ax & 0xff) {
   case KERNEL_CHECK:
-    r.h.al = 0xff;
-    r.w.bx = KERNEL_SIG;
-    r.w.cx = KERNEL_CPU;
-    r.w.dx = KERNEL_VERSION;
+    f->ax = (f->ax & 0xff00) | 0xff;
+    f->bx = KERNEL_SIG;
+    f->cx = KERNEL_CPU;
+    f->dx = KERNEL_VERSION;
     break;
   case KERNEL_STATUS: {
     /* Read the 32-bit count with interrupts off: IRQ 0 changes it. */
     _disable();
     unsigned long t = ticks;
     _enable();
-    r.w.ax = 0;
-    r.w.bx = (unsigned)t;
-    r.w.cx = (unsigned)(t >> 16);
-    r.w.dx = _psp;
+    ret_ok(0);
+    f->bx = (uint16_t)t;
+    f->cx = (uint16_t)(t >> 16);
+    f->dx = _psp;
     break;
   }
-  case KERNEL_UNLOAD:
-    r.w.ax = unload();
+  case KERNEL_UNLOAD: {
+    int err = unload();
+    if (err)
+      ret_err(err);
+    else
+      ret_ok(0);
+    break;
+  }
+  case KERNEL_FORK:
+    proc_fork();
+    break;
+  case KERNEL_EXIT:
+    proc_exit();
+    break;
+  case KERNEL_WAIT:
+    proc_wait();
+    break;
+  case KERNEL_YIELD:
+    proc_yield();
     break;
   default:
-    r.w.ax = 0xffff; /* not a function of this version */
+    ret_err(KERNEL_EINVAL);
     break;
   }
 }
@@ -122,9 +143,11 @@ int main(void) {
     say("The kernel is already resident.\n");
     return 1;
   }
+  if (!xms_init())
+    say("No XMS driver: fork is not available.\n");
   old_timer = _dos_getvect(INT_TIMER);
   old_mux = _dos_getvect(INT_MUX);
-  _dos_setvect(INT_MUX, (vector)on_mux);
+  _dos_setvect(INT_MUX, mux_entry);
   _dos_setvect(INT_TIMER, (vector)on_timer);
   say("Kernel resident.\n");
   /* Close the standard handles: a resident program keeps its handles
