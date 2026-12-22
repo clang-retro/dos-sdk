@@ -56,7 +56,8 @@ other than FFh in AL with BX not equal to 4352h.
 
 ## Build and test
 
-`kernel/build.sh` builds the four files with the 16-bit DOS sysroot:
+The toolchain package has the four files in `i8086-msdos/bin`.
+`kernel/build.sh` builds them with the 16-bit DOS sysroot:
 
     BIN=/path/to/bin SYSROOT=/path/to/i8086-msdos OUT=kernel-bin sh kernel/build.sh
 

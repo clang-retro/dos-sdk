@@ -10,9 +10,15 @@
 #   DOSBOX   dosbox (default: dosbox on PATH)
 #   KERNEL   directory with KERNEL.COM and the images already built
 #            (default: build them)
+#
+# A toolchain package has this script, check.c and kernel.h together in
+# one directory, and its sysroot has the kernel in bin.
 : "${BIN:?set BIN}" "${SYSROOT:?set SYSROOT}"
 DOSBOX=${DOSBOX:-dosbox}
 tests=$(cd "$(dirname "$0")" && pwd)
+# check.c: in tests/kernel of dos-sdk, or next to this script.
+src=$tests/kernel
+[ -f "$src/check.c" ] || src=$tests
 out=${WORK:-$PWD/build-kernel-tests}
 rm -rf "$out/run"
 mkdir -p "$out/run" || exit 1
@@ -26,7 +32,7 @@ elif ! OUT="$out/run" sh "$tests/../kernel/build.sh" >build.log 2>&1; then
   exit 1
 fi
 if ! "$BIN/clang" --target=i8086-pc-msdos --sysroot="$SYSROOT" ${LD:+--ld-path=$LD} \
-     -mcmodel=small -Os "$tests/kernel/check.c" -o run/CHECK.EXE >check.log 2>&1; then
+     -mcmodel=small -Os -I"$src" -I"$tests/../kernel" "$src/check.c" -o run/CHECK.EXE >check.log 2>&1; then
   echo "FAIL check (build)"
   sed 's/^/    /' check.log | head -20
   exit 1

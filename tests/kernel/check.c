@@ -6,7 +6,7 @@
 #include <dos.h>
 #include <stdio.h>
 
-#include "../../kernel/kernel.h"
+#include "kernel.h"
 
 /* Calls kernel function FN and returns the registers in OUT. */
 static void call(unsigned fn, union REGS *out) {
