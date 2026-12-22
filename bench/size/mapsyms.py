@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List where the code goes in a Watcom-style map (wlink, JWlink).
+"""List where the code goes in a Watcom-style map (omf-ld, wlink).
 
 Each public symbol's size is taken as the distance to the next symbol in
 the same segment, so static functions are counted with the public symbol

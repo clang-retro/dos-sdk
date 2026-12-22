@@ -6,7 +6,7 @@
 #
 #   BIN      directory with clang
 #   SYSROOT  16-bit DOS sysroot from scripts/build-sysroot.sh
-#   LD       wlink or JWlink (default: found by clang on its own path)
+#   LD       the linker, for --ld-path (default: omf-ld, next to clang)
 #   DOSBOX   dosbox (default: dosbox on PATH)
 #   KERNEL   directory with KERNEL.COM and the images already built
 #            (default: build them)

@@ -29,6 +29,8 @@ on:
       picolibc_ref:
         type: string
         default: 'main'
+      # Not used: the toolchain links with lld. Kept so that old callers
+      # that give it do not fail.
       jwlink_ref:
         type: string
         default: 'master'
@@ -88,7 +90,6 @@ jobs:
     with:
       llvm_ref: ${{ inputs.llvm_ref }}
       picolibc_ref: ${{ inputs.picolibc_ref }}
-      jwlink_ref: ${{ inputs.jwlink_ref }}
       win16_sdk_ref: ${{ inputs.win16_sdk_ref }}
       win32_sdk_ref: ${{ inputs.win32_sdk_ref }}
       amiga_sdk_ref: ${{ inputs.amiga_sdk_ref }}

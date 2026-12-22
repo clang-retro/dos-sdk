@@ -14,8 +14,8 @@
 #                           stub of each program
 #   SYSROOT/share/licenses/DOS32A-license.txt
 #
-#   BIN           directory with clang, llvm-ar and the other LLVM tools,
-#                 and jwlink
+#   BIN           directory with clang, omf-ld, llvm-ar and the other LLVM
+#                 tools
 #   LLVM_SRC      clang-retro/llvm checkout (compiler-rt, libc++)
 #   PICOLIBC_SRC  clang-retro/picolibc checkout
 #   DOS32A_ZIP    dos32a-735-bin.zip (DOS/32A 7.35, from
@@ -34,9 +34,6 @@ mkdir -p "$SYSROOT/include" "$SYSROOT/lib" "$SYSROOT/share/licenses" "$WORK"
 SYSROOT=$(cd "$SYSROOT" && pwd) WORK=$(cd "$WORK" && pwd)
 PATH=$BIN:$PATH
 export PATH
-# The cross file runs the linker as MSDOS_LD (JWlink next to clang).
-MSDOS_LD=${MSDOS_LD:-$BIN/jwlink}
-export MSDOS_LD
 target=i386-pc-msdos
 
 # The extender. The zip has binw/dos32a.exe and license.txt.
