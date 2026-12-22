@@ -125,7 +125,9 @@ jobs:
         run: |
           cd pkg
           for f in *.tar.xz; do [ -f "$f" ] && tar xf "$f" && rm "$f"; done
-          clang=$(find "$PWD" -path '*/bin/clang' -type f | head -1)
+          # bin/clang is a link to clang-<version>.
+          clang=$(find "$PWD" -path '*/bin/clang' | head -1)
+          [ -n "$clang" ] || { echo "no bin/clang in the package"; ls -R . | head -20; exit 1; }
           echo "T=$(dirname "$(dirname "$clang")")" >> "$GITHUB_ENV"
       # emu2 at a fixed commit, with the instruction counter of the benchmark.
       - uses: actions/cache@v6
