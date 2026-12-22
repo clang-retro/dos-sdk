@@ -29,7 +29,7 @@
 #             libSystem does not have: __isPlatformVersionAtLeast and
 #             the other version checks of @available (os_version_check.c)
 #             and the atomic library functions (atomic.c). macos11 needs
-#             SDK (the MacOSX11.sdk of macosx-sdk's tools/make-macos11.py).
+#             SDK (the MacOSX.sdk that macosx-sdk's tools/make-macos11.py makes).
 #             This library and the i386 library have the same name. To
 #             use the two, join them (docs/mac/macos11.md tells how).
 #
