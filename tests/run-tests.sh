@@ -127,6 +127,13 @@ for m in ${MODELS:-tiny small medium compact large huge huge16}; do
         [ -f "$SYSROOT/lib/$m/eh/libc++.a" ] &&
           build_run "cxxthreads-eh-$m-$o" "ALL PASSED" "" $cxx -std=c++26 -fexceptions "$tests/cxx/threads.cpp" ;;
       esac
+      # std::format with integers, strings and floating-point values. In
+      # tiny and small only -Os fits; in compact far pointers make it too
+      # large.
+      case $m/$o in
+      tiny/Os | small/Os | medium/* | large/* | huge*/*)
+        build_run "format-$m-$o" "ALL PASSED" "" $cxx -std=c++23 "$tests/cxx/format.cpp" ;;
+      esac
       case $m in
       tiny | small | compact)
         # All of iostreams, <filesystem> and the demangler are more code

@@ -31,7 +31,10 @@
 # programs use the same headers, and <__config_site> turns the threads on
 # only when __MSDOS__ or __OS2__ is defined. On
 # i8086 the classic locale makes its facets on first use, so that a program
-# links only the facets it uses.
+# links only the facets it uses. Unicode support is off: 16-bit systems
+# use code pages, not UTF-8, and the Unicode tables of std::format are
+# about 14 KB, too much for the tiny model. Thus the width of a string in
+# std::format is its length in bytes.
 # libc++abi is built with RTTI, which its typeinfo code needs; C++ programs
 # default to -fno-exceptions -fno-rtti, and the driver links the eh builds
 # for -fexceptions.
@@ -115,7 +118,7 @@ for eh in ${EH:-off on} $dll; do
     -DLIBCXX_ENABLE_RTTI=$EXC -DLIBCXX_ENABLE_THREADS=$THREADS \
     -DLIBCXX_HAS_PTHREAD_API=$THREADS -DLIBCXX_ENABLE_MONOTONIC_CLOCK=$THREADS \
     -DLIBCXX_ENABLE_LOCALIZATION=ON \
-    -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=ON \
+    -DLIBCXX_ENABLE_WIDE_CHARACTERS=ON -DLIBCXX_ENABLE_UNICODE=OFF \
     -DLIBCXX_ENABLE_FILESYSTEM=ON -DLIBCXX_ENABLE_RANDOM_DEVICE=ON \
     -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=$tzdb -DLIBCXX_INCLUDE_BENCHMARKS=OFF \
     -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_USE_COMPILER_RT=ON \
