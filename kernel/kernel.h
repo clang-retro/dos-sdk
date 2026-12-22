@@ -15,7 +15,7 @@
 
 /* The interface version that the install check returns in DX:
  * major in DH, minor in DL. */
-#define KERNEL_VERSION 0x0003
+#define KERNEL_VERSION 0x0004
 
 /* The bytes of the kernel stack. */
 #define KERNEL_STACK_SIZE 2048
@@ -49,11 +49,38 @@ enum kernel_function {
   /* In: BX = the process ID to wait for, or -1 for any child; CX = the
    * options (KERNEL_WNOHANG). Out: AX = the process ID of the child that
    * ended, DX = its wait status; or AX = 0 with KERNEL_WNOHANG when no
-   * child has ended. Fails with KERNEL_ECHILD. */
+   * child has ended. Fails with KERNEL_ECHILD, or KERNEL_EINTR when a
+   * signal came. */
   KERNEL_WAIT = 0x05,
   /* In: nothing. Gives the processor to the next process that can run.
    * Out: AX = 0. */
   KERNEL_YIELD = 0x06,
+  /* In: nothing. Out: AX = the read handle, DX = the write handle of a
+   * new pipe. A session starts if none runs. The handles are DOS handles
+   * of the NUL device; the kernel serves INT 21h read, write, close and
+   * force duplicate (functions 3Eh, 3Fh, 40h and 46h) on them. Fails
+   * with KERNEL_EMFILE, KERNEL_EAGAIN (all KERNEL_PIPES pipes are in use)
+   * or KERNEL_EBUSY. */
+  KERNEL_PIPE = 0x07,
+  /* In: ES:BX = the table of pending signals of the caller (one byte for
+   * each signal number), CX:DX = its flag byte that tells that a byte of
+   * the table is set. Out: AX = 0. To send a signal, the kernel sets
+   * both bytes. A child of a fork keeps the addresses. */
+  KERNEL_SIGINIT = 0x08,
+  /* In: BX = a process ID; 0 for the group of the caller; -1 for all
+   * processes but the caller; less than -1 for the process group -BX. CX
+   * = the signal number, 0 for a check only. Out: AX = 0, DX = 1 when the
+   * caller is one of the processes (the C library then delivers the
+   * signal to itself), else 0. Fails with KERNEL_ESRCH or KERNEL_EINVAL.
+   * SIGKILL ends a child at once. */
+  KERNEL_KILL = 0x09,
+  /* In: BX = a process ID (0 for the caller), CX = a process group ID (0
+   * for the same as the process ID). Out: AX = 0. Fails with
+   * KERNEL_ESRCH or KERNEL_EPERM. */
+  KERNEL_SETPGID = 0x0a,
+  /* In: BX = a process ID (0 for the caller). Out: AX = its process group
+   * ID. Fails with KERNEL_ESRCH. */
+  KERNEL_GETPGID = 0x0b,
 };
 
 /* The options of KERNEL_WAIT (CX). */
@@ -61,6 +88,16 @@ enum kernel_function {
 
 /* The time slice of a process, in timer ticks (about 55 ms each). */
 #define KERNEL_SLICE 2
+
+/* The number of pipes, and the bytes of the buffer of each pipe. */
+#define KERNEL_PIPES 8
+#define KERNEL_PIPE_SIZE 1024
+
+/* The DOS error codes (AX with the carry flag set, after INT 21h) of a
+ * read or a write on a pipe: no process can read the pipe, or a signal
+ * came while the call waited. */
+#define KERNEL_DOS_EPIPE 0x6d
+#define KERNEL_DOS_EINTR 0xf0
 
 /* The error codes (AX, with the carry flag set). */
 enum kernel_error {
@@ -70,7 +107,11 @@ enum kernel_error {
   KERNEL_EAGAIN = 4, /* the process table is full, or (unload) processes
                         run */
   KERNEL_ECHILD = 5, /* no child process matches */
-  KERNEL_EINVAL = 6, /* not a function of this version */
+  KERNEL_EINVAL = 6, /* not a function of this version, or a bad value */
+  KERNEL_ESRCH = 7,  /* no process matches */
+  KERNEL_EMFILE = 8, /* DOS has no free handle */
+  KERNEL_EINTR = 9,  /* a signal came while the call waited */
+  KERNEL_EPERM = 10, /* the process may not do this */
 };
 
 #endif

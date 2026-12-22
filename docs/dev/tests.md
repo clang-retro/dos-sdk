@@ -113,7 +113,11 @@ model. That program tests `fork`, `waitpid` with and without `WNOHANG`,
 the exit status, separate data in parent and child, `getpid`, file
 handles that parent and child share, and `sched_yield`. It also runs
 `tests/kernel/preempt.c` in each model: two processes in busy loops that
-do not call DOS, which take turns only when the timer switches them. Then the test
+do not call DOS, which take turns only when the timer switches them. And
+it runs `tests/kernel/pipe.c` in each model: 64 KiB through a pipe, the
+end of the data, a broken pipe, `dup2` of a pipe to standard output,
+`kill` of a child in a busy loop, a signal handler in a child, `SIGTERM`
+to a child that waits for a pipe, `SIGCHLD`, and process groups. Then the test
 unloads the kernel and checks that it is gone. Set `MODELS` to test fewer
 memory models. Refer to [the process kernel](../dos/kernel.md).
 

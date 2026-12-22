@@ -16,7 +16,7 @@ $cc "$src/loader.c" -o "$out/KERNEL.COM"
 for cpu in 86 286 386; do
   # The images are .COM files with another extension: DOS loads a file
   # by its contents, not by its name.
-  $cc -DKERNEL_CPU=$cpu "$src/kernel.c" "$src/proc.c" "$src/xms.c" \
+  $cc -DKERNEL_CPU=$cpu "$src/kernel.c" "$src/proc.c" "$src/pipe.c" "$src/xms.c" \
     "$src/entry.S" -o "$out/kernel$cpu.com"
   mv "$out/kernel$cpu.com" "$out/KERNEL.$(printf %03d $cpu)"
 done

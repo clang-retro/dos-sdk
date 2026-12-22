@@ -6,8 +6,10 @@
  *
  * entry.S receives the kernel calls (INT 2Fh, AH = KERNEL_MUX) and calls
  * kernel_dispatch() on the kernel stack. It also receives IRQ 0 and calls
- * proc_tick(), which switches processes when a time slice ends. proc.c has the process calls and
- * xms.c the memory images. docs/dos/kernel.md describes the interface.
+ * proc_tick(), which switches processes when a time slice ends, and the
+ * INT 21h calls that kernel_dos() can answer. proc.c has the process
+ * calls and the signals, pipe.c the pipes and xms.c the memory images.
+ * docs/dos/kernel.md describes the interface.
  */
 #include <dos.h>
 #include <unistd.h>
@@ -19,7 +21,7 @@
 #endif
 
 /* The interrupts that the kernel hooks. */
-enum { INT_TIMER = 0x08, INT_MUX = 0x2f };
+enum { INT_TIMER = 0x08, INT_DOS = 0x21, INT_MUX = 0x2f };
 
 typedef void(__interrupt __far *vector)();
 
@@ -29,14 +31,15 @@ vector old_mux;
 uint16_t cur_ss, cur_sp;
 char kernel_stack[KERNEL_STACK_SIZE];
 
-/* Shared with entry.S: the previous IRQ 0 handler and the ticks counted
- * since the kernel loaded. */
-vector old_timer;
+/* Shared with entry.S: the previous IRQ 0 and INT 21h handlers, and the
+ * ticks counted since the kernel loaded. */
+vector old_timer, old_dos;
 volatile unsigned long ticks;
 
 /* The entries in entry.S. */
 void __interrupt __far mux_entry(void);
 void __interrupt __far timer_entry(void);
+void __interrupt __far dos_entry(void);
 
 /*
  * Writes the string S to standard output.
@@ -63,9 +66,11 @@ static int unload(void) {
   if (proc_active())
     return KERNEL_EAGAIN;
   if (_dos_getvect(INT_TIMER) != timer_entry ||
+      _dos_getvect(INT_DOS) != dos_entry ||
       _dos_getvect(INT_MUX) != mux_entry)
     return KERNEL_EBUSY;
   _dos_setvect(INT_TIMER, old_timer);
+  _dos_setvect(INT_DOS, old_dos);
   _dos_setvect(INT_MUX, old_mux);
   /* The environment block (PSP:2Ch), then the program block. */
   unsigned __far *env = MK_FP(_psp, 0x2c);
@@ -121,10 +126,41 @@ void kernel_dispatch(void) {
   case KERNEL_YIELD:
     proc_yield();
     break;
+  case KERNEL_PIPE:
+    pipe_create();
+    break;
+  case KERNEL_SIGINIT:
+    proc_sigint();
+    break;
+  case KERNEL_KILL:
+    proc_kill();
+    break;
+  case KERNEL_SETPGID:
+    proc_setpgid();
+    break;
+  case KERNEL_GETPGID:
+    proc_getpgid();
+    break;
   default:
     ret_err(KERNEL_EINVAL);
     break;
   }
+}
+
+/*
+ * Answers the INT 21h call in the frame cur_ss:cur_sp, when it is one
+ * that the kernel serves for a process of the session: the pipe calls
+ * (pipe.c) and the end of a child (function 4Ch). Called by entry.S on
+ * the kernel stack, for functions 3Eh to 40h, 46h and 4Ch only.
+ *
+ * Returns 1 when the kernel answered the call, 0 to pass it to DOS.
+ */
+int kernel_dos(void) {
+  if (!proc_in_session())
+    return 0;
+  if ((cur_frame()->ax >> 8) == 0x4c)
+    return proc_dos_exit();
+  return pipe_dos();
 }
 
 /*
@@ -144,8 +180,10 @@ int main(void) {
   proc_init();
   old_timer = _dos_getvect(INT_TIMER);
   old_mux = _dos_getvect(INT_MUX);
+  old_dos = _dos_getvect(INT_DOS);
   _dos_setvect(INT_MUX, mux_entry);
   _dos_setvect(INT_TIMER, timer_entry);
+  _dos_setvect(INT_DOS, dos_entry);
   say("Kernel resident.\n");
   /* Close the standard handles: a resident program keeps its handles
    * open, and a file that they point at (a redirection) stays open. */

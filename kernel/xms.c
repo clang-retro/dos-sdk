@@ -169,17 +169,19 @@ void image_free(struct proc *p) {
 }
 
 /*
- * Reads LEN bytes at SEG:OFF of the image of process P, which is not in
- * memory, into BUF. The image starts at the MCB at segment BASE.
+ * Copies LEN bytes between SEG:OFF of the image of process P, which is
+ * not in memory, and BUF. The image starts at the MCB at segment BASE.
+ * A write reads the even-aligned bytes around the change first, because
+ * an XMS move copies an even number of bytes.
  *
  * Returns 1 for success, 0 when the bytes are not in the image.
  */
-int image_read(const struct proc *p, uint16_t base, uint16_t seg,
-               uint16_t off, void *buf, uint16_t len) {
+static int image_io(const struct proc *p, uint16_t base, uint16_t seg,
+                    uint16_t off, void *buf, uint16_t len, int write) {
   uint32_t at = ((uint32_t)seg << 4) + off, start = (uint32_t)base << 4;
   if (!p->xms || at < start || at + len > start + (uint32_t)p->paras * 16)
     return 0;
-  /* An XMS move copies an even number of bytes: start on an even byte. */
+  /* Start on an even byte. */
   uint32_t delta = at - start;
   uint16_t skew = delta & 1;
   uint8_t tmp[258];
@@ -187,10 +189,37 @@ int image_read(const struct proc *p, uint16_t base, uint16_t seg,
     return 0;
   uint16_t ds;
   __asm__("movw %%ds, %0" : "=r"(ds));
-  if (!move(p->xms, delta - skew, ((uint32_t)ds << 16) | (uint16_t)tmp,
-            len + skew, 0))
+  uint32_t conv = ((uint32_t)ds << 16) | (uint16_t)tmp;
+  if (!move(p->xms, delta - skew, conv, len + skew, 0))
     return 0;
+  if (!write) {
+    for (uint16_t i = 0; i < len; i++)
+      ((uint8_t *)buf)[i] = tmp[i + skew];
+    return 1;
+  }
   for (uint16_t i = 0; i < len; i++)
-    ((uint8_t *)buf)[i] = tmp[i + skew];
-  return 1;
+    tmp[i + skew] = ((const uint8_t *)buf)[i];
+  return move(p->xms, delta - skew, conv, len + skew, 1);
+}
+
+/*
+ * Reads LEN bytes at SEG:OFF of the image of process P, which is not in
+ * memory, into BUF. The image starts at the MCB at segment BASE.
+ *
+ * Returns 1 for success, 0 when the bytes are not in the image.
+ */
+int image_read(const struct proc *p, uint16_t base, uint16_t seg,
+               uint16_t off, void *buf, uint16_t len) {
+  return image_io(p, base, seg, off, buf, len, 0);
+}
+
+/*
+ * Writes LEN bytes from BUF to SEG:OFF of the image of process P, which
+ * is not in memory. The image starts at the MCB at segment BASE.
+ *
+ * Returns 1 for success, 0 when the bytes are not in the image.
+ */
+int image_write(const struct proc *p, uint16_t base, uint16_t seg,
+                uint16_t off, const void *buf, uint16_t len) {
+  return image_io(p, base, seg, off, (void *)buf, len, 1);
 }

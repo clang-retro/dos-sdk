@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the DOS process kernel (kernel/build.sh) and the test programs
-# (tests/kernel/check.c, and fork.c and preempt.c in each memory model),
-# and run them in DOSBox. emu2 delivers IRQ 0 but
+# (tests/kernel/check.c, and fork.c, preempt.c and pipe.c in each memory
+# model), and run them in DOSBox. emu2 delivers IRQ 0 but
 # does not keep a program resident (INT 21h 31h), so this test needs
 # DOSBox.
 #
@@ -47,14 +47,14 @@ fail=0
 # RUN.BAT: load, load again, test, the fork tests, status, unload, status,
 # test.
 printf '%s\r\n' "KERNEL > OUT.TXT" "KERNEL >> OUT.TXT" "CHECK >> OUT.TXT" >run/RUN.BAT
-# The process tests in each model: the first letter of the test and the
-# model number name the program (F0.COM for fork.c in tiny, P1.EXE for
-# preempt.c in small) and its output (F0.TXT, P1.TXT). A test that is not
+# The process tests in each model: a letter for the test and the model
+# number name the program (F0.COM for fork.c in tiny, R1.EXE for
+# preempt.c in small) and its output (F0.TXT, R1.TXT). A test that is not
 # there (an older package) is left out.
 runs=
-for t in fork preempt; do
+for tl in fork:F preempt:R pipe:I; do
+  t=${tl%%:*} l=${tl#*:}
   [ -f "$src/$t.c" ] || continue
-  l=$(echo "$t" | cut -c1 | tr a-z A-Z)
   n=0
   for m in ${MODELS:-tiny small medium compact large huge huge16}; do
     case $m in tiny) e=com ;; *) e=exe ;; esac
