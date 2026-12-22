@@ -55,6 +55,35 @@ compares the code that each compiler makes, not the C libraries.
 - Optional references: Open Watcom 2, cc65 and an m68k GCC. The
   benchmark uses them only to compare. Do not ship them.
 
+## The gate in CI
+
+The toolchain workflow has a job, "Speed and size gate". It runs after the
+toolchain package is built, also for the pull requests of the llvm and
+picolibc repositories. The job does these steps:
+
+1. It builds emu2 with `tools/emu2-icount.patch`.
+2. It runs `run.sh` with the new toolchain. The DOS, CD-i and bare 68000
+   rows need only the package, emu2 and Unicorn.
+3. It runs `tools/gate.py`, which compares `out/speed.csv` with
+   `results/baseline.csv`.
+
+A row fails when its program is more than 2% larger or its work is more
+than 3% more than in the baseline, or when it does not build now. The
+counts of emu2 and Unicorn do not change from run to run, so a change in a
+count comes from a change in the code.
+
+When a change makes a row better, the gate tells you to update the
+baseline. To accept a regression that is worth it, update the baseline in
+the same pull request. To update the baseline, copy the clang rows of
+these targets from `out/speed.csv` (the `speed-results` artifact of the
+job) to `results/baseline.csv`:
+
+```sh
+(head -1 out/speed.csv
+ grep -E '^clang,(dos-small|dos-small-insns|cdi|bare68k),' out/speed.csv
+) > bench/speed/results/baseline.csv
+```
+
 ## Size on other targets
 
 `bench/speed/size-multi.sh` builds the programs of `bench/size` for

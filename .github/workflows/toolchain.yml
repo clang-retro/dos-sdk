@@ -103,3 +103,56 @@ jobs:
       sdk_ref: ${{ inputs.sdk_ref || (github.repository == 'clang-retro/dos-sdk' && github.sha) || '' }}
       # Both hosts for pushes and pull requests here; as asked otherwise.
       windows: ${{ (github.repository == 'clang-retro/dos-sdk' && (github.event_name != 'workflow_dispatch' || inputs.windows)) || (github.repository != 'clang-retro/dos-sdk' && inputs.windows) || false }}
+
+  # The speed and size gate: build and run bench/speed with the new toolchain
+  # and compare the results with bench/speed/results/baseline.csv. It fails
+  # when a program gets more than 2% larger or 3% slower.
+  speed-gate:
+    name: Speed and size gate
+    needs: toolchain
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: clang-retro/dos-sdk
+          ref: ${{ inputs.sdk_ref || (github.repository == 'clang-retro/dos-sdk' && github.sha) || 'main' }}
+          path: dos-sdk
+      - uses: actions/download-artifact@v8
+        with:
+          name: clang-retro-linux-x86_64
+          path: pkg
+      - name: Unpack the toolchain
+        run: |
+          cd pkg
+          for f in *.tar.xz; do [ -f "$f" ] && tar xf "$f" && rm "$f"; done
+          clang=$(find "$PWD" -path '*/bin/clang' -type f | head -1)
+          echo "T=$(dirname "$(dirname "$clang")")" >> "$GITHUB_ENV"
+      # emu2 at a fixed commit, with the instruction counter of the benchmark.
+      - uses: actions/cache@v6
+        id: emu2
+        with:
+          path: emu2/emu2
+          key: emu2-9d8698d-${{ hashFiles('dos-sdk/bench/speed/tools/emu2-icount.patch') }}
+      - name: Build emu2
+        if: steps.emu2.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/dmsc/emu2 emu2
+          git -C emu2 checkout 9d8698d06e67359bc8b230c2d19d5b1503e60819
+          git -C emu2 apply "$PWD/dos-sdk/bench/speed/tools/emu2-icount.patch"
+          make -C emu2 -j"$(nproc)"
+      - name: Run the benchmarks
+        run: |
+          python3 -m pip install --user --break-system-packages unicorn
+          EMU2=$PWD/emu2/emu2 OUT=$PWD/out sh dos-sdk/bench/speed/run.sh
+      - name: Compare with the baseline
+        run: |
+          python3 dos-sdk/bench/speed/tools/gate.py \
+            dos-sdk/bench/speed/results/baseline.csv out/speed.csv > gate.md || rc=$?
+          cat gate.md >> "$GITHUB_STEP_SUMMARY"
+          cat gate.md
+          exit ${rc:-0}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: speed-results
+          path: out/speed.csv
