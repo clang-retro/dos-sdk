@@ -44,6 +44,7 @@ nav:
       - C++: dos/cxx.md
       - C++ library setup: dos/cxx-library.md
       - Threads: dos/threads.md
+      - Process kernel: dos/kernel.md
       - Files and random numbers: dos/files.md
       - XMS and EMS memory: dos/memory.md
       - Networking: net/index.md

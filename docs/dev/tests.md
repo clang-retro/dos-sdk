@@ -98,6 +98,19 @@ resident with `_dos_keep(0, 0)`, in each model at `-O0` and `-Os`; then
 `tests/tsr/check.c` fills all the free DOS memory, which would overwrite
 the resident program if it kept too little, and calls INT 60h twice.
 
+The process kernel test also runs in DOSBox:
+
+```sh
+BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot LD=/path/to/jwlink \
+sh tests/run-kernel-tests.sh
+```
+
+It builds `KERNEL.COM` and the kernel images (`kernel/build.sh`), loads
+the kernel twice, and runs `tests/kernel/check.c`. That program fills all
+the free DOS memory, then reads the timer ticks of the kernel 3 BIOS
+clock ticks apart. Then the test unloads the kernel and checks that it is
+gone. Refer to [the process kernel](../dos/kernel.md).
+
 The 16-bit Windows tests, which run in Wine, are in clang-retro/win16-sdk
 (`tests/run-tests.sh`), and the 32-bit Windows ones in clang-retro/win32-sdk.
 
