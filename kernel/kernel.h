@@ -15,7 +15,7 @@
 
 /* The interface version that the install check returns in DX:
  * major in DH, minor in DL. */
-#define KERNEL_VERSION 0x0004
+#define KERNEL_VERSION 0x0005
 
 /* The bytes of the kernel stack. */
 #define KERNEL_STACK_SIZE 2048
@@ -81,6 +81,13 @@ enum kernel_function {
   /* In: BX = a process ID (0 for the caller). Out: AX = its process group
    * ID. Fails with KERNEL_ESRCH. */
   KERNEL_GETPGID = 0x0b,
+  /* In: BX = 1 when the caller starts to run another program in place
+   * of itself (exec), 0 when that program did not start. Out: AX = 0.
+   * The program runs in the image of the caller (INT 21h 4B00h), and the
+   * caller then ends with its exit code. While BX = 1, a signal that is
+   * not quiet ends the process, as the default action of the new program
+   * does. Outside a session, does nothing. */
+  KERNEL_EXEC = 0x0c,
 };
 
 /* The options of KERNEL_WAIT (CX). */

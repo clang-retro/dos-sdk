@@ -51,6 +51,15 @@ struct proc {
   /* The pending signal table and its flag in the image (KERNEL_SIGINIT);
    * sig_seg is 0 before that call. */
   uint16_t sig_seg, sig_off, chk_seg, chk_off;
+  /* The current PSP of DOS when the process stopped: the first program
+   * of the session, or a program that the process started (INT 21h
+   * 4B00h) and that runs in its image. */
+  uint16_t psp;
+  /* The vectors of INT 22h, 23h and 24h when the process stopped. DOS
+   * sets them for each program, and they point into the image. */
+  uint32_t vec[3];
+  /* The process runs a program in place of itself (KERNEL_EXEC). */
+  uint8_t exec;
 };
 
 /* The most processes of a session, the first process included. */
@@ -100,6 +109,8 @@ int image_write(const struct proc *p, uint16_t base, uint16_t seg,
 /* proc.c: the process calls. */
 int proc_init(void);
 uint8_t __far *proc_jft(uint16_t *count);
+uint8_t __far *proc_cur_jft(uint16_t *count);
+unsigned proc_sft_refs(uint8_t sft);
 int proc_block(void);
 int proc_dos_exit(void);
 int proc_in_session(void);
@@ -108,6 +119,7 @@ void proc_kill(void);
 void proc_setpgid(void);
 void proc_getpgid(void);
 void proc_sigint(void);
+void proc_exec(void);
 int proc_active(void);
 void proc_tick(void);
 void proc_fork(void);

@@ -7,8 +7,10 @@
  * image of each process that does not run in XMS (xms.c) and swaps images
  * when it gives the processor to another process. Processes switch when
  * the running one waits, yields or ends, and on the timer (proc_tick).
- * This file also has the signals and the process groups; pipe.c has the
- * pipes.
+ * A process can also run another DOS program (INT 21h 4B00h): DOS loads
+ * that program into free memory of the image, so it is a part of the
+ * process and switches with it. This file also has the signals and the
+ * process groups; pipe.c has the pipes.
  */
 #include <dos.h>
 #include <signal.h>
@@ -33,6 +35,14 @@ static uint8_t slice = KERNEL_SLICE;
  * (getpid returns the PSP segment). */
 enum { PID_FIRST = 2, PID_LAST = 0x5f };
 
+/* The most programs that a process can start one in the other. */
+enum { PSP_DEPTH = 8 };
+
+/* The free DOS memory blocks below the images, which the kernel holds
+ * while a session runs (claim_low). */
+enum { LOW_MAX = 8 };
+static uint16_t low_blocks[LOW_MAX];
+
 /* Returns the segment of the MCB where the images start. */
 static uint16_t image_base(void) { return root_psp - 1; }
 
@@ -47,29 +57,114 @@ static uint16_t current_psp(void) {
 }
 
 /*
- * Saves the disk transfer address of DOS in process P.
+ * Sets the current PSP of DOS (INT 21h 50h).
+ *
+ *   psp  the segment of the PSP
  */
-static void dta_save(struct proc *p) {
+static void set_psp(uint16_t psp) {
+  union REGS r;
+  r.h.ah = 0x50;
+  r.x.bx = psp;
+  intdos(&r, &r);
+}
+
+/*
+ * Returns the parent of the program with the PSP at segment PSP (PSP
+ * offset 16h).
+ */
+static uint16_t psp_parent(uint16_t psp) {
+  return *(uint16_t __far *)MK_FP(psp, 0x16);
+}
+
+/*
+ * Tells whether the program with the PSP at segment PSP is the first
+ * program of the session, or a program that it started.
+ */
+static int in_session(uint16_t psp) {
+  for (int k = 0; k < PSP_DEPTH; k++) {
+    if (psp == root_psp)
+      return 1;
+    uint16_t parent = psp_parent(psp);
+    if (parent == psp || parent == 0)
+      return 0;
+    psp = parent;
+  }
+  return 0;
+}
+
+/* The vectors that DOS sets for each program: INT 22h (terminate address),
+ * 23h (Ctrl-C) and 24h (critical error). */
+static uint32_t __far *dos_vectors(void) {
+  return (uint32_t __far *)MK_FP(0, 0x22 * 4);
+}
+
+/*
+ * Saves the DOS state of the running program in process P: the current
+ * PSP, the disk transfer address and the vectors of INT 22h to 24h.
+ */
+static void state_save(struct proc *p) {
   union REGS r;
   struct SREGS s;
+  p->psp = current_psp();
   r.h.ah = 0x2f;
   segread(&s);
   intdosx(&r, &r, &s);
   p->dta_seg = s.es;
   p->dta_off = r.x.bx;
+  _fmemcpy(p->vec, dos_vectors(), sizeof p->vec);
 }
 
 /*
- * Sets the disk transfer address of DOS to that of process P.
+ * Sets the DOS state of process P (see state_save).
  */
-static void dta_load(const struct proc *p) {
+static void state_load(const struct proc *p) {
   union REGS r;
   struct SREGS s;
+  set_psp(p->psp);
   segread(&s);
   r.h.ah = 0x1a;
   r.x.dx = p->dta_off;
   s.ds = p->dta_seg;
   intdosx(&r, &r, &s);
+  _disable();
+  _fmemcpy(dos_vectors(), p->vec, sizeof p->vec);
+  _enable();
+}
+
+/*
+ * Holds the free DOS memory blocks below the images while a session runs:
+ * the kernel becomes their owner. DOS then puts all the memory of a
+ * program that a process starts in the image of that process, where no
+ * other process can see or free it.
+ */
+static void claim_low(void) {
+  union REGS r;
+  struct SREGS s;
+  r.h.ah = 0x52;
+  segread(&s);
+  intdosx(&r, &r, &s);
+  uint16_t seg = *(uint16_t __far *)MK_FP(s.es, r.x.bx - 2);
+  int n = 0;
+  while (seg < image_base() && n < LOW_MAX) {
+    uint16_t __far *owner = MK_FP(seg, 1);
+    if (*owner == 0) {
+      *owner = _psp;
+      low_blocks[n++] = seg;
+    }
+    if (*(char __far *)MK_FP(seg, 0) != 'M')
+      break;
+    seg += 1 + *(uint16_t __far *)MK_FP(seg, 3);
+  }
+}
+
+/* Gives back the blocks that claim_low holds. */
+static void release_low(void) {
+  for (int i = 0; i < LOW_MAX && low_blocks[i]; i++) {
+    uint16_t __far *owner = MK_FP(low_blocks[i], 1);
+    if (*owner == _psp)
+      *owner = 0;
+    low_blocks[i] = 0;
+  }
 }
 
 /*
@@ -84,6 +179,36 @@ static void dta_load(const struct proc *p) {
 uint8_t __far *proc_jft(uint16_t *count) {
   *count = *(uint16_t __far *)MK_FP(root_psp, 0x32);
   return *(uint8_t __far *__far *)MK_FP(root_psp, 0x34);
+}
+
+/*
+ * Finds the job file table of the program that runs now: the first
+ * program of the session, or a program that it started. See proc_jft.
+ */
+uint8_t __far *proc_cur_jft(uint16_t *count) {
+  uint16_t psp = current_psp();
+  *count = *(uint16_t __far *)MK_FP(psp, 0x32);
+  return *(uint8_t __far *__far *)MK_FP(psp, 0x34);
+}
+
+/*
+ * Counts the handles of the running process to SFT entry SFT: in the job
+ * file table of the program that runs now and of each program that
+ * started it, up to the first program of the session.
+ */
+unsigned proc_sft_refs(uint8_t sft) {
+  unsigned c = 0;
+  uint16_t psp = current_psp();
+  for (int k = 0; k < PSP_DEPTH; k++) {
+    uint16_t n = *(uint16_t __far *)MK_FP(psp, 0x32);
+    uint8_t __far *t = *(uint8_t __far *__far *)MK_FP(psp, 0x34);
+    for (uint16_t h = 0; h < n; h++)
+      c += t[h] == sft;
+    if (psp == root_psp)
+      break;
+    psp = psp_parent(psp);
+  }
+  return c;
 }
 
 /*
@@ -161,18 +286,25 @@ static void jft_close_all(void) {
  * files that its handles point at. The handles are in its image.
  */
 static void image_drop_files(const struct proc *p) {
-  /* The PSP up to the far pointer to the JFT (offset 34h). */
+  /* Each PSP up to the far pointer to the JFT (offset 34h): that of the
+   * program that ran last, then those of the programs that started it. */
   uint8_t psp[0x38], t[256];
-  if (!image_read(p, image_base(), root_psp, 0, psp, sizeof psp))
-    return;
-  uint16_t n = *(uint16_t *)(psp + 0x32);
-  uint16_t off = *(uint16_t *)(psp + 0x34);
-  uint16_t seg = *(uint16_t *)(psp + 0x36);
-  if (n > sizeof t || !image_read(p, image_base(), seg, off, t, n))
-    return;
-  for (uint16_t h = 0; h < n; h++)
-    if (t[h] != 0xff)
-      sft_drop(t[h]);
+  uint16_t seg = p->psp ? p->psp : root_psp;
+  for (int k = 0; k < PSP_DEPTH; k++) {
+    if (!image_read(p, image_base(), seg, 0, psp, sizeof psp))
+      return;
+    uint16_t n = *(uint16_t *)(psp + 0x32);
+    uint16_t off = *(uint16_t *)(psp + 0x34);
+    uint16_t jseg = *(uint16_t *)(psp + 0x36);
+    if (n > sizeof t || !image_read(p, image_base(), jseg, off, t, n))
+      return;
+    for (uint16_t h = 0; h < n; h++)
+      if (t[h] != 0xff)
+        sft_drop(t[h]);
+    if (seg == root_psp)
+      return;
+    seg = *(uint16_t *)(psp + 0x16);
+  }
 }
 
 /*
@@ -209,6 +341,7 @@ static void session_end(void) {
   image_free(cur);
   cur = 0;
   pipe_reset();
+  release_low();
 }
 
 /*
@@ -233,6 +366,7 @@ static int session_check(int pid) {
     cur = &procs[0];
     *cur = (struct proc){.state = PROC_RUN, .pid = pid, .ppid = 0,
                          .pgid = pid};
+    claim_low();
   }
   return 0;
 }
@@ -243,6 +377,9 @@ static int session_check(int pid) {
  * has what it waits for.
  */
 static struct proc *next_ready(void) {
+  /* A program that a process started may have ended, and DOS closed its
+   * handles: close the pipe ends that lost their last handle. */
+  pipe_collect();
   int i = (int)(cur - procs);
   for (int k = 1; k < PROC_MAX; k++) {
     struct proc *p = &procs[(i + k) % PROC_MAX];
@@ -322,11 +459,11 @@ static int switch_to(struct proc *next, int save) {
       return err;
     cur->ss = cur_ss;
     cur->sp = cur_sp;
-    dta_save(cur);
+    state_save(cur);
     pipe_count(cur);
   }
   image_load(next, base);
-  dta_load(next);
+  state_load(next);
   cur = next;
   cur->state = PROC_RUN;
   slice = KERNEL_SLICE;
@@ -371,6 +508,7 @@ void proc_fork(void) {
                          .sig_off = cur->sig_off,
                          .chk_seg = cur->chk_seg,
                          .chk_off = cur->chk_off};
+  state_save(child);
   /* The child has the same handles as the parent. */
   pipe_count(child);
   /* The image of the child returns AX = 0, BX = its process ID. */
@@ -391,7 +529,6 @@ void proc_fork(void) {
   }
   child->ss = cur_ss;
   child->sp = cur_sp;
-  dta_save(child);
   ret_ok((uint16_t)pid);
 }
 
@@ -419,13 +556,14 @@ static void ended(struct proc *dead, int status);
 /*
  * Sends signal SIG to process P: sets the byte of SIG and the flag in the
  * image of P (KERNEL_SIGINIT), and ends a wait of P. SIGKILL, and any
- * signal that is not quiet when P has no signal table, end a child
- * process at once. The C library of P then runs the action of the
- * signal.
+ * signal that is not quiet when P has no signal table or runs another
+ * program in place of itself (KERNEL_EXEC), end a child process at once.
+ * The C library of P then runs the action of the signal.
  */
 static void deliver(struct proc *p, int sig) {
   int child = p != &procs[0] && p != cur;
-  if (child && (sig == SIGKILL || (!p->sig_seg && !quiet(sig)))) {
+  int dfl = !p->sig_seg || p->exec;
+  if (child && (sig == SIGKILL || (dfl && !quiet(sig)))) {
     image_drop_files(p);
     ended(p, sig);
     return;
@@ -512,6 +650,10 @@ void proc_exit(void) {
  * Returns 1 when the kernel answered the call, 0 to pass it to DOS.
  */
 int proc_dos_exit(void) {
+  /* A program that a process started ends through DOS, which returns to
+   * the process. */
+  if (current_psp() != root_psp)
+    return 0;
   if (cur == &procs[0]) {
     session_end();
     return 0;
@@ -524,7 +666,7 @@ int proc_dos_exit(void) {
  * Tells whether the running program is the process of a session: the
  * kernel serves its INT 21h calls only then.
  */
-int proc_in_session(void) { return cur && current_psp() == root_psp; }
+int proc_in_session(void) { return cur && in_session(current_psp()); }
 
 /*
  * Gives the processor to the next process that can run, while the running
@@ -564,6 +706,13 @@ void proc_sigint(void) {
   cur->sig_off = f->bx;
   cur->chk_seg = f->cx;
   cur->chk_off = f->dx;
+  ret_ok(0);
+}
+
+/* KERNEL_EXEC: see kernel.h. */
+void proc_exec(void) {
+  if (cur)
+    cur->exec = cur_frame()->bx != 0;
   ret_ok(0);
 }
 

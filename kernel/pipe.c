@@ -11,8 +11,9 @@
  * A read of an empty pipe, or a write to a full one, waits: the process
  * goes to PROC_BLOCK, and its INT 21h runs again when it continues. An end
  * closes when no process has a handle to it: the kernel counts the
- * handles in the job file table of the running process, and keeps a count
- * for each process that does not run (struct proc, refs).
+ * handles in the job file tables of the running process (its programs,
+ * proc_sft_refs), and keeps a count for each process that does not run
+ * (struct proc, refs).
  */
 #include <dos.h>
 #include <signal.h>
@@ -40,7 +41,7 @@ static struct pipe pipes[KERNEL_PIPES];
  */
 static int handle_end(uint16_t h) {
   uint16_t n;
-  uint8_t __far *t = proc_jft(&n);
+  uint8_t __far *t = proc_cur_jft(&n);
   if (h >= n || t[h] == 0xff)
     return -1;
   for (int i = 0; i < KERNEL_PIPES; i++)
@@ -55,11 +56,7 @@ static int handle_end(uint16_t h) {
  * and those that the other processes had when they stopped.
  */
 static unsigned handles(int i, int e) {
-  uint16_t n;
-  uint8_t __far *t = proc_jft(&n);
-  unsigned c = 0;
-  for (uint16_t h = 0; h < n; h++)
-    c += t[h] == pipes[i].sft[e];
+  unsigned c = proc_sft_refs(pipes[i].sft[e]);
   for (int k = 0; k < PROC_MAX; k++) {
     const struct proc *p = &procs[k];
     if (p != cur && p->state != PROC_FREE && p->state != PROC_ZOMBIE)
@@ -74,14 +71,11 @@ static unsigned handles(int i, int e) {
  * child, which has the same handles.
  */
 void pipe_count(struct proc *p) {
-  uint16_t n;
-  uint8_t __far *t = proc_jft(&n);
   memset(p->refs, 0, sizeof p->refs);
   for (int i = 0; i < KERNEL_PIPES; i++)
     for (int e = 0; e < 2; e++)
       if (pipes[i].used && pipes[i].open[e])
-        for (uint16_t h = 0; h < n; h++)
-          p->refs[i][e] += t[h] == pipes[i].sft[e];
+        p->refs[i][e] = (uint8_t)proc_sft_refs(pipes[i].sft[e]);
 }
 
 /*
