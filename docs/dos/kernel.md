@@ -105,7 +105,48 @@ process. The 16-bit C library does not use the coprocessor.
 The C library calls the kernel. A program uses the usual POSIX calls:
 `fork`, `waitpid`, `wait`, `_exit`, `exit`, `getpid`, `getppid`,
 `sched_yield`, `pipe`, `kill`, `killpg`, `sigqueue`, `setpgid`,
-`setpgrp`, `getpgid` and `getpgrp`.
+`setpgrp`, `getpgid`, `getpgrp`, the `exec` functions, `posix_spawn`,
+`posix_spawnp` and the `spawn` functions.
+
+## Programs
+
+A process can run another DOS program. The program does not have to use
+the kernel or the C library. DOS loads it (INT 21h 4B00h) into the free
+memory of the process. Thus the program is a part of the memory image of
+the process, and the other processes continue while it runs.
+
+- `execve` and the other `exec` functions run the program in place of
+  the process. When the program ends, the process ends with the exit
+  code of the program, and `waitpid` in the parent gets that code.
+- `posix_spawn` and `posix_spawnp` fork. The child does the file actions
+  and the attributes, then runs the program as `execve` does. The parent
+  gets the process ID at once.
+- `spawn` with `P_NOWAIT` forks and runs the program in the child, as
+  `posix_spawn` does. `P_WAIT` and `system` run the program in the
+  calling process and wait for its end. The other processes continue.
+- The program gets the open handles of the process, also the pipe
+  handles. The kernel serves its pipe reads and writes.
+- A signal that is not quiet ends a process that runs a program in its
+  place. The wait status tells the signal.
+
+The kernel keeps these items of DOS for each process: the current PSP,
+the disk transfer address, and the vectors of INT 22h, 23h and 24h.
+While a session runs, the kernel holds the free memory blocks below the
+first process, so that DOS cannot put a part of a program there.
+
+These limits apply:
+
+- A program that a process runs cannot start a session of its own. A
+  program of the C library then runs as a plain DOS program: `fork` fails
+  with `ENOSYS`.
+- The program must not hook other interrupts, for example the timer or
+  the keyboard. It must not stay resident.
+- The kernel copies the full memory image when it switches processes. A
+  large program makes the switches slower.
+
+Without the kernel, `posix_spawn` runs the program to its end, then
+returns. The C library does the file actions on its own handles before,
+and puts the handles back after. `waitpid` then gives the exit code.
 
 ## Pipes
 
@@ -174,6 +215,7 @@ A program calls the kernel with INT 2Fh: AH = CBh, AL = the function.
 | 09h | Kill | BX = a process ID, 0, FFFFh or minus a process group; CX = the signal, 0 for a check only | AX = 0, DX = 1 when the caller is one of the targets |
 | 0Ah | Set process group | BX = a process ID (0 for the caller), CX = a group (0 for the same as the process ID) | AX = 0 |
 | 0Bh | Get process group | BX = a process ID (0 for the caller) | AX = the process group |
+| 0Ch | Exec | BX = 1 when the caller starts a program in place of itself, 0 when that program did not start | AX = 0 |
 
 Functions 07h, 08h and 0Ah start a session when none runs.
 
@@ -197,7 +239,8 @@ A read or a write of a pipe returns a DOS error with the carry flag set:
 6Dh when no process can read the pipe, F0h when a signal came, and 05h
 for the wrong end.
 
-The interface version is 0.4. Version 0.4 adds functions 07h to 0Bh and
+The interface version is 0.5. Version 0.5 adds function 0Ch and the
+programs that a process runs. Version 0.4 added functions 07h to 0Bh and
 the INT 21h pipe calls. Version 0.3 added the switches on the timer to
 the functions of version 0.2. Version 0.1 had functions 00h to 02h only.
 
@@ -214,8 +257,9 @@ The toolchain package has the four files in `i8086-msdos/bin`.
 `tests/run-kernel-tests.sh` builds the kernel and the test programs, and
 runs them in DOSBox. `tests/kernel/fork.c` tests the processes in each
 memory model, `tests/kernel/preempt.c` tests the switches on the timer,
-and `tests/kernel/pipe.c` tests the pipes, the signals and the process
-groups. emu2 does not keep a program resident (INT 21h
+`tests/kernel/pipe.c` tests the pipes, the signals and the process
+groups, and `tests/kernel/exec.c` tests `exec`, `posix_spawn` and
+`spawn` with the plain DOS program `tests/kernel/exechild.c`. emu2 does not keep a program resident (INT 21h
 31h), so the test does not run in emu2.
 
 ## Plan
@@ -226,11 +270,11 @@ Done:
 2. Switches on the timer interrupt, only when DOS and the BIOS are not
    busy.
 3. Pipes, inherited file handles and signals between processes.
+4. `exec`, `posix_spawn` and `spawn` with `P_NOWAIT`.
 
 The next steps are these:
 
-1. `exec` and `posix_spawn` in a child process.
-2. The same interface in the 32-bit runtime.
-3. Switches while a process waits for a key in DOS (INT 28h).
-4. Processes on the 8088 without XMS (EMS or a swap file), and
+1. The same interface in the 32-bit runtime.
+2. Switches while a process waits for a key in DOS (INT 28h).
+3. Processes on the 8088 without XMS (EMS or a swap file), and
    copy-on-write on the 80386. These are not decided.

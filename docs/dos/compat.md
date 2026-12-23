@@ -10,10 +10,12 @@ for `<conio.h>`, and to [near and far functions](library.md) for
 The `spawn` functions run a program: `spawnl`, `spawnle`, `spawnlp`,
 `spawnlpe`, `spawnv`, `spawnve`, `spawnvp` and `spawnvpe`.
 
-- DOS runs one program at a time. Thus `P_WAIT` runs the program and
-  gives its exit code. `P_OVERLAY` runs the program, and then the caller
-  exits with the exit code of the program. `P_NOWAIT` gives -1 and sets
-  `errno` to `EINVAL`.
+- `P_WAIT` runs the program and gives its exit code. `P_OVERLAY` runs
+  the program, and then the caller exits with the exit code of the
+  program. `P_NOWAIT` needs the process kernel (`KERNEL.COM`, see
+  `kernel.md`): it starts the program as a child process and gives its
+  process ID. Without the kernel, DOS runs one program at a time, and
+  `P_NOWAIT` gives -1 and sets `errno` to `EINVAL`.
 - A name without an extension gets `.COM`, and then `.EXE`.
 - The `p` functions look in the current directory, and then in the
   directories of `PATH`. A `;` separates the directories.

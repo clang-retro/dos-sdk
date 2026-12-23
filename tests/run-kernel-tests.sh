@@ -43,6 +43,14 @@ fi
 
 pass=0
 fail=0
+# The plain DOS program that the exec test runs (one build, small model).
+if [ -f "$src/exechild.c" ] && ! "$BIN/clang" --target=i8086-pc-msdos --sysroot="$SYSROOT" \
+     ${LD:+--ld-path=$LD} -mcmodel=small -Os "$src/exechild.c" -o run/EXECHILD.EXE \
+     >exechild.log 2>&1; then
+  fail=$((fail + 1))
+  echo "FAIL exechild (build)"
+  sed 's/^/    /' exechild.log | head -20
+fi
 # DOSBox runs only a small number of -c commands, so the steps go in
 # RUN.BAT: load, load again, test, the fork tests, status, unload, status,
 # test.
@@ -52,7 +60,7 @@ printf '%s\r\n' "KERNEL > OUT.TXT" "KERNEL >> OUT.TXT" "CHECK >> OUT.TXT" >run/R
 # preempt.c in small) and its output (F0.TXT, R1.TXT). A test that is not
 # there (an older package) is left out.
 runs=
-for tl in fork:F preempt:R pipe:I; do
+for tl in fork:F preempt:R pipe:I exec:X; do
   t=${tl%%:*} l=${tl#*:}
   [ -f "$src/$t.c" ] || continue
   n=0

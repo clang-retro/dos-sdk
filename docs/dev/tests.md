@@ -117,7 +117,13 @@ do not call DOS, which take turns only when the timer switches them. And
 it runs `tests/kernel/pipe.c` in each model: 64 KiB through a pipe, the
 end of the data, a broken pipe, `dup2` of a pipe to standard output,
 `kill` of a child in a busy loop, a signal handler in a child, `SIGTERM`
-to a child that waits for a pipe, `SIGCHLD`, and process groups. Then the test
+to a child that waits for a pipe, `SIGCHLD`, and process groups. And it
+runs `tests/kernel/exec.c` in each model. A child runs the plain DOS
+program `tests/kernel/exechild.c` (`EXECHILD.EXE`) in place of itself.
+The test checks the exit code, that the parent continues while the
+program runs, a program that reads a pipe, `posix_spawn` with file
+actions, `spawn` with `P_NOWAIT`, `SIGTERM` to a child that runs a
+program, and a program that is not there. Then the test
 unloads the kernel and checks that it is gone. Set `MODELS` to test fewer
 memory models. Refer to [the process kernel](../dos/kernel.md).
 

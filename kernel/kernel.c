@@ -141,6 +141,9 @@ void kernel_dispatch(void) {
   case KERNEL_GETPGID:
     proc_getpgid();
     break;
+  case KERNEL_EXEC:
+    proc_exec();
+    break;
   default:
     ret_err(KERNEL_EINVAL);
     break;
