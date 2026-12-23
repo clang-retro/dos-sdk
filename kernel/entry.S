@@ -7,6 +7,11 @@
  * SS:SP in cur_ss:cur_sp, moves to the kernel stack and calls
  * kernel_dispatch(). Other calls go to the previous handler.
  *
+ * dos_entry (INT 21h): functions 3Eh to 40h, 46h and 4Ch, when the
+ * kernel does not run, save the frame in the same way and call
+ * kernel_dos(). When it returns 0, the call goes to DOS with the
+ * registers of the caller. Other calls go to DOS at once.
+ *
  * timer_entry (IRQ 0): calls the previous handler, which updates the
  * BIOS clock and sends the end of interrupt, and counts the tick. Then,
  * when the kernel does not run, it saves the frame in the same way and
@@ -47,9 +52,8 @@
 	cld
 .endm
 
-/* Moves to the frame in cur_ss:cur_sp, restores its registers and
-   returns to it. */
-.macro	LEAVE
+/* Moves to the frame in cur_ss:cur_sp and restores its registers. */
+.macro	RESTORE
 	cli
 	movw	_cur_ss, %ss
 	movw	_cur_sp, %sp
@@ -63,6 +67,11 @@
 	popw	%dx
 	popw	%cx
 	popw	%ax
+.endm
+
+/* Restores the frame in cur_ss:cur_sp and returns to it. */
+.macro	LEAVE
+	RESTORE
 	iretw
 .endm
 
@@ -75,6 +84,32 @@ _mux_entry:
 1:
 	ENTER
 	call	_kernel_dispatch
+	LEAVE
+
+	.globl	_dos_entry
+_dos_entry:
+	cmpb	$0, %cs:_in_kernel
+	jne	1f
+	cmpb	$0x3e, %ah
+	jb	1f
+	cmpb	$0x40, %ah
+	jbe	2f
+	cmpb	$0x46, %ah
+	je	2f
+	cmpb	$0x4c, %ah
+	je	2f
+1:
+	ljmpw	*%cs:_old_dos
+2:
+	ENTER
+	sti
+	call	_kernel_dos
+	testw	%ax, %ax
+	jnz	3f
+	/* Not a kernel call: DOS runs it with the registers of the caller. */
+	RESTORE
+	ljmpw	*%cs:_old_dos
+3:
 	LEAVE
 
 	.globl	_timer_entry

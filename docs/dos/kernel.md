@@ -5,9 +5,10 @@ complete, it will give DOS programs `fork`, `waitpid`, pipes and signals
 between processes, and it will run processes at the same time on the
 timer interrupt.
 
-This version is the third step. It gives `fork`, `_exit`, `waitpid` and
-`sched_yield`, and it switches processes on the timer interrupt. Without
-the kernel, `fork` fails with `ENOSYS`.
+This version is the fourth step. It gives `fork`, `_exit`, `waitpid`,
+`sched_yield`, pipes, signals between processes and process groups, and
+it switches processes on the timer interrupt. Without the kernel, `fork`
+and `pipe` fail with `ENOSYS`.
 
 ## Files
 
@@ -43,7 +44,8 @@ processes of a session run.
 The kernel needs an XMS driver, for example HIMEM.SYS. Without one, the
 kernel loads, but `fork` fails with `ENOMEM`.
 
-A session starts when a program calls `fork` the first time. That program
+A session starts when a program calls `fork`, `pipe` or `setpgid` the
+first time. That program
 is the first process of the session. All processes of a session use the
 same conventional memory. When the kernel switches processes, it copies
 the memory of the old process to XMS, and the memory of the new process
@@ -56,7 +58,8 @@ The kernel keeps these items for each process:
 - The memory image and the DOS memory block chain.
 - The stack pointer.
 - The disk transfer address (DTA).
-- The process ID, the parent and the exit status.
+- The process ID, the parent, the process group and the exit status.
+- The number of its handles to each pipe end.
 
 A child gets copies of the open file handles of its parent. Parent and
 child share the file position, as on Unix. A child closes its handles
@@ -79,6 +82,7 @@ These limits apply:
 A process gives the processor to the next process in these cases:
 
 - It waits in `waitpid`.
+- It reads an empty pipe, or writes to a full pipe.
 - It calls `sched_yield`, `sleep`, `nanosleep` or a thread wait.
 - It ends.
 - Its time slice ends, and the code that the timer interrupted can stop.
@@ -99,8 +103,57 @@ The kernel does not keep the state of a math coprocessor for each
 process. The 16-bit C library does not use the coprocessor.
 
 The C library calls the kernel. A program uses the usual POSIX calls:
-`fork`, `waitpid`, `wait`, `_exit`, `exit`, `getpid`, `getppid` and
-`sched_yield`.
+`fork`, `waitpid`, `wait`, `_exit`, `exit`, `getpid`, `getppid`,
+`sched_yield`, `pipe`, `kill`, `killpg`, `sigqueue`, `setpgid`,
+`setpgrp`, `getpgid` and `getpgrp`.
+
+## Pipes
+
+A pipe has two DOS handles of the NUL device, one for each end. The
+kernel serves the INT 21h calls on these handles: read (3Fh), write
+(40h), close (3Eh) and force duplicate (46h). Other calls go to DOS.
+Thus `dup`, `dup2` and `fork` work on pipe handles, as on other handles.
+
+- Each pipe has a buffer of 1024 bytes. A session has a maximum of 8
+  pipes.
+- A read of an empty pipe waits until a process writes. When no process
+  has a handle to the write end, the read returns 0 bytes (the end of the
+  data).
+- A write to a full pipe writes the bytes that fit, then waits until a
+  process reads. It returns when all the bytes are written.
+- A write when no process has a handle to the read end fails with
+  `EPIPE`, and the kernel sends `SIGPIPE` to the writer.
+- An end closes when the last handle to it closes, in any process.
+- Pipe data is binary. The C library does not change line ends.
+
+A process that waits for a pipe continues only when it runs its read or
+write again. Thus the kernel goes back to the `INT 21h` instruction of
+the caller. A program must call INT 21h with that instruction, not with a
+far call to the handler.
+
+## Signals
+
+`kill` to another process of the session goes to the kernel. The kernel
+sets the signal in a table of the C library in the image of the target
+process. The C library of that process runs the action of the signal
+after its next DOS call or kernel call.
+
+- `SIGKILL` ends a child at once, also when it runs code that does not
+  call DOS.
+- A signal stops a wait of the target in `waitpid` or on a pipe. The
+  wait fails with `EINTR`. `waitpid` waits again when no signal handler
+  ran.
+- `SIGCHLD`, `SIGURG`, `SIGWINCH` and `SIGCONT` do not stop a wait.
+- When a child ends, the kernel sends `SIGCHLD` to its parent.
+- A child that a signal ended has the signal in its wait status:
+  `WIFSIGNALED` and `WTERMSIG` tell it.
+- `kill` with process ID 0 sends to the process group of the caller,
+  with -1 to all the other processes, and with a value less than -1 to a
+  process group.
+
+A process group has the process ID of its first member. A child of
+`fork` is in the group of its parent. `setpgid` can move the caller or
+its child to a new group, or to a group of the session.
 
 ## Interface
 
@@ -116,6 +169,13 @@ A program calls the kernel with INT 2Fh: AH = CBh, AL = the function.
 | 04h | Exit | BX = the wait status | A child does not return. The first process, or a program without children, gets AX = 0 and then exits through DOS |
 | 05h | Wait | BX = a process ID, or FFFFh for any child; CX = 1 to not wait | AX = the process ID, DX = its wait status; or AX = 0 when CX = 1 and no child ended |
 | 06h | Yield | - | AX = 0 |
+| 07h | Pipe | - | AX = the read handle, DX = the write handle |
+| 08h | Signal table | ES:BX = the table of pending signals (one byte for each signal), CX:DX = the flag byte of that table | AX = 0 |
+| 09h | Kill | BX = a process ID, 0, FFFFh or minus a process group; CX = the signal, 0 for a check only | AX = 0, DX = 1 when the caller is one of the targets |
+| 0Ah | Set process group | BX = a process ID (0 for the caller), CX = a group (0 for the same as the process ID) | AX = 0 |
+| 0Bh | Get process group | BX = a process ID (0 for the caller) | AX = the process group |
+
+Functions 07h, 08h and 0Ah start a session when none runs.
 
 On an error, the kernel sets the carry flag and puts the error code in
 AX:
@@ -127,11 +187,19 @@ AX:
 | 3 | `KERNEL_ENOMEM` | Fork: not sufficient XMS memory |
 | 4 | `KERNEL_EAGAIN` | Fork: the process table is full. Unload: processes run |
 | 5 | `KERNEL_ECHILD` | Wait: no child matches |
-| 6 | `KERNEL_EINVAL` | The function is not known |
+| 6 | `KERNEL_EINVAL` | The function is not known, or a value is not correct |
+| 7 | `KERNEL_ESRCH` | Kill and the process group calls: no process matches |
+| 8 | `KERNEL_EMFILE` | Pipe: DOS has no free handle |
+| 9 | `KERNEL_EINTR` | Wait: a signal came |
+| 10 | `KERNEL_EPERM` | Set process group: the group is not in the session |
 
-The interface version is 0.3. Version 0.3 has the same functions as
-version 0.2, and adds the switches on the timer. Version 0.1 had
-functions 00h to 02h only.
+A read or a write of a pipe returns a DOS error with the carry flag set:
+6Dh when no process can read the pipe, F0h when a signal came, and 05h
+for the wrong end.
+
+The interface version is 0.4. Version 0.4 adds functions 07h to 0Bh and
+the INT 21h pipe calls. Version 0.3 added the switches on the timer to
+the functions of version 0.2. Version 0.1 had functions 00h to 02h only.
 
 If no kernel is resident, the install check returns AL = 00h, or a value
 other than FFh in AL with BX not equal to 4352h.
@@ -145,8 +213,9 @@ The toolchain package has the four files in `i8086-msdos/bin`.
 
 `tests/run-kernel-tests.sh` builds the kernel and the test programs, and
 runs them in DOSBox. `tests/kernel/fork.c` tests the processes in each
-memory model, and `tests/kernel/preempt.c` tests the switches on the
-timer. emu2 does not keep a program resident (INT 21h
+memory model, `tests/kernel/preempt.c` tests the switches on the timer,
+and `tests/kernel/pipe.c` tests the pipes, the signals and the process
+groups. emu2 does not keep a program resident (INT 21h
 31h), so the test does not run in emu2.
 
 ## Plan
@@ -156,12 +225,12 @@ Done:
 1. `fork`, `_exit` and `waitpid`. Processes switch only when they wait.
 2. Switches on the timer interrupt, only when DOS and the BIOS are not
    busy.
+3. Pipes, inherited file handles and signals between processes.
 
 The next steps are these:
 
-1. Pipes, inherited file handles and signals between processes.
-2. `exec` and `posix_spawn` in a child process.
-3. The same interface in the 32-bit runtime.
-4. Switches while a process waits for a key in DOS (INT 28h).
-5. Processes on the 8088 without XMS (EMS or a swap file), and
+1. `exec` and `posix_spawn` in a child process.
+2. The same interface in the 32-bit runtime.
+3. Switches while a process waits for a key in DOS (INT 28h).
+4. Processes on the 8088 without XMS (EMS or a swap file), and
    copy-on-write on the 80386. These are not decided.

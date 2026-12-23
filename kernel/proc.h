@@ -23,6 +23,7 @@ enum proc_state {
   PROC_READY,   /* the process can run: its image is in XMS */
   PROC_WAIT,    /* the process waits for a child (KERNEL_WAIT) */
   PROC_ZOMBIE,  /* the process ended; its parent did not wait for it yet */
+  PROC_BLOCK,   /* the process waits to read or write a pipe */
 };
 
 /* One process. */
@@ -38,6 +39,18 @@ struct proc {
   uint16_t xms;       /* XMS handle of its image, or 0 */
   uint16_t xms_kb;    /* size of that handle in KiB */
   uint16_t paras;     /* paragraphs of the image in that handle */
+  int pgid;           /* process group ID */
+  uint8_t intr;       /* a signal came while it waited (PROC_WAIT or
+                         PROC_BLOCK): end the wait with an error */
+  uint8_t pipe, end;  /* the pipe and the end (0 read, 1 write) that a
+                         PROC_BLOCK process waits for */
+  uint16_t done;      /* the bytes that a blocked write wrote already */
+  /* The handles of the process to each pipe end, counted when the
+   * process stopped running. */
+  uint8_t refs[KERNEL_PIPES][2];
+  /* The pending signal table and its flag in the image (KERNEL_SIGINIT);
+   * sig_seg is 0 before that call. */
+  uint16_t sig_seg, sig_off, chk_seg, chk_off;
 };
 
 /* The most processes of a session, the first process included. */
@@ -46,6 +59,11 @@ struct proc {
 /* The frame of the call that the kernel answers: entry.S sets it, and the
  * dispatcher changes it to return to another process. */
 extern uint16_t cur_ss, cur_sp;
+
+/* The process table and the running process (a null pointer when no
+ * session runs), in proc.c. */
+extern struct proc procs[PROC_MAX];
+extern struct proc *cur;
 
 /* Returns the frame of the current call. */
 static inline struct frame __far *cur_frame(void) {
@@ -62,7 +80,7 @@ static inline void ret_ok(uint16_t value) {
 
 /* Sets an error as the return value of the current call: AX = ERR, and
  * the carry flag set. */
-static inline void ret_err(enum kernel_error err) {
+static inline void ret_err(uint16_t err) {
   struct frame __far *f = cur_frame();
   f->ax = err;
   f->flags |= 1u;
@@ -76,14 +94,33 @@ void image_load(const struct proc *p, uint16_t base);
 void image_free(struct proc *p);
 int image_read(const struct proc *p, uint16_t base, uint16_t seg,
                uint16_t off, void *buf, uint16_t len);
+int image_write(const struct proc *p, uint16_t base, uint16_t seg,
+                uint16_t off, const void *buf, uint16_t len);
 
 /* proc.c: the process calls. */
 int proc_init(void);
+uint8_t __far *proc_jft(uint16_t *count);
+int proc_block(void);
+int proc_dos_exit(void);
+int proc_in_session(void);
+int proc_session(void);
+void proc_kill(void);
+void proc_setpgid(void);
+void proc_getpgid(void);
+void proc_sigint(void);
 int proc_active(void);
 void proc_tick(void);
 void proc_fork(void);
 void proc_exit(void);
 void proc_wait(void);
 void proc_yield(void);
+
+/* pipe.c: the pipes. */
+void pipe_create(void);
+int pipe_dos(void);
+int pipe_ready(const struct proc *p);
+void pipe_count(struct proc *p);
+void pipe_collect(void);
+void pipe_reset(void);
 
 #endif
