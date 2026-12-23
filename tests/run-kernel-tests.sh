@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the DOS process kernel (kernel/build.sh) and the test programs
-# (tests/kernel/check.c, and fork.c, preempt.c and pipe.c in each memory
-# model), and run them in DOSBox. emu2 delivers IRQ 0 but
+# (tests/kernel/check.c, and fork.c, preempt.c, pipe.c and exec.c in each
+# memory model and as 32-bit programs), and run them in DOSBox. emu2 delivers IRQ 0 but
 # does not keep a program resident (INT 21h 31h), so this test needs
 # DOSBox.
 #
@@ -11,8 +11,10 @@
 #   DOSBOX   dosbox (default: dosbox on PATH)
 #   KERNEL   directory with KERNEL.COM and the images already built
 #            (default: build them)
+#   SYSROOT32  32-bit DOS sysroot (default: BIN/../i386-msdos)
 #   MODELS   memory models of the process tests (default: tiny small
-#            medium compact large huge huge16)
+#            medium compact large huge huge16, and dos32 when SYSROOT32
+#            is there)
 #
 # A toolchain package has this script, check.c, the process tests and
 # kernel.h together in one directory, and its sysroot has the kernel in bin.
@@ -52,23 +54,33 @@ if [ -f "$src/exechild.c" ] && ! "$BIN/clang" --target=i8086-pc-msdos --sysroot=
   sed 's/^/    /' exechild.log | head -20
 fi
 # DOSBox runs only a small number of -c commands, so the steps go in
-# RUN.BAT: load, load again, test, the fork tests, status, unload, status,
-# test.
+# RUN.BAT: load, load again, test, the process tests, status, unload,
+# status, test.
 printf '%s\r\n' "KERNEL > OUT.TXT" "KERNEL >> OUT.TXT" "CHECK >> OUT.TXT" >run/RUN.BAT
 # The process tests in each model: a letter for the test and the model
 # number name the program (F0.COM for fork.c in tiny, R1.EXE for
 # preempt.c in small) and its output (F0.TXT, R1.TXT). A test that is not
 # there (an older package) is left out.
+# The model dos32 is a 32-bit DOS program (DOS/32A), where the kernel is a
+# part of the C library: it runs when the i386-msdos sysroot (SYSROOT32)
+# is there.
+sys32=${SYSROOT32:-$BIN/../i386-msdos}
+models=${MODELS:-tiny small medium compact large huge huge16}
+[ -n "${MODELS:-}" ] || [ ! -d "$sys32" ] || models="$models dos32"
 runs=
 for tl in fork:F preempt:R pipe:I exec:X; do
   t=${tl%%:*} l=${tl#*:}
   [ -f "$src/$t.c" ] || continue
   n=0
-  for m in ${MODELS:-tiny small medium compact large huge huge16}; do
+  for m in $models; do
     case $m in tiny) e=com ;; *) e=exe ;; esac
-    case $m in huge16) mf="-mcmodel=huge -msize-t=16" ;; *) mf="-mcmodel=$m" ;; esac
-    if "$BIN/clang" --target=i8086-pc-msdos --sysroot="$SYSROOT" ${LD:+--ld-path=$LD} \
-       $mf -Os "$src/$t.c" -o "run/$l$n.$e" >"$t-$m.log" 2>&1; then
+    case $m in
+      huge16) cc="--target=i8086-pc-msdos --sysroot=$SYSROOT ${LD:+--ld-path=$LD} -mcmodel=huge -msize-t=16" ;;
+      dos32) cc="--target=i386-pc-msdos --sysroot=$sys32" ;;
+      *) cc="--target=i8086-pc-msdos --sysroot=$SYSROOT ${LD:+--ld-path=$LD} -mcmodel=$m" ;;
+    esac
+    # shellcheck disable=SC2086
+    if "$BIN/clang" $cc -Os "$src/$t.c" -o "run/$l$n.$e" >"$t-$m.log" 2>&1; then
       runs="$runs $t-$m:$l$n"
       printf '%s\r\n' "$l$n > $l$n.TXT" >>run/RUN.BAT
     else

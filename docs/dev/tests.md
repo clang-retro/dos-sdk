@@ -123,7 +123,9 @@ program `tests/kernel/exechild.c` (`EXECHILD.EXE`) in place of itself.
 The test checks the exit code, that the parent continues while the
 program runs, a program that reads a pipe, `posix_spawn` with file
 actions, `spawn` with `P_NOWAIT`, `SIGTERM` to a child that runs a
-program, and a program that is not there. Then the test
+program, and a program that is not there. The four process tests also
+run as 32-bit programs (DOS/32A), where the C library has the kernel,
+when the i386-msdos sysroot is there (`SYSROOT32`). Then the test
 unloads the kernel and checks that it is gone. Set `MODELS` to test fewer
 memory models. Refer to [the process kernel](../dos/kernel.md).
 

@@ -4,7 +4,7 @@
  * continues while it runs, and waitpid gets its exit code. Also a program
  * that reads a pipe, posix_spawn with file actions, spawn with P_NOWAIT,
  * a signal to a child that runs a program, and a program that is not
- * there.
+ * there. As a 32-bit program, the program that a child runs runs alone.
  *
  * Prints "ALL PASSED" when all checks pass.
  */
@@ -18,6 +18,14 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+/* The BIOS tick count (0040:006Ch), low word: in 32-bit DOS at its linear
+ * address. */
+#ifdef __DPMI__
+#define BIOS_TICKS ((volatile unsigned short *)0x46c)
+#else
+#define BIOS_TICKS ((volatile unsigned short __far *)MK_FP(0x40, 0x6c))
+#endif
 
 /* The plain DOS program: in the current directory. */
 #define CHILD "EXECHILD.EXE"
@@ -39,9 +47,7 @@ static void check(const char *name, int ok) {
 }
 
 /* Returns the BIOS tick count (0040:006Ch), low word. */
-static unsigned ticks(void) {
-  return *(volatile unsigned __far *)MK_FP(0x40, 0x6c);
-}
+static unsigned short ticks(void) { return *BIOS_TICKS; }
 
 /*
  * Starts a child process that runs CHILD with the arguments A1 and A2 in
@@ -78,9 +84,16 @@ int main(void) {
   check("exec-status", c > 0 && exit_code(c) == 42);
 
   /* The parent continues while the program runs (for 12 ticks): it sees
-   * the time go on before the child ends. */
+   * the time go on before the child ends. In 32-bit DOS the program runs
+   * alone, in real mode. */
+#ifdef __DPMI__
+  const unsigned need = 0;
+#else
+  const unsigned need = 4;
+#endif
   c = run_child("spin", "12");
-  unsigned seen = 0, last = ticks();
+  unsigned seen = 0;
+  unsigned short last = ticks();
   int st = 0, r;
   while ((r = waitpid(c, &st, WNOHANG)) == 0)
     if (ticks() != last) {
@@ -88,7 +101,7 @@ int main(void) {
       seen++;
     }
   check("exec-parallel", r == c && WIFEXITED(st) && WEXITSTATUS(st) == 7 &&
-                             seen >= 4);
+                             seen >= need);
 
   /* The program reads its standard input from a pipe to the end. */
   int fd[2];
@@ -144,14 +157,18 @@ int main(void) {
   c = spawnl(P_NOWAIT, CHILD, "EXECHILD", "exit", "5", (char *)NULL);
   check("spawn-nowait", c > 0 && exit_code(c) == 5);
 
-  /* A signal ends a child that runs a program in its place. */
+  /* A signal ends a child that runs a program in its place. In 32-bit
+   * DOS no other process runs while the program runs, so none can send
+   * the signal. */
+#ifndef __DPMI__
   c = run_child("spin", "2000");
-  unsigned t = ticks();
-  while ((unsigned)(ticks() - t) < 4)
+  unsigned short t = ticks();
+  while ((unsigned short)(ticks() - t) < 4)
     sched_yield();
   st = 0;
   check("exec-kill", c > 0 && kill(c, SIGTERM) == 0 && waitpid(c, &st, 0) == c &&
                          WIFSIGNALED(st) && WTERMSIG(st) == SIGTERM);
+#endif
 
   /* A program that is not there. */
   char *argv[] = {"NOPE", NULL};

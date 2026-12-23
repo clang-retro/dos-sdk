@@ -12,6 +12,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+/* The BIOS tick count (0040:006Ch), low word: in 32-bit DOS at its linear
+ * address. */
+#ifdef __DPMI__
+#define BIOS_TICKS ((volatile unsigned short *)0x46c)
+#else
+#define BIOS_TICKS ((volatile unsigned short __far *)MK_FP(0x40, 0x6c))
+#endif
+
 static int failed;
 
 /*
@@ -33,9 +41,8 @@ static void check(const char *name, int ok) {
  *   n  the number of ticks
  */
 static void spin(unsigned n) {
-  volatile unsigned __far *bios_ticks = MK_FP(0x40, 0x6c);
-  unsigned start = *bios_ticks;
-  while ((unsigned)(*bios_ticks - start) < n)
+  unsigned short start = *BIOS_TICKS;
+  while ((unsigned short)(*BIOS_TICKS - start) < n)
     ;
 }
 
