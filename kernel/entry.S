@@ -17,6 +17,10 @@
  * when the kernel does not run, it saves the frame in the same way and
  * calls proc_tick().
  *
+ * idle_entry (INT 28h): calls the previous handler. Then, when the kernel
+ * does not run, it saves the frame in the same way and calls
+ * proc_idle(). DOS calls INT 28h while it waits for a key.
+ *
  * The C function can change cur_ss:cur_sp to another process; the entry
  * then restores the registers from that frame and returns to it. Both
  * entries make the same frame, so a process that stopped in one entry
@@ -127,6 +131,19 @@ _timer_entry:
 	/* Let the next ticks count while the kernel copies the images. */
 	sti
 	call	_proc_tick
+	LEAVE
+
+	.globl	_idle_entry
+_idle_entry:
+	pushfw
+	lcallw	*%cs:_old_idle
+	cmpb	$0, %cs:_in_kernel
+	je	1f
+	iretw
+1:
+	ENTER
+	sti
+	call	_proc_idle
 	LEAVE
 
 	.data

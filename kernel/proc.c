@@ -443,10 +443,10 @@ static int reap(int pid) {
 }
 
 /*
- * Gives the processor to process NEXT: saves the image of the running
- * process when SAVE is set, then loads the image of NEXT and returns to
- * its last kernel call. The caller sets the state of the running process
- * first.
+ * Gives the processor to process NEXT: saves the image and the context of
+ * the running process when SAVE is set, then loads the image and the
+ * context of NEXT and returns to its last kernel call. The caller sets
+ * the state of the running process first.
  *
  * Returns 0, or an enum kernel_error when the image cannot be saved; then
  * nothing changes.
@@ -462,8 +462,10 @@ static int switch_to(struct proc *next, int save) {
     state_save(cur);
     pipe_count(cur);
   }
+  ctx_busy();
   image_load(next, base);
   state_load(next);
+  ctx_load(next);
   cur = next;
   cur->state = PROC_RUN;
   slice = KERNEL_SLICE;
@@ -856,15 +858,22 @@ void proc_yield(void) {
 }
 
 /*
+ * Tells whether the code at segment CS is in the image of the running
+ * process (not DOS, the BIOS, a driver or another resident program).
+ */
+static int in_image(uint16_t cs) {
+  uint16_t base = image_base();
+  return cs > base && cs - base < image_paras(base);
+}
+
+/*
  * Tells whether the code at segment CS can stop for a switch: it must be
- * in the image of the running process (not DOS, the BIOS, a driver or
- * another resident program), and DOS must not be busy.
+ * in the image of the running process, and DOS must not be busy.
  */
 static int can_preempt(uint16_t cs) {
   if (*in_dos || (crit_err && *crit_err))
     return 0;
-  uint16_t base = image_base();
-  return cs > base && cs - base < image_paras(base);
+  return in_image(cs);
 }
 
 /*
@@ -880,8 +889,24 @@ void proc_tick(void) {
 }
 
 /*
- * Finds the DOS busy flags (INT 21h function 34h). Call it once, when the
- * kernel loads.
+ * Called on INT 28h, when the kernel does not run. DOS calls INT 28h
+ * while it waits for a key (INT 21h functions 01h to 0Ch), and a program
+ * can call it when it has nothing to do. Gives the processor to the next
+ * process that can run, when the running process waits in DOS (InDOS is
+ * 1, and the kernel swaps the SDA) or calls INT 28h from its image.
+ */
+void proc_idle(void) {
+  if (!cur || (crit_err && *crit_err) || *in_dos > 1)
+    return;
+  if (*in_dos ? !ctx_sda() || !proc_in_session()
+              : !in_image(cur_frame()->cs))
+    return;
+  run_next();
+}
+
+/*
+ * Finds the DOS busy flags (INT 21h function 34h), the 8087 and the DOS
+ * swappable data area (ctx_init). Call it once, when the kernel loads.
  *
  * Returns 1.
  */
@@ -898,6 +923,7 @@ int proc_init(void) {
   intdos(&r, &r);
   if (r.h.al > 3 || (r.h.al == 3 && r.h.ah >= 10))
     crit_err = in_dos - 1;
+  ctx_init((uint16_t)r.h.al << 8 | r.h.ah);
   return 1;
 }
 

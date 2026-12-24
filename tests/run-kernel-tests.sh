@@ -1,9 +1,9 @@
 #!/bin/sh
 # Build the DOS process kernel (kernel/build.sh) and the test programs
-# (tests/kernel/check.c, and fork.c, preempt.c, pipe.c and exec.c in each
-# memory model and as 32-bit programs), and run them in DOSBox. emu2 delivers IRQ 0 but
-# does not keep a program resident (INT 21h 31h), so this test needs
-# DOSBox.
+# (tests/kernel/check.c, and fork.c, preempt.c, pipe.c, exec.c, fpu.c and
+# idle.c in each memory model and as 32-bit programs), and run them in
+# DOSBox. emu2 delivers IRQ 0 but does not keep a program resident
+# (INT 21h 31h), so this test needs DOSBox.
 #
 #   BIN      directory with clang
 #   SYSROOT  16-bit DOS sysroot from scripts/build-sysroot.sh
@@ -68,7 +68,7 @@ sys32=${SYSROOT32:-$BIN/../i386-msdos}
 models=${MODELS:-tiny small medium compact large huge huge16}
 [ -n "${MODELS:-}" ] || [ ! -d "$sys32" ] || models="$models dos32"
 runs=
-for tl in fork:F preempt:R pipe:I exec:X; do
+for tl in fork:F preempt:R pipe:I exec:X fpu:N idle:D; do
   t=${tl%%:*} l=${tl#*:}
   [ -f "$src/$t.c" ] || continue
   n=0
