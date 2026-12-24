@@ -6,9 +6,11 @@
  *
  * entry.S receives the kernel calls (INT 2Fh, AH = KERNEL_MUX) and calls
  * kernel_dispatch() on the kernel stack. It also receives IRQ 0 and calls
- * proc_tick(), which switches processes when a time slice ends, and the
+ * proc_tick(), which switches processes when a time slice ends, INT 28h,
+ * where proc_idle() switches while DOS waits for a key, and the
  * INT 21h calls that kernel_dos() can answer. proc.c has the process
- * calls and the signals, pipe.c the pipes and xms.c the memory images.
+ * calls and the signals, pipe.c the pipes and xms.c the memory images
+ * and the contexts (8087 and DOS state).
  * docs/dos/kernel.md describes the interface.
  */
 #include <dos.h>
@@ -21,7 +23,7 @@
 #endif
 
 /* The interrupts that the kernel hooks. */
-enum { INT_TIMER = 0x08, INT_DOS = 0x21, INT_MUX = 0x2f };
+enum { INT_TIMER = 0x08, INT_DOS = 0x21, INT_IDLE = 0x28, INT_MUX = 0x2f };
 
 typedef void(__interrupt __far *vector)();
 
@@ -34,12 +36,16 @@ char kernel_stack[KERNEL_STACK_SIZE];
 /* Shared with entry.S: the previous IRQ 0 and INT 21h handlers, and the
  * ticks counted since the kernel loaded. */
 vector old_timer, old_dos;
+
+/* Shared with entry.S: the previous INT 28h handler. */
+vector old_idle;
 volatile unsigned long ticks;
 
 /* The entries in entry.S. */
 void __interrupt __far mux_entry(void);
 void __interrupt __far timer_entry(void);
 void __interrupt __far dos_entry(void);
+void __interrupt __far idle_entry(void);
 
 /*
  * Writes the string S to standard output.
@@ -67,9 +73,11 @@ static int unload(void) {
     return KERNEL_EAGAIN;
   if (_dos_getvect(INT_TIMER) != timer_entry ||
       _dos_getvect(INT_DOS) != dos_entry ||
-      _dos_getvect(INT_MUX) != mux_entry)
+      _dos_getvect(INT_MUX) != mux_entry ||
+      _dos_getvect(INT_IDLE) != idle_entry)
     return KERNEL_EBUSY;
   _dos_setvect(INT_TIMER, old_timer);
+  _dos_setvect(INT_IDLE, old_idle);
   _dos_setvect(INT_DOS, old_dos);
   _dos_setvect(INT_MUX, old_mux);
   /* The environment block (PSP:2Ch), then the program block. */
@@ -184,9 +192,11 @@ int main(void) {
   old_timer = _dos_getvect(INT_TIMER);
   old_mux = _dos_getvect(INT_MUX);
   old_dos = _dos_getvect(INT_DOS);
+  old_idle = _dos_getvect(INT_IDLE);
   _dos_setvect(INT_MUX, mux_entry);
   _dos_setvect(INT_TIMER, timer_entry);
   _dos_setvect(INT_DOS, dos_entry);
+  _dos_setvect(INT_IDLE, idle_entry);
   say("Kernel resident.\n");
   /* Close the standard handles: a resident program keeps its handles
    * open, and a file that they point at (a redirection) stays open. */

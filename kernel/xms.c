@@ -8,6 +8,11 @@
  *
  * Each process has its own copy of the MCB chain in that range, so a
  * child can allocate and free DOS memory as it wants.
+ *
+ * After the image, the XMS block keeps the context of the process: the
+ * state of the 8087 (when there is one) and the DOS swappable data area
+ * (SDA). With its own SDA, a process can stop in DOS, when DOS waits for
+ * a key and calls INT 28h, and the other processes can use DOS.
  */
 #include <dos.h>
 #include <stdint.h>
@@ -16,6 +21,43 @@
 
 /* The XMS driver: its entry point, or a null pointer when there is none. */
 static void(__far *xms_entry)(void);
+
+/* The bytes that FSAVE writes in real mode, made even for XMS. */
+enum { FPU_SIZE = 94 };
+
+/* There is an 8087, and the buffer of its state. */
+static uint8_t has_fpu;
+static uint8_t fpu_buf[FPU_SIZE];
+
+/* The DOS swappable data area, and the bytes after its two flags (the
+ * critical error flag and InDOS) that the kernel swaps; sda_len is 0 when
+ * the kernel does not swap it. */
+static volatile uint8_t __far *sda;
+static uint16_t sda_len;
+
+/* The largest SDA that the kernel swaps. MS-DOS 3.3 to 6.22 and FreeDOS
+ * use less than 2 KiB. */
+enum { SDA_MAX = 0x1000 };
+
+/* Returns the bytes of context after each image. */
+static uint16_t ctx_size(void) { return (has_fpu ? FPU_SIZE : 0) + sda_len; }
+
+static int move(uint16_t handle, uint32_t offset, uint32_t conv,
+                uint32_t length, int to_xms);
+
+/* Returns the address of the SDA after its two flags, as a
+ * segment:offset pair for an XMS move. */
+static uint32_t sda_addr(void) {
+  return ((uint32_t)FP_SEG(sda) << 16) | (uint16_t)(FP_OFF(sda) + 2);
+}
+
+/* Returns the conventional address of P in the kernel's data, as a
+ * segment:offset pair for an XMS move. */
+static uint32_t near_addr(const void *p) {
+  uint16_t ds;
+  __asm__("movw %%ds, %0" : "=r"(ds));
+  return ((uint32_t)ds << 16) | (uint16_t)p;
+}
 
 /* The parameter block of XMS function 0Bh. A handle of 0 means
  * conventional memory, and its offset is then a segment:offset pair. */
@@ -62,6 +104,92 @@ int xms_init(void) {
   int86x(0x2f, &r, &r, &s);
   xms_entry = (void(__far *)(void))MK_FP(s.es, r.x.bx);
   return 1;
+}
+
+/*
+ * Finds the 8087 and the DOS swappable data area (INT 21h 5D06h). Call it
+ * once, when the kernel loads.
+ *
+ *   dos  the DOS version: major in the high byte, minor in the low byte
+ */
+void ctx_init(uint16_t dos) {
+  /* Without an 8087, FNINIT and FNSTSW do nothing. */
+  uint16_t sw = 0x5a5a;
+  __asm__ volatile("fninit\n\tfnstsw %0" : "+m"(sw));
+  has_fpu = (sw & 0xff) == 0;
+  /* DOS 4.x has more than one area (INT 21h 5D0Bh): the kernel does not
+   * swap it there. DOS 3.0 has no SDA function. */
+  if (dos < 0x030a || (dos >> 8) == 4)
+    return;
+  union REGS r;
+  struct SREGS s;
+  r.x.ax = 0x5d06;
+  segread(&s);
+  int86x(0x21, &r, &r, &s);
+  if (r.x.cflag || r.x.cx < 0x18 || r.x.cx > SDA_MAX)
+    return;
+  sda = MK_FP(s.ds, r.x.si);
+  sda_len = (r.x.cx - 1) & ~1u;
+}
+
+/* Returns 1 when the kernel swaps the SDA, so a process can stop in DOS. */
+int ctx_sda(void) { return sda_len != 0; }
+
+/*
+ * Marks DOS busy (InDOS) while the kernel changes the SDA, so a resident
+ * program does not call DOS then. ctx_load sets the flag of the next
+ * process.
+ */
+void ctx_busy(void) {
+  if (sda_len)
+    sda[1]++;
+}
+
+/*
+ * Copies the context of the running process (the 8087 state and the SDA)
+ * into the XMS block of process P, at byte AT. The 8087 state does not
+ * change.
+ *
+ * Returns 1 for success.
+ */
+static int ctx_save(struct proc *p, uint32_t at) {
+  if (has_fpu) {
+    /* FSAVE also resets the 8087: load the state again. */
+    __asm__ volatile("fsave %0\n\tfwait\n\tfrstor %0" : "+m"(fpu_buf));
+    if (!move(p->xms, at, near_addr(fpu_buf), FPU_SIZE, 1))
+      return 0;
+    at += FPU_SIZE;
+  }
+  if (sda_len) {
+    p->dos_flags[0] = sda[0];
+    p->dos_flags[1] = sda[1];
+    if (!move(p->xms, at, sda_addr(), sda_len, 1))
+      return 0;
+  }
+  return 1;
+}
+
+/*
+ * Sets the context of process P (see ctx_save) from its XMS block. Call
+ * it after image_load and after the last DOS call of the switch.
+ */
+void ctx_load(const struct proc *p) {
+  uint32_t at = (uint32_t)p->paras * 16;
+  if (has_fpu) {
+    move(p->xms, at, near_addr(fpu_buf), FPU_SIZE, 0);
+    __asm__ volatile("frstor %0" : : "m"(fpu_buf));
+    at += FPU_SIZE;
+  }
+  if (sda_len) {
+    move(p->xms, at, sda_addr(), sda_len, 0);
+    /* The flags last, with interrupts off: from now DOS has the state of
+     * process P. */
+    uint16_t flags;
+    __asm__ volatile("pushfw\n\tcli\n\tpopw %0" : "=r"(flags));
+    sda[0] = p->dos_flags[0];
+    sda[1] = p->dos_flags[1];
+    __asm__ volatile("pushw %0\n\tpopfw" : : "r"(flags) : "cc");
+  }
 }
 
 /*
@@ -123,7 +251,8 @@ static int move(uint16_t handle, uint32_t offset, uint32_t conv,
 
 /*
  * Copies the image in memory, which starts at the MCB at segment BASE,
- * into the XMS block of process P. Makes the block larger when needed.
+ * and the context of the running process (ctx_save) into the XMS block
+ * of process P. Makes the block larger when needed.
  *
  * Returns 0, KERNEL_ENOXMS or KERNEL_ENOMEM.
  */
@@ -131,7 +260,7 @@ int image_save(struct proc *p, uint16_t base) {
   if (!xms_entry)
     return KERNEL_ENOXMS;
   uint16_t paras = image_paras(base);
-  uint16_t kb = (paras + 63) / 64;
+  uint16_t kb = (uint16_t)(((uint32_t)paras * 16 + ctx_size() + 1023) / 1024);
   if (p->xms && p->xms_kb < kb)
     image_free(p);
   if (!p->xms) {
@@ -141,7 +270,8 @@ int image_save(struct proc *p, uint16_t base) {
     p->xms = dx;
     p->xms_kb = kb;
   }
-  if (!move(p->xms, 0, (uint32_t)base << 16, (uint32_t)paras * 16, 1))
+  if (!move(p->xms, 0, (uint32_t)base << 16, (uint32_t)paras * 16, 1) ||
+      !ctx_save(p, (uint32_t)paras * 16))
     return KERNEL_ENOMEM;
   p->paras = paras;
   return 0;
@@ -149,7 +279,7 @@ int image_save(struct proc *p, uint16_t base) {
 
 /*
  * Copies the image of process P from its XMS block into memory, at the
- * MCB at segment BASE.
+ * MCB at segment BASE. ctx_load sets its context.
  */
 void image_load(const struct proc *p, uint16_t base) {
   move(p->xms, 0, (uint32_t)base << 16, (uint32_t)p->paras * 16, 0);
@@ -187,9 +317,7 @@ static int image_io(const struct proc *p, uint16_t base, uint16_t seg,
   uint8_t tmp[258];
   if (len + skew > sizeof tmp)
     return 0;
-  uint16_t ds;
-  __asm__("movw %%ds, %0" : "=r"(ds));
-  uint32_t conv = ((uint32_t)ds << 16) | (uint16_t)tmp;
+  uint32_t conv = near_addr(tmp);
   if (!move(p->xms, delta - skew, conv, len + skew, 0))
     return 0;
   if (!write) {

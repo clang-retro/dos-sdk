@@ -86,6 +86,7 @@ A process gives the processor to the next process in these cases:
 - It calls `sched_yield`, `sleep`, `nanosleep` or a thread wait.
 - It ends.
 - Its time slice ends, and the code that the timer interrupted can stop.
+- It waits for a key in DOS, or calls INT 28h itself (see below).
 
 The kernel stops the interrupted code only when all these conditions are
 true:
@@ -95,12 +96,31 @@ true:
 - DOS is not busy: the InDOS flag and the critical error flag are 0.
 - The kernel itself does not run.
 
-Thus a process that waits for a key in DOS or in the BIOS keeps the
-processor until the key comes. The other processes wait. A later version
-can switch in these waits.
+DOS calls INT 28h while it waits for a key (INT 21h functions 01h to
+0Ch, and a read from the console). The kernel hooks INT 28h. It gives
+the processor to the next process when one of these conditions is true:
 
-The kernel does not keep the state of a math coprocessor for each
-process. The 16-bit C library does not use the coprocessor.
+- DOS calls INT 28h for a program of the running process (InDOS is 1),
+  and the kernel swaps the DOS swappable data area (SDA).
+- The code of the running process calls INT 28h itself (InDOS is 0).
+
+The SDA has the state of DOS for a call: the InDOS flag, the current
+PSP, the disk transfer address, the error data and the DOS stacks. The
+kernel keeps one copy of the SDA for each process, after the image of
+the process in its XMS block. Thus a process can stop in DOS while the
+other processes use DOS. The kernel gets the SDA from INT 21h 5D06h. It
+does not swap the SDA on DOS 4.x, which has more than one area, or when
+the SDA is larger than 4 KiB. Then a process that waits for a key in DOS
+keeps the processor until the key comes.
+
+A process that waits for a key in the BIOS (INT 16h) keeps the processor
+until the key comes. The timer does not stop the BIOS.
+
+The kernel keeps the state of the math coprocessor (8087 and later) for
+each process: the registers, the control word and the status word. It
+saves the state with FSAVE after the image of the process in its XMS
+block, and loads it with FRSTOR. The kernel finds the coprocessor when it
+loads. Without a coprocessor, it does not save a state.
 
 The C library calls the kernel. A program uses the usual POSIX calls:
 `fork`, `waitpid`, `wait`, `_exit`, `exit`, `getpid`, `getppid`,
@@ -221,6 +241,8 @@ These limits apply:
 
 - A program that a process runs (INT 21h 4B00h) runs in real mode. No
   other process runs until it ends. Thus no signal can end it.
+- The kernel does not switch on INT 28h. A process that waits for a key
+  in DOS keeps the processor until the key comes.
 - When a standard handle of the process is a pipe end, the program gets
   a temporary file in its place. Before the program runs, the process
   reads a read end to its end into the file. After the program ends, the
@@ -289,7 +311,10 @@ runs them in DOSBox. `tests/kernel/fork.c` tests the processes in each
 memory model, `tests/kernel/preempt.c` tests the switches on the timer,
 `tests/kernel/pipe.c` tests the pipes, the signals and the process
 groups, and `tests/kernel/exec.c` tests `exec`, `posix_spawn` and
-`spawn` with the plain DOS program `tests/kernel/exechild.c`. The script
+`spawn` with the plain DOS program `tests/kernel/exechild.c`,
+`tests/kernel/fpu.c` tests the state of the math coprocessor on a
+switch, and `tests/kernel/idle.c` tests the switches on INT 28h. The
+script
 also runs these tests as 32-bit programs when the 32-bit sysroot is
 there. emu2 does not keep a program resident (INT 21h
 31h), so the test does not run in emu2.
@@ -304,9 +329,10 @@ Done:
 3. Pipes, inherited file handles and signals between processes.
 4. `exec`, `posix_spawn` and `spawn` with `P_NOWAIT`.
 5. The same interface in the 32-bit C library.
+6. The state of the math coprocessor for each process, and switches
+   while a process waits for a key in DOS (INT 28h).
 
 The next steps are these:
 
-1. Switches while a process waits for a key in DOS (INT 28h).
-2. Processes on the 8088 without XMS (EMS or a swap file), and
+1. Processes on the 8088 without XMS (EMS or a swap file), and
    copy-on-write on the 80386. These are not decided.

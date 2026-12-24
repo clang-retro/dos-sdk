@@ -60,6 +60,9 @@ struct proc {
   uint32_t vec[3];
   /* The process runs a program in place of itself (KERNEL_EXEC). */
   uint8_t exec;
+  /* The critical error flag and InDOS when the process stopped; the rest
+   * of its DOS swappable data area is in its XMS block (xms.c). */
+  uint8_t dos_flags[2];
 };
 
 /* The most processes of a session, the first process included. */
@@ -95,8 +98,12 @@ static inline void ret_err(uint16_t err) {
   f->flags |= 1u;
 }
 
-/* xms.c: the memory images. */
+/* xms.c: the memory images and the contexts. */
 int xms_init(void);
+void ctx_init(uint16_t dos);
+int ctx_sda(void);
+void ctx_busy(void);
+void ctx_load(const struct proc *p);
 uint16_t image_paras(uint16_t base);
 int image_save(struct proc *p, uint16_t base);
 void image_load(const struct proc *p, uint16_t base);
@@ -122,6 +129,7 @@ void proc_sigint(void);
 void proc_exec(void);
 int proc_active(void);
 void proc_tick(void);
+void proc_idle(void);
 void proc_fork(void);
 void proc_exit(void);
 void proc_wait(void);
