@@ -196,6 +196,36 @@ A process group has the process ID of its first member. A child of
 `fork` is in the group of its parent. `setpgid` can move the caller or
 its child to a new group, or to a group of the session.
 
+## 32-bit programs
+
+A 32-bit DOS program (DOS/32A) does not use `KERNEL.COM`. The C library
+has the same kernel, and the same calls work: `fork`, `waitpid`,
+`sched_yield`, `pipe`, `kill`, the process groups, the `exec` functions,
+`posix_spawn` and `spawn` with `P_NOWAIT`. The processes are copies of
+one program in one DOS/32A instance.
+
+- A session starts when the program calls `fork`, `pipe`, `setpgid` or
+  `posix_spawn` the first time. The kernel then takes three quarters of
+  the free heap for its state and the save areas of the processes.
+- When the kernel switches processes, it copies the data, the BSS, the
+  stack, the heap, the transfer buffer and the file table of the old
+  process to its save area. Then it copies those of the new process back.
+- The kernel hooks the timer (IRQ 0) in protected mode. It switches
+  processes after 2 timer ticks, only when the timer stopped the code of
+  the program on the stack of the program. It keeps the state of the
+  math coprocessor for each process.
+- A pipe has a buffer of 4096 bytes. A session has a maximum of 8 pipes
+  and 16 processes.
+
+These limits apply:
+
+- A program that a process runs (INT 21h 4B00h) runs in real mode. No
+  other process runs until it ends. Thus no signal can end it.
+- When a standard handle of the process is a pipe end, the program gets
+  a temporary file in its place. Before the program runs, the process
+  reads a read end to its end into the file. After the program ends, the
+  process writes the file of a write end to the pipe.
+
 ## Interface
 
 A program calls the kernel with INT 2Fh: AH = CBh, AL = the function.
@@ -259,7 +289,9 @@ runs them in DOSBox. `tests/kernel/fork.c` tests the processes in each
 memory model, `tests/kernel/preempt.c` tests the switches on the timer,
 `tests/kernel/pipe.c` tests the pipes, the signals and the process
 groups, and `tests/kernel/exec.c` tests `exec`, `posix_spawn` and
-`spawn` with the plain DOS program `tests/kernel/exechild.c`. emu2 does not keep a program resident (INT 21h
+`spawn` with the plain DOS program `tests/kernel/exechild.c`. The script
+also runs these tests as 32-bit programs when the 32-bit sysroot is
+there. emu2 does not keep a program resident (INT 21h
 31h), so the test does not run in emu2.
 
 ## Plan
@@ -271,10 +303,10 @@ Done:
    busy.
 3. Pipes, inherited file handles and signals between processes.
 4. `exec`, `posix_spawn` and `spawn` with `P_NOWAIT`.
+5. The same interface in the 32-bit C library.
 
 The next steps are these:
 
-1. The same interface in the 32-bit runtime.
-2. Switches while a process waits for a key in DOS (INT 28h).
-3. Processes on the 8088 without XMS (EMS or a swap file), and
+1. Switches while a process waits for a key in DOS (INT 28h).
+2. Processes on the 8088 without XMS (EMS or a swap file), and
    copy-on-write on the 80386. These are not decided.
