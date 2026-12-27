@@ -14,6 +14,6 @@ is how the huge16 model, or a small-model program, gets one: `malloc` is
 limited by a 16-bit `size_t`. The blocks come from DOS, up to 1 MiB in all.
 The first `halloc` that finds no free DOS memory gives the end of the
 program's memory back to DOS: everything after the heap in the models
-whose heap is at most 64 KiB, or just the block's size in the huge models,
+whose heap is at most 64 KiB, or only the block's size in the huge models,
 whose heap then ends below it.
 

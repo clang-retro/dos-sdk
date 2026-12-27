@@ -52,7 +52,7 @@ and has links to them.
 ## XMS and EMS memory
 
 `<xms.h>` and `<ems.h>` give extended memory (XMS) and expanded memory
-(EMS) to DOS programs. See [XMS and EMS memory](memory.md).
+(EMS) to DOS programs. Refer to [XMS and EMS memory](memory.md).
 
 ## 16-bit Windows
 

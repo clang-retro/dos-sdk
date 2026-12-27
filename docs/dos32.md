@@ -26,7 +26,7 @@ clang++ --config=dos32.cfg -O2 app.cpp -o app.exe
   database (with `-fexperimental-library`). See
   [C++ library parts that need setup](dos/cxx-library.md).
 - Threads (`<pthread.h>`, `std::thread`, `std::mutex` and the others).
-  See [Threads](#threads).
+  Refer to [Threads](#threads).
 
 ## The headers
 
@@ -36,7 +36,7 @@ clang++ --config=dos32.cfg -O2 app.cpp -o app.exe
 | `<i86.h>` | `union REGS`, `struct SREGS`, `int386`, `int386x`, `intdos`, `intdosx`, `segread`. `int86` is the same as `int386`. |
 | `<dos.h>` | Port I/O (`inportb`, `outportb`, `inportl`, `outportl` and others), `peek`, `poke`, `delay`, `sound`, `_psp`. |
 | `<conio.h>` | The console functions of the 16-bit target. |
-| `<xms.h>`, `<ems.h>` | XMS and EMS memory. See [XMS and EMS memory](dos/memory.md). |
+| `<xms.h>`, `<ems.h>` | XMS and EMS memory. Refer to [XMS and EMS memory](dos/memory.md). |
 
 `int386` does a protected-mode interrupt. DOS/32A gives the interrupt to
 the real-mode handler. It translates the pointers of most INT 21h
@@ -88,7 +88,7 @@ made it waits.
   `-msoft-float`.
 - **The CPU is a 386 by default.** Use `--target=i686-pc-msdos` (or
   `-march=`) for code that uses later instructions.
-- **The threads are cooperative.** See [Threads](#threads). C11
+- **The threads are cooperative.** Refer to [Threads](#threads). C11
   `<threads.h>` is not available. Use `<pthread.h>` or `std::thread`.
 - **INT 21h function 60h** (`_fullpath`) goes through a buffer in DOS
   memory, because DOS/32A does not translate it.

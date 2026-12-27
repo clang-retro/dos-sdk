@@ -176,7 +176,7 @@ more heap, use `halloc` (below) or the huge model.
 
 When one array or structure is over 64 KiB, or you want `malloc` to reach
 all free DOS memory, use huge. `size_t` and `ptrdiff_t` are 32 bits and
-pointer arithmetic carries into the segment, so `big[100000]` just works,
+pointer arithmetic carries into the segment, so `big[100000]` works,
 at the cost of slower pointers everywhere.
 
 ```sh
