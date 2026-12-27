@@ -8,7 +8,7 @@ clang++ --target=i8086-pc-msdos --sysroot=<sysroot> -Os prog.cpp -o prog.exe
 
 C++ programs build with `-fno-exceptions -fno-rtti` by default. libc++
 has iostreams, string and file streams, the "C" locale and its facets,
-wide characters, `<filesystem>` and threads (see [Threads](threads.md)).
+wide characters, `<filesystem>` and threads (refer to [Threads](threads.md)).
 The linker drops the
 functions, vtables and other COMDATs that nothing uses (clang passes
 `option eliminate`), so a program only pays for the parts of libc++ it
