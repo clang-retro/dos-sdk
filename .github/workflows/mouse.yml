@@ -1,0 +1,82 @@
+# Build and test the mouse driver (mouse/) when it or its tests change:
+#
+# - host: the decoders, the touchpad gestures and the pointer state, with
+#   the host C compiler (tests/mouse/run-host-tests.sh).
+# - qemu: MOUSE.COM and MTEST.COM with the nightly clang-retro compiler,
+#   run on FreeDOS 1.3 in QEMU with a PS/2 and a serial mouse
+#   (tests/mouse/qemu-mouse.sh).
+#
+# Pushes to main run both jobs for every change, as the toolchain
+# workflow builds the full sysroot there.
+name: Mouse driver
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['mouse/**', 'tests/mouse/**', '.github/workflows/mouse.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    name: Host tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: BENCH=1 sh tests/mouse/run-host-tests.sh
+
+  qemu:
+    name: QEMU tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install QEMU and mtools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 mtools
+      # The nightly compiler changes each day; the cache keeps one copy
+      # each week.
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: toolchain
+        with:
+          path: ~/clang-retro
+          key: clang-retro-dos-${{ steps.week.outputs.week }}
+      - name: Install the compiler
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: curl -fsSL https://clang-retro.github.io/install.sh | sh -s -- -p ~/clang-retro dos
+      - uses: actions/cache@v6
+        id: freedos
+        with:
+          path: freedos
+          key: freedos-1.3-liteusb
+      - name: Get FreeDOS 1.3
+        if: steps.freedos.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p freedos
+          curl -fsSL --retry 5 -o freedos/fd.zip \
+            https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.3/official/FD13-LiteUSB.zip
+          echo "64a934585087ccd91a18c55e20ee01f5f6762be712eeaa5f456be543778f9f7e  freedos/fd.zip" | sha256sum -c
+          unzip -o freedos/fd.zip FD13LITE.img -d freedos
+          rm freedos/fd.zip
+      - name: Build
+        run: BIN=~/clang-retro/bin SYSROOT=~/clang-retro/i8086-msdos OUT=$PWD/bin MTEST=1 sh mouse/build.sh
+      - name: Test in QEMU
+        run: sh tests/mouse/qemu-mouse.sh freedos/FD13LITE.img bin
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mouse-driver
+          path: bin/

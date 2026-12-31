@@ -12,7 +12,8 @@
 # next to this one), and NO_WIN16=1 skips them.
 #
 # The socket library (scripts/build-net.sh) needs the net/lwip submodule.
-# The process kernel (kernel/build.sh) goes in $SYSROOT/bin.
+# The process kernel (kernel/build.sh) and the mouse driver
+# (mouse/build.sh) go in $SYSROOT/bin.
 #
 # clang finds the sysroot with --sysroot=, or at <clang dir>/../i8086-msdos.
 set -e
@@ -24,6 +25,8 @@ sh "$here/build-builtins.sh"
 [ -n "$NO_NET" ] || SYSROOT32= sh "$here/build-net.sh"
 # The process kernel: KERNEL.COM and its images (docs/dos/kernel.md).
 OUT=$SYSROOT/bin sh "$here/../kernel/build.sh"
+# The mouse driver: MOUSE.COM (docs/mouse/index.md).
+OUT=$SYSROOT/bin sh "$here/../mouse/build.sh"
 if [ -z "$NO_CONSOLEUI" ]; then
   CONSOLEUI=${CONSOLEUI:-$here/../../consoleui}
   [ -f "$CONSOLEUI/build-sysroot.sh" ] || {

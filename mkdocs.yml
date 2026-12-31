@@ -47,6 +47,8 @@ nav:
       - Process kernel: dos/kernel.md
       - Files and random numbers: dos/files.md
       - XMS and EMS memory: dos/memory.md
+      - Mouse driver: mouse/index.md
+      - Mouse driver details: mouse/details.md
       - Networking: net/index.md
       - Networking reference: net/reference.md
       - WATTCP API: net/wattcp.md

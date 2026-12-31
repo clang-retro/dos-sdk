@@ -2,3 +2,5 @@ build/
 build-tests/
 sysroot/
 /site/
+build-*/
+mouse-bin/
