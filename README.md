@@ -7,7 +7,8 @@ The DOS SDK lets you make 16-bit and 32-bit DOS programs with clang from
 [clang-retro/llvm](https://github.com/clang-retro/llvm). It has the C
 library, the C++ library and the compiler run time for all memory
 models, from small `.COM` files to large programs. It also has the
-full-screen libraries of [consoleui](https://github.com/clang-retro/consoleui).
+full-screen libraries of [consoleui](https://github.com/clang-retro/consoleui)
+and a mouse driver for PS/2, serial and bus mice and touchpads.
 You can redistribute all of its files.
 
 Completeness: 100% ([how we measure it](docs/completeness.md))
@@ -25,6 +26,7 @@ Completeness: 100% ([how we measure it](docs/completeness.md))
 - [DOS programs](docs/dos/index.md)
 - [32-bit DOS programs](docs/dos32.md)
 - [Networking](docs/net/index.md)
+- [Mouse driver](docs/mouse/index.md)
 - [Console and full-screen libraries](docs/graphics-and-tui.md)
 - [The toolchain package](https://clang-retro.github.io/toolchain/toolchain/)
 - [Tests](docs/dev/tests.md)

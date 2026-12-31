@@ -134,6 +134,21 @@ when the i386-msdos sysroot is there (`SYSROOT32`). Then the test
 unloads the kernel and checks that it is gone. Set `MODELS` to test fewer
 memory models. Refer to [the process kernel](../dos/kernel.md).
 
+The mouse driver has host tests and QEMU tests:
+
+```sh
+sh tests/mouse/run-host-tests.sh
+BIN=~/llvm-build/bin SYSROOT=$PWD/sysroot OUT=$PWD/mouse-bin MTEST=1 \
+  sh mouse/build.sh
+sh tests/mouse/qemu-mouse.sh FD13LITE.img mouse-bin
+```
+
+The host tests compile the decoders, the touchpad gestures and the
+pointer state with the host C compiler. The QEMU tests start FreeDOS 1.3
+with a PS/2 mouse and a serial mouse, and send motion, buttons and the
+wheel through the QEMU monitor. Refer to
+[Mouse driver details](../mouse/details.md#tests).
+
 The 16-bit Windows tests, which run in Wine, are in clang-retro/win16-sdk
 (`tests/run-tests.sh`), and the 32-bit Windows ones in clang-retro/win32-sdk.
 
